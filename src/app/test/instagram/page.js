@@ -1,0 +1,174 @@
+/* eslint-disable @next/next/no-img-element -- vignettes JPEG déjà au format, servies par Vercel Blob. */
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import { editionConfiguree, isEditor } from "@/lib/test-auth";
+import { donneesPage } from "@/lib/instagram-page";
+import { libelleDateParis } from "@/lib/instagram-horaire";
+import EditorBar from "../EditorBar";
+import { BoutonsFile, FormulaireReglages, PublierMaintenant, Reessayer } from "./Commandes";
+
+// Toujours recalculée (file et quota du moment).
+export const dynamic = "force-dynamic";
+// « Publier le suivant maintenant » attend Instagram (jusqu'à 2 minutes).
+export const maxDuration = 300;
+
+// Page de travail, pas une page du site public.
+export const metadata = {
+  title: "Instagram — Perlimpinpin",
+  robots: { index: false, follow: false },
+};
+
+// Publication automatique des carrousels Instagram : file d'attente (un
+// carrousel par jour, robot /api/cron/instagram), réglages, historique et
+// quota. Réservée aux personnes déverrouillées sur /test (même code d'édition).
+
+const FORMAT_COURT = { "une mesure": "Mesure", programme: "Programme", thématique: "Thématique" };
+const dateCourte = (d) => (d ? new Date(d).toLocaleString("fr-FR", { timeZone: "Europe/Paris", dateStyle: "medium", timeStyle: "short" }) : "—");
+
+export default async function InstagramPage() {
+  const configuree = editionConfiguree();
+  const editeur = configuree && (await isEditor());
+  let d = null;
+  let erreur = null;
+  if (editeur) {
+    try {
+      d = await donneesPage({ prisma });
+    } catch (error) {
+      console.error("[instagram] page :", error?.code ?? error?.message);
+      erreur = error?.code === "P2021" ? "Les tables Instagram n’existent pas encore en base (migration à appliquer)." : "Base indisponible.";
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-zinc-50 px-6 py-8 text-zinc-900 sm:px-8">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+          <Link href="/test/reseaux" className="font-semibold underline underline-offset-2 hover:opacity-70">
+            ← Réseaux sociaux
+          </Link>
+          {configuree ? <EditorBar editeur={editeur} /> : null}
+        </div>
+
+        <header className="flex flex-col gap-2">
+          <h1 className="text-2xl font-bold tracking-tight">Instagram</h1>
+          <p className="text-sm text-zinc-600">
+            Un carrousel par jour, publié par le robot à l’heure réglée (heure de Paris), dans l’ordre de la file. On programme un carrousel depuis
+            sa page de <Link href="/test/reseaux" className="underline underline-offset-2">/test/reseaux</Link>.
+          </p>
+        </header>
+
+        {!editeur ? (
+          <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+            {configuree ? "Page réservée aux personnes déverrouillées : saisissez le code d’édition ci-dessus." : "Le mode édition n’est pas configuré sur ce site."}
+          </p>
+        ) : erreur ? (
+          <p className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800">{erreur}</p>
+        ) : (
+          <>
+            {d.alertes.length ? (
+              <div role="alert" className="rounded-xl border-2 border-red-500 bg-red-600 p-4 text-sm font-semibold text-white">
+                {d.alertes.map((a) => (
+                  <p key={a}>{a}</p>
+                ))}
+              </div>
+            ) : null}
+            {d.demo ? (
+              <p className="rounded-xl border border-sky-300 bg-sky-50 p-3 text-sm text-sky-900">Démonstration locale (INSTAGRAM_DEMO=1) : données en mémoire, rien n’est écrit en base.</p>
+            ) : null}
+            {d.simulation ? (
+              <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                Mode test <code>INSTAGRAM_DRY_RUN=1</code> : le robot fait tout sauf <code>media_publish</code> ; rien ne paraît sur Instagram.
+              </p>
+            ) : null}
+            {!d.production ? (
+              <p className="rounded-xl border border-zinc-300 bg-white p-3 text-sm text-zinc-700">Environnement hors production : le robot ne publie rien ici.</p>
+            ) : null}
+
+            <section className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-lg font-semibold">File d’attente ({d.file.length})</h2>
+                <PublierMaintenant desactive={!d.file.length} />
+              </div>
+              {d.file.length ? (
+                <ol className="flex flex-col divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white">
+                  {d.file.map((p, i) => (
+                    <li key={p.id} className="flex flex-wrap items-center gap-4 p-3">
+                      <span className="w-5 text-right text-sm font-semibold text-zinc-400">{i + 1}</span>
+                      {p.slides[0] ? <img src={p.slides[0]} alt="" width={64} height={80} className="h-20 w-16 rounded-md border border-zinc-200 object-cover" /> : null}
+                      <div className="flex min-w-48 flex-1 flex-col">
+                        <span className="text-sm font-semibold">{p.candidat ?? "—"}</span>
+                        <span className="text-sm text-zinc-700">{p.titre ?? p.reference}</span>
+                        <span className="text-xs text-zinc-500">
+                          {FORMAT_COURT[p.format] ?? p.format} · {p.slides.length} slides
+                        </span>
+                      </div>
+                      <span className="text-sm text-zinc-700">{libelleDateParis(p.prevueLe)}</span>
+                      <BoutonsFile id={p.id} premier={i === 0} dernier={i === d.file.length - 1} />
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="rounded-xl border border-zinc-200 bg-white p-4 text-sm text-zinc-600">File vide.</p>
+              )}
+              <p className="text-xs text-zinc-500">
+                Dates prévues {d.reglages.actif ? "" : "si la publication automatique est réactivée "}: un carrousel par jour, au premier passage du robot (toutes les heures pile) après {d.reglages.heurePublication}.
+              </p>
+            </section>
+
+            <section className="grid gap-6 sm:grid-cols-2">
+              <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4">
+                <h2 className="text-lg font-semibold">Réglages</h2>
+                <FormulaireReglages reglages={{ actif: d.reglages.actif, heurePublication: d.reglages.heurePublication, seuilAlerte: d.reglages.seuilAlerte }} />
+              </div>
+              <div className="flex flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-4 text-sm">
+                <h2 className="text-lg font-semibold">Quota et jeton</h2>
+                <p>
+                  Quota (24 h glissantes) :{" "}
+                  {d.quota?.erreur ? <span className="text-red-700">{d.quota.erreur}</span> : d.quota ? <strong>{d.quota.utilise} / {d.quota.total} publications</strong> : <span className="text-zinc-500">indisponible (INSTAGRAM_USER_ID ou jeton absent)</span>}
+                </p>
+                <p>
+                  Jeton : {d.jeton.present ? (d.jeton.expireLe ? `expire le ${dateCourte(d.jeton.expireLe)}` : "présent, date d’expiration inconnue (connue après le premier renouvellement)") : <span className="text-red-700">absent</span>}
+                </p>
+                {d.jeton.renouveleLe ? <p className="text-zinc-500">Dernier renouvellement : {dateCourte(d.jeton.renouveleLe)}</p> : null}
+              </div>
+            </section>
+
+            <section className="flex flex-col gap-3">
+              <h2 className="text-lg font-semibold">Historique</h2>
+              {d.historique.length ? (
+                <ul className="flex flex-col divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white">
+                  {d.historique.map((p) => (
+                    <li key={p.id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
+                      {p.statut === "publie" ? (
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${p.simulation ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-900"}`}>{p.simulation ? "Simulation" : "Publié"}</span>
+                      ) : (
+                        <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">Échec</span>
+                      )}
+                      <span className="font-semibold">{p.candidat ?? "—"}</span>
+                      <span className="text-zinc-700">{p.titre ?? p.reference}</span>
+                      <span className="text-zinc-500">{dateCourte(p.publieLe ?? p.tenteLe)}</span>
+                      {p.permalink ? (
+                        <a href={p.permalink} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
+                          Voir sur Instagram
+                        </a>
+                      ) : null}
+                      {p.statut === "publie" && p.simulation ? <span className="text-xs text-zinc-500">tout sauf media_publish</span> : null}
+                      {p.statut === "echec" ? (
+                        <>
+                          <span className="basis-full text-xs text-red-800">{p.erreur}</span>
+                          <Reessayer id={p.id} />
+                        </>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="rounded-xl border border-zinc-200 bg-white p-4 text-sm text-zinc-600">Rien de publié pour l’instant.</p>
+              )}
+            </section>
+          </>
+        )}
+      </div>
+    </main>
+  );
+}

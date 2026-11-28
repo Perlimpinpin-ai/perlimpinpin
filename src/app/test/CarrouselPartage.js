@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { LEGENDE_MAX } from "@/lib/carrousel";
 import { creerZip } from "@/lib/zip-simple";
+import BoutonProgrammerInstagram from "./BoutonProgrammerInstagram";
 
 // Partie interactive du carrousel Instagram (/test/reseaux/[id]) : vignettes
 // (défilement horizontal sur mobile) avec « Télécharger », « Tout
@@ -25,8 +26,10 @@ function telechargerBlob(blob, nom) {
 // `fichiersSupplementaires` : [{ nom, donnees }] ajoutés à l'archive (credits.txt) ;
 // `blocage` : raison qui interdit l'archive (crédit photo manquant) ;
 // `memoire` : { cle, valeur } écrit dans le navigateur une fois l'archive
-// téléchargée (photo du dernier carrousel du candidat).
-export default function CarrouselPartage({ vignettes, legendeInitiale, archive, prefixeFichier, fichiersSupplementaires = [], blocage = null, memoire = null }) {
+// téléchargée (photo du dernier carrousel du candidat) ;
+// `instagram` : { format, ficheId, reference, candidat, titre } affiche le
+// bouton « Programmer sur Instagram » (grisé par le même `blocage` que le zip).
+export default function CarrouselPartage({ vignettes, legendeInitiale, archive, prefixeFichier, fichiersSupplementaires = [], blocage = null, memoire = null, instagram = null }) {
   const [legende, setLegende] = useState(legendeInitiale);
   const [copie, setCopie] = useState(null);
   const [etat, setEtat] = useState("repos"); // repos | preparation | erreur
@@ -91,6 +94,7 @@ export default function CarrouselPartage({ vignettes, legendeInitiale, archive, 
         >
           {etat === "preparation" ? `Préparation de l’archive… ${progression}` : "Tout télécharger (.zip)"}
         </button>
+        {instagram ? <BoutonProgrammerInstagram instagram={instagram} vignettes={vignettes} legende={legende} blocage={blocage} /> : null}
         <span className="text-xs text-zinc-500">
           {vignettes.length} slides + legende.txt{fichiersSupplementaires.map((x) => ` + ${x.nom}`).join("")}, dans {archive}
         </span>

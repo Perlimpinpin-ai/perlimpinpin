@@ -721,3 +721,77 @@ model FicheEtape1 {
 
   @@index([statut, createdAt])
 }
+
+// Publication automatique des carrousels Instagram (branche instagram-auto,
+// nov. 2026). Trois tables NOUVELLES, rien de modifié ailleurs. Écritures en
+// create / update ciblés seulement (jamais d'upsert). Voir
+// src/lib/instagram-robot.js et la page /test/instagram.
+//
+// Un carrousel programmé depuis /test/reseaux : slides JPEG déposées sur
+// Vercel Blob (instagram/<id>/<n>.jpg) et légende figée au moment de la
+// programmation. La ligne n'est jamais supprimée : « Retirer » passe le statut
+// à "retire" ; les JPEG des posts publiés sont effacés de Blob 30 jours après
+// (slidesSupprimeesLe).
+model InstagramPublication {
+  id                 String    @id @default(cuid())
+  // Fiche (Proposition.id) pour le format « une mesure », sinon null
+  ficheId            Int?
+  // "une mesure" | "programme" | "thématique"
+  format             String
+  // Ce qui a été programmé (id de fiche, slug du candidat ou thème) : repère
+  // les doublons (« déjà dans la file », « déjà publié »)
+  reference          String
+  // Repris pour l'affichage de la file
+  candidat           String?
+  titre              String?
+  // URL publiques des JPEG, dans l'ordre des slides
+  slides             String[]
+  legende            String
+  // Position dans la file (le plus petit part en premier)
+  ordre              Int
+  // "en_attente" | "en_cours" | "publie" | "echec" | "retire"
+  statut             String    @default("en_attente")
+  // Publié en mode test (INSTAGRAM_DRY_RUN=1) : tout sauf media_publish
+  simulation         Boolean   @default(false)
+  mediaId            String?
+  permalink          String?
+  erreur             String?
+  creeLe             DateTime  @default(now())
+  // Début de la tentative en cours (verrou "en_cours")
+  tenteLe            DateTime?
+  publieLe           DateTime?
+  slidesSupprimeesLe DateTime?
+
+  @@index([statut, ordre])
+  @@index([reference])
+}
+
+// Réglages de la publication automatique : une seule ligne (id = 1).
+model InstagramReglages {
+  id               Int      @id @default(1)
+  // Publication automatique active (interrupteur de /test/instagram)
+  actif            Boolean  @default(false)
+  // Heure de Paris, "HH:MM"
+  heurePublication String   @default("12:30")
+  // Bandeau rouge et e-mail sous ce nombre de carrousels en attente
+  seuilAlerte      Int      @default(3)
+  // Jour de Paris ("AAAA-MM-JJ") dont le créneau de publication a été pris :
+  // verrou quotidien (un post par jour, pas de nouvel essai le même jour)
+  jourVerrouille   String?
+  // Jour de la dernière alerte « file sous le seuil » / « jeton » (une par jour au plus)
+  alerteFileLe     String?
+  alerteJetonLe    String?
+  majLe            DateTime @updatedAt
+}
+
+// Jeton d'accès Instagram, chiffré (AES-256-GCM, clé INSTAGRAM_TOKEN_KEY).
+// Une seule ligne (id = 1), créée au premier lancement à partir de
+// INSTAGRAM_TOKEN, puis renouvelée chaque semaine (/api/cron/instagram-jeton).
+model InstagramJeton {
+  id           Int       @id @default(1)
+  // "iv.tag.chiffré" en base64url ; jamais le jeton en clair
+  jetonChiffre String
+  expireLe     DateTime?
+  renouveleLe  DateTime?
+  creeLe       DateTime  @default(now())
+}

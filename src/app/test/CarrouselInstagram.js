@@ -49,6 +49,8 @@ export default function CarrouselInstagram({ proposition, analyse, brouillon = f
   const precedent = recit ? recitDe(proposition, analyse, { precedent: true, photo }) : null;
   const candidatsCouleurs = Object.entries(COULEURS_CARROUSEL_CANDIDATS).map(([nom, c]) => ({ nom, fond: c.fond }));
   const stocke = analyse.contenuComplet?.reseaux_recit;
+  // Bouton « Programmer sur Instagram » (pas sur la démonstration locale).
+  const instagram = demo ? null : { format: "une mesure", ficheId: proposition.id, reference: `fiche-${proposition.id}`, candidat: proposition.candidat.nom, titre: proposition.titre ?? `Fiche ${proposition.id}` };
   // Section 5 : le nouveau tweet long en priorité, sinon l'ancien (carrousel détaillé).
   const tweetLong = tweetLongAffiche(analyse.contenuComplet, {
     score: analyse.scoreFaisabilite,
@@ -69,6 +71,7 @@ export default function CarrouselInstagram({ proposition, analyse, brouillon = f
           legendeInitiale={six.legende}
           archive={nomArchiveCarrousel(archive)}
           prefixeFichier={`carrousel-${proposition.id}-${slug}`}
+          instagram={instagram}
         />
 
         <div className="mt-4 flex flex-col gap-4 rounded-xl border border-zinc-200 bg-zinc-100/60 p-4">
@@ -105,6 +108,7 @@ export default function CarrouselInstagram({ proposition, analyse, brouillon = f
                 archive={nomArchiveRecit({ ...archive, theme: proposition.theme })}
                 prefixeFichier={`carrousel-${slug}`}
                 fichiersSupplementaires={[{ nom: "credits.txt", donnees: recit.credits }]}
+                instagram={instagram}
               />
               {recit.slides.length ? (
                 <ChoixPhotoCandidat
