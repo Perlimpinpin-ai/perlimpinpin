@@ -33,9 +33,10 @@ export default function BoutonGenererTweetLong({ propositionId, brouillon = fals
         return;
       }
       const question = estimation.aDejaUnTweetLong ? "Régénérer le tweet long ? Le nouveau remplacera l’actuel." : "Générer le tweet long ?";
-      const lien = estimation.publie ? "" : "\nFiche pas encore publiée : le lien de la signature pointera vers https://perlimpinpin.ai.";
+      const lien = estimation.publie ? "" : "\nFiche pas encore publiée : le lien de fin pointera vers https://perlimpinpin.ai.";
+      const compte = estimation.handle ? `\nCompte X du candidat : ${estimation.handle}.` : "\nCompte X du candidat inconnu : nom écrit sans @.";
       const simule = demo ? " (simulé : aucun appel réel)" : "";
-      if (!window.confirm(`${question}\nCoût estimé ≈ ${dollars(estimation.min)} à ${dollars(estimation.max)} $${simule}.${lien}`)) return;
+      if (!window.confirm(`${question}\nCoût estimé ≈ ${dollars(estimation.min)} à ${dollars(estimation.max)} $${simule}.${compte}${lien}`)) return;
 
       setEtat("generation");
       const resultat = await genererTweetLongAction(propositionId, brouillon);

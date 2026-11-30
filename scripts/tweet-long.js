@@ -6,14 +6,15 @@
 //
 //   node scripts/tweet-long.js <id> --simulation
 //       → lit la fiche (lecture seule), garde le message qui serait envoyé
-//         dans logs/tweets-longs/, affiche le coût estimé, la ligne de score
-//         et la signature écrites par le code. AUCUN appel, rien n'est écrit.
+//         dans logs/tweets-longs/, affiche le compte X utilisé, le coût
+//         estimé et la fin écrite par le code (🔗, lien, présentation).
+//         AUCUN appel, rien n'est écrit.
 //   node scripts/tweet-long.js <id>
 //       → appelle Claude (contrôle controlerTweetLong, deux essais au plus),
 //         affiche le texte final et les avertissements, sauvegarde la ligne
 //         actuelle dans logs/sauvegardes/, demande « oui », et écrit.
 //   … --brouillon
-//       → même chose sur le dernier brouillon (lien vers l'accueil du site).
+//       → même chose sur le dernier brouillon (lien de fin vers l'accueil du site).
 //
 //   node scripts/tweet-long.js --dernieres <n> [--simulation]
 //       → lot : les n dernières fiches publiées sans tweet long. D'abord,
@@ -22,7 +23,7 @@
 //         génération, sauvegarde, écriture. Une fiche en échec est sautée
 //         sans arrêter le lot ; récapitulatif à la fin.
 //
-//   node scripts/tweet-long.js --simulation --fichier <fiche.json> --candidat "Nom" --score <n> [--id <n>] [--non-publiee]
+//   node scripts/tweet-long.js --simulation --fichier <fiche.json> --candidat "Nom" [--score <n>] [--id <n>] [--non-publiee]
 //       → simulation sur une fiche locale (JSON du contenuComplet), sans base.
 //
 // Écriture ciblée : seule la clé contenuComplet.reseaux_tweet_long est
@@ -42,13 +43,15 @@ import { appelerClaude } from "../src/lib/claude-reel.js";
 import {
   construireMessageTweetLong,
   contenuAvecTweetLong,
+  CORPS_MAX,
+  CORPS_MIN,
   estimationCoutTweetLong,
+  finTweetLong,
   genererTweetLongCore,
+  handleTweetLong,
   introDe,
-  ligneScore,
   MODELE_TWEET_LONG,
   requeteTweetLong,
-  signature,
   urlTweetLong,
 } from "../src/lib/tweet-long.js";
 import { longueurX } from "../src/lib/reseaux.js";
@@ -62,7 +65,7 @@ const INSERTIONS_LOG_PATH = join(ROOT, "logs", "insertions.jsonl");
 const USAGE =
   "Usage : node scripts/tweet-long.js <id de la fiche (/declarations/<id>)> [--simulation] [--brouillon]\n" +
   "   ou : node scripts/tweet-long.js --dernieres <n> [--simulation]\n" +
-  '   ou : node scripts/tweet-long.js --simulation --fichier <fiche.json> --candidat "Nom" --score <n> [--id <n>] [--non-publiee]';
+  '   ou : node scripts/tweet-long.js --simulation --fichier <fiche.json> --candidat "Nom" [--score <n>] [--id <n>] [--non-publiee]';
 
 function fail(message) {
   console.error(`Erreur : ${message}`);
@@ -87,7 +90,7 @@ const enLot = values.dernieres !== undefined;
 const taille = Number(values.dernieres);
 if (values.fichier) {
   if (!simulation) fail(`--fichier ne s'utilise qu'avec --simulation (aucune écriture possible sans base).\n${USAGE}`);
-  if (!values.candidat || !Number.isFinite(Number(values.score))) fail(`--fichier demande --candidat et --score.\n${USAGE}`);
+  if (!values.candidat) fail(`--fichier demande --candidat.\n${USAGE}`);
 } else {
   if (enLot && (!Number.isInteger(taille) || taille < 1 || taille > LOT_MAX)) fail(`--dernieres attend un nombre entier de 1 à ${LOT_MAX}.\n${USAGE}`);
   if (enLot && (positionals.length > 0 || values.brouillon)) fail(`--dernieres ne se combine ni avec un id ni avec --brouillon.\n${USAGE}`);
@@ -116,10 +119,11 @@ async function base() {
   return prisma;
 }
 
-// Message envoyé gardé dans logs/tweets-longs/, coût estimé, et ce que le code ajoute.
-function simuler(contenu, { nom, score, id, publie }) {
+// Message envoyé gardé dans logs/tweets-longs/, compte X, coût estimé, et ce que le code ajoute.
+function simuler(contenu, { nom, candidatNom, id, publie }) {
   const url = urlTweetLong({ propositionId: id, publie });
-  const message = construireMessageTweetLong(prompt(), contenu, url);
+  const handle = handleTweetLong(candidatNom);
+  const message = construireMessageTweetLong(prompt(), contenu, { candidatNom, handle });
   const { min, max, tokens } = estimationCoutTweetLong(message.length);
   mkdirSync(MESSAGES_PATH, { recursive: true });
   const horodatage = new Date().toISOString().replace(/[:.]/g, "-");
@@ -127,10 +131,11 @@ function simuler(contenu, { nom, score, id, publie }) {
   writeFileSync(cible, message, "utf-8");
   console.log(`Prompt envoyé (${message.length.toLocaleString("fr-FR")} caractères, ~${tokens.toLocaleString("fr-FR")} tokens) : ${cible}`);
   console.log(`Modèle : ${MODELE_TWEET_LONG}, sans recherche web.`);
+  console.log(`Candidat : ${candidatNom} · compte X : ${handle ?? "aucun (inconnu dans src/lib/handles-x.js : nom écrit sans @, avertissement)"}`);
   console.log(`Coût estimé : entre ${dollars(min)} (premier essai accepté) et ${dollars(max)} (second essai).`);
-  console.log(`Lien de la signature : ${url}${publie ? "" : "  ⚠ fiche pas encore publiée : accueil du site"}`);
-  console.log("\n=== Ajouté par le code après le corps du modèle (ligne vide, score, ligne vide, signature) ===");
-  console.log(`\n${ligneScore(score)}\n\n${signature(url)}`);
+  console.log(`Lien de fin : ${url}${publie ? "" : "  ⚠ fiche pas encore publiée : accueil du site"}`);
+  console.log("\n=== Ajouté par le code après le corps du modèle (ligne vide, puis cette fin) ===");
+  console.log(`\n${finTweetLong(url)}`);
   console.log("\nSimulation : aucun appel à Claude, rien n'a été écrit.");
   return { min, max };
 }
@@ -160,7 +165,7 @@ function generer(contenu, { candidatNom, score, id, publie, intro }) {
 }
 
 function afficher(tweetLong) {
-  console.log(`\n=== Tweet long (${longueurX(tweetLong.texte)} caractères, cible 1 200 à 2 000) ===\n${tweetLong.texte}`);
+  console.log(`\n=== Tweet long (${longueurX(tweetLong.texte)} caractères ; corps du modèle : ${longueurX(tweetLong.corps_modele)}, cible ${CORPS_MIN} à ${CORPS_MAX}) ===\n${tweetLong.texte}`);
   if (tweetLong.avertissements.length) {
     console.log("\n--- À relire avant de publier");
     tweetLong.avertissements.forEach((a) => console.log(`  ⚠ ${a}`));
@@ -192,8 +197,8 @@ function mainFichier() {
   const brut = JSON.parse(readFileSync(values.fichier, "utf-8"));
   const contenu = brut.contenuComplet ?? brut.contenu ?? brut;
   const nom = values.candidat.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-");
-  console.log(`Fiche locale ${values.fichier} · ${values.candidat} · ${values.score}/100\n`);
-  simuler(contenu, { nom, score: Number(values.score), id: Number(values.id ?? 0), publie: !values["non-publiee"] });
+  console.log(`Fiche locale ${values.fichier} · ${values.candidat}${values.score ? ` · ${values.score}/100` : ""}\n`);
+  simuler(contenu, { nom, candidatNom: values.candidat, id: Number(values.id ?? 0), publie: !values["non-publiee"] });
 }
 
 // --- Une fiche ------------------------------------------------------------------------
@@ -214,7 +219,7 @@ async function mainFiche(host) {
   console.log(`  Titre : ${proposition.titre ?? contenu.titre_fiche}\n`);
 
   if (simulation) {
-    simuler(contenu, { nom: String(propositionId), score, id: propositionId, publie });
+    simuler(contenu, { nom: String(propositionId), candidatNom, id: propositionId, publie });
     return;
   }
 
@@ -266,7 +271,8 @@ async function mainLot(host) {
   let max = 0;
   console.log(`\n${fiches.length} fiche(s) publiée(s) sans tweet long, de la plus récente à la plus ancienne${fiches.length < taille ? ` (${taille} demandées)` : ""} :`);
   for (const { id, scoreFaisabilite, createdAt, contenuComplet, proposition } of fiches) {
-    const estimation = estimationCoutTweetLong(construireMessageTweetLong(prompt(), contenuComplet, urlTweetLong({ propositionId: proposition.id, publie: true })).length);
+    const candidatNom = proposition.candidat.nom;
+    const estimation = estimationCoutTweetLong(construireMessageTweetLong(prompt(), contenuComplet, { candidatNom, handle: handleTweetLong(candidatNom) }).length);
     min += estimation.min;
     max += estimation.max;
     console.log(`  Fiche ${proposition.id} (analyse #${id}) · ${proposition.candidat.nom} · ${scoreFaisabilite}/100 · ${createdAt.toISOString().slice(0, 10)} · ${proposition.titre ?? proposition.texteOriginal.slice(0, 70)}`);

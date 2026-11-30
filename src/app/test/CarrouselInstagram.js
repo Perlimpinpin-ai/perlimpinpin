@@ -22,8 +22,8 @@ import { tweetLongAffiche } from "@/lib/tweet-long";
 //    (bouton « Générer le carrousel détaillé »), avec sa barre de remarques ;
 //  - « Tweet long » : son propre prompt et son propre appel (bouton
 //    « Générer le tweet long », src/lib/tweet-long.js), rangé dans
-//    contenuComplet.reseaux_tweet_long. L'ancien tweet long du carrousel
-//    détaillé reste affiché tant qu'il n'y a pas de nouveau.
+//    contenuComplet.reseaux_tweet_long. Un tweet long v1 ou l'ancien tweet
+//    du carrousel détaillé restent affichés (« ancien format, à régénérer »).
 // Images : route /api/carrousel/[id]. La légende et le tweet modifiés ne
 // vivent que dans la page ; seuls les boutons écrivent en base
 // (contenuComplet.reseaux_recit). `demo` : démonstration locale
@@ -49,9 +49,8 @@ export default function CarrouselInstagram({ proposition, analyse, brouillon = f
   const precedent = recit ? recitDe(proposition, analyse, { precedent: true, photo }) : null;
   const candidatsCouleurs = Object.entries(COULEURS_CARROUSEL_CANDIDATS).map(([nom, c]) => ({ nom, fond: c.fond }));
   const stocke = analyse.contenuComplet?.reseaux_recit;
-  // Section 5 : le nouveau tweet long en priorité, sinon l'ancien (carrousel détaillé).
+  // Section 5 : le tweet long v2 en priorité, sinon un ancien (v1 ou carrousel détaillé).
   const tweetLong = tweetLongAffiche(analyse.contenuComplet, {
-    score: analyse.scoreFaisabilite,
     propositionId: proposition.id,
     publie: analyse.statut === "publie",
     ancienTweet: recit?.tweet ?? "",
@@ -143,13 +142,14 @@ export default function CarrouselInstagram({ proposition, analyse, brouillon = f
         </h3>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <p className="max-w-2xl text-xs text-zinc-600">
-            Selon data/prompt-tweet-long.md : Claude écrit le texte (accroche, promesse, analyse, conclusion), un appel dédié d’environ 0,02 $. La
-            ligne de score et la signature avec le lien restent écrites par le code.
+            Selon data/prompt-tweet-long.md : Claude écrit le texte, de « 🔎 » jusqu’à la conclusion (pastilles 🟢 🔴 🟠 ⚪ par effet, @ du
+            candidat), un appel dédié d’environ 0,03 $. La fin (🔗, lien, présentation de Perlimpinpin) reste écrite par le code ; le score est
+            sur la carte score jointe en image.
           </p>
           <BoutonGenererTweetLong
             propositionId={demo ? "demo" : proposition.id}
             brouillon={brouillon}
-            aDejaUnTweetLong={tweetLong?.source === "tweet-long"}
+            aDejaUnTweetLong={Boolean(tweetLong) && tweetLong.source !== "carrousel"}
             demo={demo}
           />
         </div>
@@ -157,7 +157,9 @@ export default function CarrouselInstagram({ proposition, analyse, brouillon = f
           <>
             <EncadreARelire avertissements={tweetLong.avertissements.map((message) => ({ cle: "tweet long", message }))} />
             {tweetLong.source === "carrousel" ? (
-              <p className="text-xs text-zinc-500">Ancien tweet long, généré avec le carrousel détaillé. « Générer le tweet long » le remplace par la nouvelle version.</p>
+              <p className="text-xs font-semibold text-amber-800">Ancien format, à régénérer : tweet long généré avec le carrousel détaillé.</p>
+            ) : tweetLong.source === "ancien-format" ? (
+              <p className="text-xs font-semibold text-amber-800">Ancien format, à régénérer : tweet long v1 (ligne de score, ancienne signature).</p>
             ) : (
               <p className="text-xs text-zinc-500">
                 {tweetLong.date ? `Généré le ${new Date(tweetLong.date).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" })}` : "Généré"}
