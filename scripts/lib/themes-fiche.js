@@ -7,7 +7,7 @@ import { THEMES } from "../../src/lib/themes.js";
 
 export const THEMES_SITE = THEMES.map((t) => t.name);
 
-// Thèmes des fiches (13 catégories d'objectif, scoring.js) absents de la liste
+// Thèmes des fiches (16 catégories d'objectif, scoring.js) absents de la liste
 // des thèmes du site (src/lib/themes.js) : correspondance explicite.
 export const TABLE_THEMES = {
   "Santé": "Santé & Hôpital",

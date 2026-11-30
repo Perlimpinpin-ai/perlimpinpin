@@ -69,7 +69,7 @@ Sur le papier crème, l'accent des fonds clairs (trop pâles pour se lire) devie
 
 **Fil Instagram** : avertissement fort si même couleur qu'un des 2 derniers posts ; avertissement simple si deux posts chauds (ou froids) de suite.
 
-**Thèmes** (carrousel thématique, `COULEURS_THEMES` et `PICTOS_THEMES`), validés par Arno le 26/11/2026 :
+**Thèmes** (carrousel thématique, `COULEURS_THEMES` et `PICTOS_THEMES`), validés par Arno le 26/11/2026 (Défense, Culture et Outre-mer le 30/11/2026) :
 
 | Thème | Couleur du nuancier | Contraste du blanc | Picto |
 | --- | --- | --- | --- |
@@ -85,6 +85,9 @@ Sur le papier crème, l'accent des fonds clairs (trop pâles pour se lire) devie
 | Agriculture | 07 Olive #666620 | 6,0:1 | leaf (partagé avec Climat) |
 | Immigration | 16 Prune #6A3352 | 9,5:1 | globe |
 | Institutions | 17 Bordeaux #7E2A35 | 9,3:1 | check |
+| Défense | 15 Marine #22355C | 12,1:1 | globe (partagé avec Immigration) |
+| Culture | 09 Sauge #4D6853 | 6,1:1 | bubble |
+| Outre-mer | 14 Bleu Eames #2D5A8C | 7,1:1 | calendar |
 
 Un nouveau thème sans couleur dans la table : pas de carrousel thématique.
 

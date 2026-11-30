@@ -268,6 +268,110 @@ Le Conseil constitutionnel a par ailleurs consacré, dès sa décision n° 86-21
 
 **Cadre de recherche complémentaire — à approfondir.** Des cadres internationaux d'évaluation de la qualité démocratique existent, par exemple la liste des critères de l'État de droit de la Commission de Venise du Conseil de l'Europe, ou des indices comparés de pluralisme et de séparation des pouvoirs. Cette piste n'a pas été vérifiée sur sources primaires et reste à confirmer avant usage, à l'image de la réserve déjà posée pour la fiscalité (3.8).
 
+### **3.11 Défense, politique étrangère et Europe**
+
+**Ancrage juridique — article L. 1111-1 du code de la défense et Constitution du 4 octobre 1958**
+
+Ce domaine couvre les armées et leur budget, la dissuasion, les alliances (OTAN), l'aide publique au développement, l'action diplomatique et la place de la France dans l'Union européenne (traités, budget européen, élargissement, politique de sécurité et de défense commune).
+
+- **Code de la défense, article L. 1111-1** (rédaction issue de la loi n° 2009-928 du 29 juillet 2009) : la stratégie de sécurité nationale identifie les menaces et risques susceptibles d'affecter la vie de la Nation ; la politique de défense a pour objet d'assurer l'intégrité du territoire et la protection de la population contre les agressions armées ; elle contribue à la lutte contre les autres menaces ; elle pourvoit au respect des alliances, des traités et des accords internationaux et participe, dans le cadre des traités européens, à la politique européenne de sécurité et de défense commune.
+
+- **Constitution, article 5** : le Président est garant de l'indépendance nationale, de l'intégrité du territoire et du respect des traités ; **article 88-1** : la République participe à l'Union européenne.
+
+- **Traité sur l'Union européenne, article 21** : principes de l'action extérieure de l'Union (démocratie, État de droit, droits de l'homme, multilatéralisme) ; **article 42, paragraphe 7** : clause d'assistance mutuelle entre États membres.
+
+- **Loi n° 2021-1031 du 4 août 2021 de programmation relative au développement solidaire et à la lutte contre les inégalités mondiales** : objectifs de la politique de développement, dont la cible de 0,7 % du revenu national brut consacré à l'aide publique au développement.
+
+- **Loi n° 2026-791 du 16 août 2026** actualisant la LPM 2024-2030 : trajectoire budgétaire et format des armées, en réponse à la Revue nationale stratégique 2025.
+
+**Dimensions retenues**
+
+1. **Intégrité du territoire et protection de la population** contre les agressions armées (L. 1111-1).
+
+2. **Crédibilité de la dissuasion et des capacités militaires**, y compris la soutenabilité de la trajectoire budgétaire programmée (LPM).
+
+3. **Respect des alliances, traités et engagements internationaux** (L. 1111-1 ; Constitution, art. 5 et 55).
+
+4. **Participation à l'Union européenne** et à sa politique de sécurité et de défense commune (Constitution, art. 88-1 ; TUE).
+
+5. **Solidarité internationale et lutte contre les inégalités mondiales** (loi du 4 août 2021).
+
+**Point d'attention pour la neutralité.** Les dimensions 3 et 4 peuvent entrer en tension avec l'indépendance nationale (dimension 1 et article 5). Un candidat souverainiste peut légitimement contester qu'un traité européen définisse l'objectif de la politique étrangère française, comme pour l'immigration (4.1). Une mesure qui réduit l'intégration européenne ou atlantique n'est donc pas « inefficace » par principe : elle arbitre entre indépendance et engagements, et cet arbitrage doit être décrit, pas tranché. Symétriquement, une mesure d'intégration européenne renforcée doit être examinée au regard de l'indépendance nationale. Le test de symétrie s'applique avec une vigilance particulière.
+
+*Statut : textes français vérifiés sur leur rédaction connue (L. 1111-1 dans sa version de 2009, à confirmer sur la version en vigueur de Légifrance avant citation publique) ; TUE art. 21 et 42.7 non revérifiés sur EUR-Lex dans le cadre de cet ajout.*
+
+### **3.12 Culture et médias**
+
+**Ancrage juridique — Préambule de 1946, loi du 7 juillet 2016 et loi du 30 septembre 1986**
+
+Ce domaine couvre la création artistique, le patrimoine, l'accès à la culture (dont le pass Culture), le cinéma et l'audiovisuel, l'audiovisuel public, la presse, la concentration et l'indépendance des médias.
+
+- **Préambule de la Constitution de 1946, alinéa 13** : la Nation garantit l'égal accès de l'enfant et de l'adulte à l'instruction, à la formation professionnelle et à la culture.
+
+- **Loi n° 2016-925 du 7 juillet 2016, articles 1er à 3** : la création artistique et sa diffusion sont libres ; l'État et les collectivités mènent une politique de service public en faveur de la création, dont la loi énumère les objectifs (soutenir la création sur tout le territoire, garantir sa diversité, garantir dans le respect de l'équité territoriale l'égal accès des citoyens à la création, transparence et évaluation des subventions, etc.).
+
+- **Loi n° 86-1067 du 30 septembre 1986 relative à la liberté de communication** : liberté de communication et pluralisme, contrôlé par l'Arcom ; **Conseil constitutionnel, décision n° 86-217 DC du 18 septembre 1986** : le pluralisme des courants d'expression socioculturels est un objectif de valeur constitutionnelle.
+
+- **Règlement (UE) 2024/1083** (règlement européen sur la liberté des médias), applicable depuis le 8 août 2025 : indépendance éditoriale, protection des sources, indépendance et financement adéquat et stable des médias de service public, évaluation des concentrations dans les médias.
+
+- **Convention de l'UNESCO du 20 octobre 2005** sur la protection et la promotion de la diversité des expressions culturelles, à laquelle renvoie l'article 3 de la loi de 2016.
+
+**Dimensions retenues**
+
+1. **Liberté de création et de diffusion** (loi de 2016, art. 1er et 2).
+
+2. **Égal accès de tous à la culture**, y compris l'équité territoriale (Préambule de 1946, al. 13 ; loi de 2016, art. 3).
+
+3. **Diversité de la création et des expressions culturelles** (loi de 2016 ; convention UNESCO de 2005).
+
+4. **Pluralisme et indépendance des médias** (loi de 1986 ; décision 86-217 DC ; EMFA).
+
+5. **Soutenabilité et transparence des financements publics de la culture** (loi de 2016, art. 3, 13°).
+
+**Point d'attention pour la neutralité.** La dimension 4 recoupe celle de « Démocratie et institutions » (3.10), qui couvre la régulation du débat démocratique. Règle : une mesure sur le fonctionnement des médias (audiovisuel public, concentration, financement de la presse, missions de l'Arcom) relève de « Culture et médias » ; une mesure sur les règles du débat électoral lui-même (temps de parole en campagne, financement des partis, désinformation électorale) relève de « Démocratie et institutions ». Par ailleurs, comme en sécurité et justice (4.2), le standard n'est pas univoque : liberté éditoriale et exigence de pluralisme peuvent entrer en tension. Une mesure qui renforce l'une au prix d'une atteinte disproportionnée à l'autre ne sert pas pleinement l'objectif de référence.
+
+*Statut : Préambule de 1946 al. 13, loi de 2016 (art. 1er à 3), décision 86-217 DC et EMFA vérifiés ; formulation exacte des articles de l'EMFA à confirmer sur EUR-Lex avant citation publique d'un article précis.*
+
+### **3.13 Outre-mer**
+
+**Ancrage juridique — Constitution (art. 72-3, 73, 74, titre XIII) et loi du 28 février 2017 de programmation relative à l'égalité réelle outre-mer**
+
+Ce domaine couvre les mesures propres aux territoires ultramarins : vie chère, emploi, services publics, investissements, fiscalité spécifique (octroi de mer, défiscalisation), statuts institutionnels, Mayotte et Nouvelle-Calédonie.
+
+- **Constitution, article 72-3** : la République reconnaît, au sein du peuple français, les populations d'outre-mer, dans un idéal commun de liberté, d'égalité et de fraternité ; **article 73** (départements et régions d'outre-mer : application des lois nationales avec adaptations) ; **article 74** (collectivités d'outre-mer : statut et compétences propres) ; **titre XIII** (Nouvelle-Calédonie).
+
+- **Loi n° 2017-256 du 28 février 2017 (loi EROM), article 1er** : la République reconnaît aux populations des outre-mer le droit à l'égalité réelle au sein du peuple français ; cet objectif constitue une priorité de la Nation ; les politiques publiques visent à résorber les écarts de niveaux de développement en matière économique, sociale, sanitaire, de protection et de valorisation environnementale avec l'Hexagone, et à réduire les écarts de niveaux de vie et de revenus constatés au sein de chaque territoire. La loi prévoit des plans de convergence et un objectif de 150 000 logements en dix ans.
+
+- **Loi n° 2025-797 du 11 août 2025 de programmation pour la refondation de Mayotte** : objectifs et programme d'investissements de l'État pour Mayotte jusqu'en 2031.
+
+- **Traité sur le fonctionnement de l'Union européenne, article 349** : statut de région ultrapériphérique, qui autorise des mesures spécifiques (dont le régime de l'octroi de mer).
+
+**Dimensions retenues**
+
+1. **Réduction des écarts de développement** avec l'Hexagone : économiques, sociaux, sanitaires, environnementaux (loi EROM, art. 1er).
+
+2. **Réduction des écarts de niveau de vie et de revenus** au sein de chaque territoire (loi EROM, art. 1er).
+
+3. **Respect des statuts et des compétences propres** de chaque territoire (Constitution, art. 73, 74 et titre XIII).
+
+4. **Prise en compte des contraintes propres** (éloignement, insularité, étroitesse des marchés, risques naturels), reconnues par le droit européen (TFUE, art. 349).
+
+**Point d'attention pour la neutralité.** L'objectif de convergence (dimension 1) ne dit pas par quel moyen y parvenir : transferts publics, défiscalisation, ouverture à la concurrence, développement de la production locale ou autonomie accrue des territoires sont tous compatibles avec la loi EROM. Une mesure ne doit pas être jugée plus efficace parce qu'elle mobilise davantage d'argent public, mais selon sa capacité documentée à réduire les écarts. Sur la Nouvelle-Calédonie, le statut est en suspens (accord de Bougival signé en juillet 2025, projet de loi constitutionnelle rejeté par l'Assemblée nationale le 2 avril 2026) : toute mesure institutionnelle doit le signaler dans `limites` et éviter de présenter l'un des projets de statut comme la référence.
+
+*Statut : Constitution et loi EROM art. 1er vérifiés sur les textes adoptés ; TFUE art. 349 et régime européen de l'octroi de mer à confirmer sur EUR-Lex avant citation publique (échéance de l'autorisation européenne actuelle à vérifier).*
+
+### **Règle de départage avec les catégories existantes**
+
+Quand une mesure pourrait relever de deux catégories, choisir selon ce que la mesure change d'abord :
+
+- **Outre-mer** dès que la mesure ne s'applique qu'aux territoires ultramarins ou y a un régime propre (vie chère outre-mer, octroi de mer, statut de Mayotte, droit du sol à Mayotte). Exception : une mesure nationale qui cite seulement les outre-mer parmi d'autres territoires garde sa catégorie sectorielle.
+
+- **Défense, politique étrangère et Europe** pour les mesures qui portent sur la relation de la France avec l'Union européenne en tant que telle (traités, contribution au budget européen, élargissement, sortie, règles de vote), sur les armées, les alliances et la diplomatie. Une mesure sectorielle qui passe par le droit européen (PAC, marché de l'électricité, pacte asile et migration) garde sa catégorie sectorielle.
+
+- **Culture et médias** pour le fonctionnement des médias et de la culture ; **Démocratie et institutions** pour les règles du débat électoral et de la vie politique (voir 3.12).
+
+- **Fiches déjà publiées** : leur catégorie ne change pas automatiquement. Une reclassification (par exemple la fiche « contribution UE » du dossier Le Pen, si elle est en « Dette et finances publiques ») relève d'une décision éditoriale.
+
 ## **4. Les domaines longtemps sans ancrage**
 
 Les trois domaines identifiés comme lacunaires dans la première version de ce document disposent en réalité d'ancrages, dont deux sont solides. Ils appellent toutefois des précautions particulières.
@@ -502,5 +606,47 @@ Un dispositif de mesure existe : la décision (UE) 2023/1353 définit les indica
 
 - Gouvernement français, *Feuille de route de la France : la décennie numérique 2024-2030*, mars 2024.
 
-*Document de travail. Les ancrages des sections 3.1 à 3.7, 3.9, 4.1, 4.2 et 4.3 ont été vérifiés sur sources primaires ou institutionnelles. Le volet constitutionnel français de la section 3.10 a été vérifié sur sources primaires ; son volet international (Commission de Venise) reste à confirmer, comme pour la section 3.8. La section 3.8 et les points listés en section 4 bis restent également à confirmer.*
+**Défense, politique étrangère et Europe**
+
+- Code de la défense, article L. 1111-1 (rédaction issue de la loi n° 2009-928 du 29 juillet 2009).
+
+- Constitution du 4 octobre 1958, articles 5, 15, 35, 52, 53, 55 et 88-1.
+
+- Traité sur l'Union européenne, articles 21 et 42.
+
+- Loi n° 2021-1031 du 4 août 2021 de programmation relative au développement solidaire et à la lutte contre les inégalités mondiales.
+
+- Loi n° 2023-703 du 1er août 2023 relative à la programmation militaire pour les années 2024 à 2030 ; loi n° 2026-791 du 16 août 2026 l'actualisant.
+
+- SGDSN, *Revue nationale stratégique 2025*, 14 juillet 2025.
+
+- OTAN, engagement du sommet de La Haye (juin 2025) sur les dépenses de défense.
+
+**Culture et médias**
+
+- Préambule de la Constitution du 27 octobre 1946, alinéa 13.
+
+- Loi n° 2016-925 du 7 juillet 2016 relative à la liberté de la création, à l'architecture et au patrimoine, articles 1er à 3.
+
+- Loi n° 86-1067 du 30 septembre 1986 relative à la liberté de communication.
+
+- Conseil constitutionnel, décision n° 86-217 DC du 18 septembre 1986.
+
+- Règlement (UE) 2024/1083 du 11 avril 2024 (règlement européen sur la liberté des médias).
+
+- Loi organique n° 2024-1177 du 13 décembre 2024 portant réforme du financement de l'audiovisuel public.
+
+- Convention de l'UNESCO du 20 octobre 2005 sur la protection et la promotion de la diversité des expressions culturelles.
+
+**Outre-mer**
+
+- Constitution du 4 octobre 1958, articles 72-3, 73, 74 et titre XIII.
+
+- Loi n° 2017-256 du 28 février 2017 de programmation relative à l'égalité réelle outre-mer.
+
+- Loi n° 2025-797 du 11 août 2025 de programmation pour la refondation de Mayotte.
+
+- Traité sur le fonctionnement de l'Union européenne, article 349.
+
+*Document de travail. Les ancrages des sections 3.1 à 3.7, 3.9, 4.1, 4.2 et 4.3 ont été vérifiés sur sources primaires ou institutionnelles. Le volet constitutionnel français de la section 3.10 a été vérifié sur sources primaires ; son volet international (Commission de Venise) reste à confirmer, comme pour la section 3.8. Le volet français des sections 3.11, 3.12 et 3.13 a été vérifié sur sources primaires ; les articles des traités européens (TUE, articles 21 et 42.7 ; TFUE, article 349) et du règlement européen sur la liberté des médias (EMFA) restent à confirmer sur EUR-Lex. La section 3.8 et les points listés en section 4 bis restent également à confirmer.*
 

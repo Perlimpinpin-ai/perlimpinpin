@@ -9,7 +9,7 @@ export const revalidate = 86400;
 export const metadata = {
   title: "Thèmes — Perlimpinpin",
   description:
-    "Les 12 grands thèmes d'analyse de Perlimpinpin pour la présidentielle 2027.",
+    "Les 15 grands thèmes d'analyse de Perlimpinpin pour la présidentielle 2027.",
 };
 
 const themes = [
@@ -157,6 +157,39 @@ const themes = [
       "Conseil de l'Europe (Commission de Venise)",
     ],
   },
+  {
+    slug: "defense-politique-etrangere-europe",
+    name: "Défense, politique étrangère et Europe",
+    description:
+      "Armées, dissuasion, alliances, aide au développement et place de la France dans l'Union européenne.",
+    sources: [
+      "SGDSN (Revue nationale stratégique 2025)",
+      "Loi de programmation militaire 2024-2030 actualisée",
+      "PLF — DPT Défense et sécurité nationale",
+    ],
+  },
+  {
+    slug: "culture-medias",
+    name: "Culture et médias",
+    description:
+      "Création, patrimoine, accès à la culture, audiovisuel public, presse et pluralisme de l'information.",
+    sources: [
+      "DEPS (Chiffres clés de la culture)",
+      "CNC (bilan annuel)",
+      "Arcom (rapport annuel)",
+    ],
+  },
+  {
+    slug: "outre-mer",
+    name: "Outre-mer",
+    description:
+      "Vie chère, emploi, services publics et statuts des territoires ultramarins.",
+    sources: [
+      "PLF — DPT Outre-mer",
+      "IEDOM / IEOM (rapports annuels)",
+      "Loi EROM (2017)",
+    ],
+  },
 ];
 
 export default async function ThemesPage() {
@@ -181,7 +214,7 @@ export default async function ThemesPage() {
             </h1>
 
             <p className="mt-6 text-base leading-relaxed text-zinc-600">
-              Perlimpinpin structure ses analyses autour de 12 grands
+              Perlimpinpin structure ses analyses autour de 15 grands
               thèmes de la présidentielle 2027. Chaque thème s&apos;appuie
               sur des sources publiques de référence et des points de
               vigilance méthodologiques propres à son domaine.

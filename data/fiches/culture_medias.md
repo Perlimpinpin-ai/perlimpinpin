@@ -1,0 +1,31 @@
+### **Culture & Médias**
+
+*Fiche thématique créée le 27 novembre 2026 (catégorie `categorie_objectif` : « Culture et médias »). Liens vérifiés le 27 novembre 2026.*
+
+**Documents de référence :**
+
+*Chiffres clés 2025 de la culture et de la communication*, DEPS (service statistique du ministère de la Culture), parus le 16 juin 2026 : [https://www.culture.gouv.fr/espace-documentation/service-statistique-ministeriel-deps/publications/chiffres-cles-2025-de-la-culture-et-de-la-communication](https://www.culture.gouv.fr/espace-documentation/service-statistique-ministeriel-deps/publications/chiffres-cles-2025-de-la-culture-et-de-la-communication)
+
+*Bilan 2025 du CNC* (Centre national du cinéma et de l'image animée), publié le 12 mai 2026 : [https://www.cnc.fr/professionnels/etudes-et-rapports/bilans/bilan-2025-du-cnc_2589800](https://www.cnc.fr/professionnels/etudes-et-rapports/bilans/bilan-2025-du-cnc_2589800)
+
+*Rapport annuel de l'Arcom* (régulateur de l'audiovisuel et du numérique), dernière édition disponible : 2024, adoptée le 21 mai 2025 : [https://www.vie-publique.fr/files/rapport/pdf/299790.pdf](https://www.vie-publique.fr/files/rapport/pdf/299790.pdf)
+
+**Sous-thématiques :**
+
+| Thème | Référence | Lien |
+| --- | --- | --- |
+| Le poids économique de la culture et ses financements publics | DEPS, publications « Culture chiffres » (poids économique direct de la culture en 2024, septembre 2026 ; panorama des crédits d'impôt culturels 2005-2023) | [https://www.culture.gouv.fr/fr/Thematiques/Etudes-et-statistiques](https://www.culture.gouv.fr/fr/Thematiques/Etudes-et-statistiques) |
+| Le cinéma, l'audiovisuel et leurs aides | CNC, Bilan 2025 (156,2 millions d'entrées en 2025, -14 % ; 772,4 M€ de soutiens du CNC) | [https://www.cnc.fr/professionnels/etudes-et-rapports/bilans/bilan-2025-du-cnc_2589800](https://www.cnc.fr/professionnels/etudes-et-rapports/bilans/bilan-2025-du-cnc_2589800) |
+| L'accès des jeunes à la culture (pass Culture) | Cour des comptes, *Premier bilan du pass Culture*, rapport public thématique, décembre 2024 | [https://www.vie-publique.fr/files/rapport/pdf/296619.pdf](https://www.vie-publique.fr/files/rapport/pdf/296619.pdf) |
+| L'audiovisuel public : gouvernance et financement | Vie-publique, réforme de l'audiovisuel public (holding « France Médias ») ; loi organique n° 2024-1177 du 13 décembre 2024 portant réforme du financement de l'audiovisuel public | [https://www.vie-publique.fr/loi/289882-reforme-audiovisuel-public-holding-fusion-proposition-de-loi-lafon-dati](https://www.vie-publique.fr/loi/289882-reforme-audiovisuel-public-holding-fusion-proposition-de-loi-lafon-dati) |
+| Le pluralisme politique à l'antenne (temps de parole) | Arcom, rapport sur la campagne des élections municipales de 2026 (juillet 2026) | [https://www.vie-publique.fr/files/rapport/pdf/304005.pdf](https://www.vie-publique.fr/files/rapport/pdf/304005.pdf) |
+| La concentration et l'indépendance des médias | Règlement européen sur la liberté des médias (EMFA, règlement (UE) 2024/1083), applicable depuis le 8 août 2025 ; Media Pluralism Monitor 2026, rapport France (Centre for Media Pluralism, Institut universitaire européen) | [https://eur-lex.europa.eu/eli/reg/2024/1083/oj/eng](https://eur-lex.europa.eu/eli/reg/2024/1083/oj/eng) [https://www.vie-publique.fr/en-bref/299896-liberte-des-medias-dans-lue-le-reglement-est-entre-en-application](https://www.vie-publique.fr/en-bref/299896-liberte-des-medias-dans-lue-le-reglement-est-entre-en-application) [https://cmpf.eui.eu/country/france/](https://cmpf.eui.eu/country/france/) |
+| La politique de création artistique (objectifs légaux) | Loi n° 2016-925 du 7 juillet 2016 relative à la liberté de la création, à l'architecture et au patrimoine, article 3 | [https://www.legifrance.gouv.fr/jorf/article_jo/JORFARTI000032854367](https://www.legifrance.gouv.fr/jorf/article_jo/JORFARTI000032854367) |
+
+**Les 3 « Données Pivots » à mémoriser pour l'algorithme**
+
+- **La redevance n'existe plus.** Si un candidat promet *« de supprimer la redevance »*, l'algorithme doit signaler que la contribution à l'audiovisuel public a été supprimée en 2022. L'audiovisuel public est depuis financé par une fraction de TVA, garantie par la loi organique du 13 décembre 2024. Une promesse de « privatiser » ou de « supprimer » l'audiovisuel public n'est pas interdite en soi, mais elle doit tenir compte du règlement européen sur la liberté des médias (applicable depuis août 2025), qui impose aux États membres, tant qu'ils ont des médias de service public, d'en garantir l'indépendance et un financement adéquat et stable. Vérifier aussi l'état réel de la réforme de la gouvernance (holding « France Médias ») à la date de la fiche : le texte a connu plusieurs blocages depuis 2023.
+
+- **Le pluralisme ne se mesure pas qu'en temps de parole.** Si un candidat promet de « faire respecter le pluralisme » ou, à l'inverse, dénonce une « censure » par le régulateur, l'algorithme doit rappeler le cadre réel : l'Arcom veille au pluralisme sur la base de la loi du 30 septembre 1986, et le Conseil d'État a jugé en février 2024 (décision RSF) qu'elle doit apprécier le pluralisme d'une chaîne au regard de l'ensemble de ses programmes d'information, pas seulement des temps de parole des politiques. Le Conseil constitutionnel fait du pluralisme des courants d'expression un objectif de valeur constitutionnelle (décision n° 86-217 DC). Une mesure qui renforce le contrôle au détriment de la liberté éditoriale, ou l'inverse, doit être jugée comme une conciliation entre deux principes, pas comme un gain net.
+
+- **Dépenser plus ne démocratise pas automatiquement.** Si un candidat promet *« un pass pour démocratiser la culture »* ou une gratuité générale, l'algorithme doit vérifier qui en profite réellement. La Cour des comptes (décembre 2024) constate que le pass Culture touche presque toute sa classe d'âge (84 % des jeunes de 18 ans l'utilisaient à fin août 2024) mais a un impact limité sur la diversification des pratiques, touche moins les jeunes les plus éloignés de la culture, et fonctionne comme une dépense de guichet difficile à maîtriser. Les barrières d'accès à la culture ne sont pas seulement financières : une mesure purement tarifaire doit être notée au regard de ce constat (règle 2 ter, à qui profite réellement la mesure).
