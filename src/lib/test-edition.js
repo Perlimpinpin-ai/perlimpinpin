@@ -98,6 +98,9 @@ export const CATEGORIES_OBJECTIF = [
   "Sécurité et justice",
   "Numérique et intelligence artificielle",
   "Démocratie et institutions",
+  "Défense, politique étrangère et Europe",
+  "Culture et médias",
+  "Outre-mer",
 ];
 
 const AIDE_PARAGRAPHE_GRAS =

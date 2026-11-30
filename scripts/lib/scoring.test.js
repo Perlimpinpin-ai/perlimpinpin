@@ -252,8 +252,20 @@ describe("validateEtape1Structure", () => {
     assert.equal(validateEtape1Structure(analyse).valid, false);
   });
 
-  test("rejette une categorie_objectif hors de la liste fermée des 12 domaines", () => {
+  test("rejette une categorie_objectif hors de la liste fermée des 16 domaines", () => {
     const analyse = makeEtape1({ champs: { mesure_vers_objectif: makeMesureVersObjectif({ categorie_objectif: "Culture" }) } });
+    assert.equal(validateEtape1Structure(analyse).valid, false);
+  });
+
+  test("accepte les trois catégories ajoutées le 27 novembre 2026 (libellés exacts)", () => {
+    for (const categorie of ["Défense, politique étrangère et Europe", "Culture et médias", "Outre-mer"]) {
+      const analyse = makeEtape1({ champs: { mesure_vers_objectif: makeMesureVersObjectif({ categorie_objectif: categorie }) } });
+      assert.equal(validateEtape1Structure(analyse).valid, true, categorie);
+    }
+  });
+
+  test("rejette un libellé inexact (« Défense » seul)", () => {
+    const analyse = makeEtape1({ champs: { mesure_vers_objectif: makeMesureVersObjectif({ categorie_objectif: "Défense" }) } });
     assert.equal(validateEtape1Structure(analyse).valid, false);
   });
 
@@ -421,8 +433,8 @@ describe("CRITERE_ETAPE3_KEYS / CRITERE_NOTE_MAX", () => {
 });
 
 describe("CATEGORIES_OBJECTIF", () => {
-  test("contient exactement les 13 domaines de data/objectifs-de-reference.md", () => {
-    assert.equal(CATEGORIES_OBJECTIF.length, 13);
+  test("contient exactement les 16 domaines de data/objectifs-de-reference.md", () => {
+    assert.equal(CATEGORIES_OBJECTIF.length, 16);
   });
 });
 

@@ -1,4 +1,4 @@
-// Les 12 thèmes éditoriaux du site (nom + description reprise de /themes,
+// Les 15 thèmes éditoriaux du site (nom + description reprise de /themes,
 // dont le contenu ne doit pas être modifié). Source partagée pour l'en-tête
 // de /themes/[slug].
 export const THEMES = [
@@ -76,6 +76,24 @@ export const THEMES = [
     description:
       "Mode de scrutin, statut et immunité des élus, financement de la vie politique, référendum, séparation des pouvoirs, transparence de la vie publique.",
   },
+  {
+    slug: "defense-politique-etrangere-europe",
+    name: "Défense, politique étrangère et Europe",
+    description:
+      "Armées, dissuasion, alliances, aide au développement et place de la France dans l'Union européenne.",
+  },
+  {
+    slug: "culture-medias",
+    name: "Culture et médias",
+    description:
+      "Création, patrimoine, accès à la culture, audiovisuel public, presse et pluralisme de l'information.",
+  },
+  {
+    slug: "outre-mer",
+    name: "Outre-mer",
+    description:
+      "Vie chère, emploi, services publics et statuts des territoires ultramarins.",
+  },
 ];
 
 export function getThemeBySlug(slug) {
@@ -87,7 +105,7 @@ export const THEME_SLUGS = THEMES.map((theme) => theme.slug);
 // ---------------------------------------------------------------------------
 // Harmonisation des thèmes (octobre 2026)
 //
-// Le champ Proposition.theme stocke désormais le SLUG d'un des 12 thèmes
+// Le champ Proposition.theme stocke désormais le SLUG d'un des 15 thèmes
 // ci-dessus (ex : "emploi"), jamais un texte libre. Les anciennes fiches ont
 // été saisies à la main ("emploi", "Emploi et chômage", "economie"...) :
 // resolveTheme() ramène n'importe laquelle de ces écritures au bon slug, et

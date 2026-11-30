@@ -7,7 +7,7 @@ import Editable from "@/app/test/Editable";
 // (pas d'état, pas d'interaction) : reste un composant serveur.
 //
 // categorieObjectif est nullable (mesure_vers_objectif.categorie_objectif,
-// voir data/prompt-methodologie.md — "null" quand aucune des 12 catégories
+// voir data/prompt-methodologie.md — "null" quand aucune des 16 catégories
 // fermées ne convient) : l'étiquette est alors omise entièrement plutôt que
 // d'afficher un badge vide.
 const ETIQUETTE = "block text-[11px] font-semibold uppercase tracking-widest text-zinc-400";

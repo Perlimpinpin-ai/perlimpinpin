@@ -1,6 +1,6 @@
 import { THEMES } from "./themes.js";
 
-// Dossiers de /live : les 12 thèmes éditoriaux du site (src/lib/themes.js,
+// Dossiers de /live : les 15 thèmes éditoriaux du site (src/lib/themes.js,
 // même slugs que /themes/[slug]) + "autre". Le slug est ce qui est stocké
 // en base (LiveAnalyse.theme) ; le libellé sert à l'affichage.
 

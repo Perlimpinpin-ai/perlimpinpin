@@ -36,7 +36,7 @@ export const REGLES_SELECTION = [
   "Une photo qui pourrait passer pour celle d'un événement réel précis est écartée : on cherche des images génériques.",
 ];
 
-// Thèmes de la bibliothèque : les 12 thèmes des fiches (src/lib/themes.js),
+// Thèmes de la bibliothèque : les 15 thèmes des fiches (src/lib/themes.js),
 // plus « fiscalite », rangé à part pour des images d'impôts, mais puisé aussi
 // pour les fiches du thème « economie » (le site range la fiscalité dans ce
 // thème). Requêtes Pexels en anglais (meilleurs résultats), avec le mot-clé
@@ -188,6 +188,32 @@ export const THEMES_ILLUSTRATIONS = {
       ["constitution book", "constitution"],
     ],
   },
+  "defense-politique-etrangere-europe": {
+    libelle: "Défense et Europe",
+    requetes: [
+      ["navy frigate at sea", "fregate"],
+      ["military aircraft sky", "avion"],
+      ["european union flags", "drapeaux-ue"],
+      ["flags row diplomacy", "drapeaux"],
+    ],
+  },
+  "culture-medias": {
+    libelle: "Culture et médias",
+    requetes: [
+      ["empty theater seats", "theatre"],
+      ["museum gallery empty", "musee"],
+      ["newspapers stack", "presse"],
+      ["vintage film camera", "cinema"],
+    ],
+  },
+  "outre-mer": {
+    libelle: "Outre-mer",
+    requetes: [
+      ["tropical coast aerial", "littoral"],
+      ["supermarket shelves prices", "rayon"],
+      ["island cargo port containers", "port"],
+    ],
+  },
 };
 
 // Thème de secours : ses images servent quand le thème de la fiche n'en a
@@ -263,6 +289,21 @@ export const REQUETES_COMMONS = {
     ["urne électorale", "urne"],
     ["hémicycle Assemblée nationale", "hemicycle"],
     ["voting booth", "isoloir"],
+  ],
+  "defense-politique-etrangere-europe": [
+    ["frégate Marine nationale", "fregate"],
+    ["Parlement européen Strasbourg hémicycle", "parlement-europeen"],
+    ["European Union flags Berlaymont", "drapeaux-ue"],
+  ],
+  "culture-medias": [
+    ["salle de théâtre vide", "theatre"],
+    ["Bibliothèque nationale de France salle de lecture", "bibliotheque"],
+    ["kiosque à journaux Paris", "kiosque"],
+  ],
+  "outre-mer": [
+    ["port de Pointe-à-Pitre", "port"],
+    ["baie de Fort-de-France", "baie"],
+    ["Mamoudzou Mayotte", "mamoudzou"],
   ],
   tabac: [
     ["paquet de cigarettes neutre", "paquet"],

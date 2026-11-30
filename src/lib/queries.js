@@ -180,7 +180,7 @@ export async function getMoteurRechercheComplet() {
   return promesse;
 }
 
-// Le champ `theme` des propositions contient le slug d'un des 12 thèmes de
+// Le champ `theme` des propositions contient le slug d'un des 15 thèmes de
 // src/lib/themes.js (harmonisation d'octobre 2026, voir
 // scripts/harmoniser-themes.js). cleTheme() ramène aussi une ancienne
 // écriture libre ("Emploi et chômage"...) au même identifiant ; les libellés

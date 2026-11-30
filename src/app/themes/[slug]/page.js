@@ -59,7 +59,7 @@ export default async function ThemeDetailPage({ params }) {
 
           {propositions.length === 0 ? (
             <p className="text-sm text-zinc-500">
-              Aucune proposition analysée sur ce thème pour le moment.
+              Aucune analyse publiée pour l&apos;instant sur ce thème.
             </p>
           ) : (
             <div className="flex flex-col gap-4">
