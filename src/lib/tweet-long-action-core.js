@@ -1,5 +1,5 @@
 import { analyseVisee } from "./reel-action-core.js";
-import { construireMessageTweetLong, contenuAvecTweetLong, estimationCoutTweetLong, urlTweetLong } from "./tweet-long.js";
+import { construireMessageTweetLong, contenuAvecTweetLong, estimationCoutTweetLong, handleTweetLong } from "./tweet-long.js";
 
 // Logique du bouton « Générer le tweet long » / « Régénérer » de la section 5
 // de /test/reseaux/<id>. Dépendances injectées (isEditor, prisma, generer,
@@ -27,9 +27,10 @@ export async function estimerTweetLongCore(propositionId, { brouillon, isEditor,
   if (fiche.erreur) return fiche.erreur;
   const contenu = fiche.analyse.contenuComplet ?? {};
   const publie = fiche.analyse.statut === "publie";
-  const url = urlTweetLong({ propositionId, publie });
-  const { min, max } = estimationCoutTweetLong(construireMessageTweetLong(await lirePrompt(), contenu, url).length);
-  return { ok: true, min, max, publie, aDejaUnTweetLong: Boolean(contenu.reseaux_tweet_long) };
+  const candidatNom = fiche.proposition.candidat.nom;
+  const handle = handleTweetLong(candidatNom);
+  const { min, max } = estimationCoutTweetLong(construireMessageTweetLong(await lirePrompt(), contenu, { candidatNom, handle }).length);
+  return { ok: true, min, max, publie, handle, aDejaUnTweetLong: Boolean(contenu.reseaux_tweet_long) };
 }
 
 // Génère et écrit le tweet long d'une fiche.

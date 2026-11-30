@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { lienIntentionX, longueurX } from "@/lib/reseaux";
 import { URL_INTENTION_MAX } from "@/lib/recit";
-import { TWEET_LONG_MAX, TWEET_LONG_MIN } from "@/lib/tweet-long";
 
 // Tweet long de la section 5 de /test/reseaux/<id> : zone modifiable,
 // compteur (caractères comptés comme X), « Copier » et « Ouvrir dans X ». Le
@@ -15,7 +14,6 @@ export default function TweetLong({ texteInitial, libelle = "Tweet long" }) {
   const [texte, setTexte] = useState(texteInitial);
   const [copie, setCopie] = useState(null);
   const longueur = longueurX(texte);
-  const horsCible = longueur < TWEET_LONG_MIN || longueur > TWEET_LONG_MAX;
   const lien = lienIntentionX(texte);
   const lienTropLong = lien.length > URL_INTENTION_MAX;
   const modifie = texte !== texteInitial;
@@ -37,9 +35,7 @@ export default function TweetLong({ texteInitial, libelle = "Tweet long" }) {
           {libelle}
           {modifie ? <span className="ml-2 normal-case text-amber-700">modifié (non enregistré)</span> : null}
         </span>
-        <span aria-live="polite" className={horsCible ? "font-semibold text-amber-700" : ""}>
-          {longueur.toLocaleString("fr-FR")} caractères (cible {TWEET_LONG_MIN.toLocaleString("fr-FR")} à {TWEET_LONG_MAX.toLocaleString("fr-FR")})
-        </span>
+        <span aria-live="polite">{longueur.toLocaleString("fr-FR")} caractères</span>
       </div>
       <textarea
         value={texte}
