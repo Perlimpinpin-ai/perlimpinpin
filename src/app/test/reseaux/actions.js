@@ -1,6 +1,6 @@
 "use server";
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { prisma } from "@/lib/prisma";
 import { isEditor } from "@/lib/test-auth";
@@ -12,7 +12,7 @@ import { changerPhotoCore, estimerRecitCore, genererRecitPourFicheCore, regenere
 import { photosTirage } from "@/lib/photos-candidats-serveur";
 import { historiqueImages } from "@/lib/banque-images";
 import { DEMO_ACTIVE, genererDemo, genererTweetLongDemo, ID_DEMO, prismaDemo } from "@/lib/carrousel-demo";
-import { genererTweetLongCore, introDe, requeteTweetLong } from "@/lib/tweet-long";
+import { genererTweetLongReel, introPrecedente, lirePromptTweetLong } from "@/lib/tweet-long-serveur";
 import { estimerTweetLongCore, genererTweetLongPourFicheCore } from "@/lib/tweet-long-action-core";
 import { debordementsDuRecit } from "@/lib/carrousel-serveur";
 
@@ -134,27 +134,8 @@ export async function revenirAuPrecedentAction(propositionId, brouillon = false)
 }
 
 // --- Tweet long (section 5) : son propre prompt, son propre appel ---------------------
-
-async function lirePromptTweetLong() {
-  return readFile(join(process.cwd(), "data", "prompt-tweet-long.md"), "utf-8");
-}
-
-// Phrase d'introduction de l'analyse du dernier tweet long généré (toutes
-// fiches confondues), pour varier d'une publication à l'autre. Lecture seule.
-async function introPrecedente() {
-  const lignes = await prisma.$queryRaw`
-    SELECT a."contenuComplet"->'reseaux_tweet_long'->>'corps_modele' AS corps
-    FROM "Analyse" a
-    WHERE jsonb_exists(a."contenuComplet", 'reseaux_tweet_long')
-    ORDER BY a."contenuComplet"->'reseaux_tweet_long'->>'date' DESC NULLS LAST
-    LIMIT 1
-  `;
-  return introDe(lignes[0]?.corps ?? "");
-}
-
-function genererTweetLongReel(contenu, options) {
-  return lirePromptTweetLong().then((prompt) => genererTweetLongCore({ ...options, contenu, prompt, appeler: (message) => appelerClaude(requeteTweetLong(message)) }));
-}
+// Prompt, introduction précédente et génération : src/lib/tweet-long-serveur.js
+// (partagé avec le robot du tweet long automatique).
 
 function dependancesTweetLong(propositionId, brouillon) {
   if (propositionId === ID_DEMO) {

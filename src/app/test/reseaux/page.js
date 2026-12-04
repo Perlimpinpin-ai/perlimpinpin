@@ -170,6 +170,14 @@ export default async function PublicationsReseauxPage({ searchParams }) {
               Les tweets préparés pour chaque fiche, à relire et à poster à la main. Rien n&rsquo;est publié
               automatiquement.
             </p>
+            <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              <Link href="/test/tweets" className="font-semibold underline underline-offset-2 hover:opacity-70">
+                Tweets longs automatiques (X) →
+              </Link>
+              <Link href="/test/instagram" className="font-semibold underline underline-offset-2 hover:opacity-70">
+                Publication Instagram →
+              </Link>
+            </p>
             {configuree ? (
               <div className="mt-4 text-zinc-700">
                 <EditorBar editeur={editeur} />

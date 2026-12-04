@@ -330,19 +330,32 @@ export function reprisesDeLaReference(corps) {
   return [...formules, ...phrases];
 }
 
+// Le candidat est-il nommé dans le texte ? Son nom complet ou son nom de
+// famille (tout sauf le premier prénom : « de Villepin »), sans tenir compte
+// des accents ni des majuscules.
+export function candidatNomme(corps, candidatNom) {
+  const cible = ` ${forme(corps)} `;
+  const nom = forme(candidatNom);
+  if (!nom) return true;
+  const famille = nom.split(" ").slice(1).join(" ");
+  return cible.includes(` ${nom} `) || Boolean(famille && cible.includes(` ${famille} `));
+}
+
 // Contrôle de la réponse du modèle.
 //   brut : texte renvoyé par le modèle ;
 //   article : texte envoyé au modèle (référence des nombres) ;
 //   handle : compte X officiel du candidat (« @Villepin »), null s'il est inconnu ;
 //   score : note calculée par le code (pour repérer « 51 sur 100 ») ;
 //   url : lien de la fin fixe ; publie : la fiche est-elle publiée ?
-//   introPrecedente : phrase d'introduction du dernier tweet long généré.
+//   introPrecedente : phrase d'introduction du dernier tweet long généré ;
+//   candidatNom : si donné (robot du tweet long automatique), refus quand le
+//   candidat n'est pas nommé dans le texte.
 // Refus : nombre absent de la fiche, score / « /100 » / palier, URL,
 // hashtag, @ autre que le compte du candidat (tout @ s'il est inconnu).
 // Corrigés avec avertissement : emoji hors liste (retiré), tiret cadratin
 // (virgule), 🔗 (retiré). Le reste : avertissements.
 // Renvoie { valide, erreurs, avertissements, corps, texte }.
-export function controlerTweetLong(brut, { article, handle = null, score = null, url, publie = true, introPrecedente = "" }) {
+export function controlerTweetLong(brut, { article, handle = null, score = null, url, publie = true, introPrecedente = "", candidatNom = null }) {
   const erreurs = [];
   const avertissements = [];
   let corps = normaliserCorps(brut);
@@ -356,6 +369,7 @@ export function controlerTweetLong(brut, { article, handle = null, score = null,
   if (/\/\s*100\b/.test(corps) || scoreSur100 || /score\s+perlimpinpin/i.test(corps)) {
     erreurs.push("Score ou note sur 100 écrit par le modèle (le score reste sur la carte score).");
   }
+  if (candidatNom && !candidatNomme(corps, candidatNom)) erreurs.push(`Le candidat (${candidatNom}) n’est pas nommé dans le texte.`);
   const palier = palierEcrit(corps);
   if (palier) erreurs.push(`Palier « ${palier} » écrit par le modèle (le verdict reste sur la carte score).`);
   if (URL_ECRITE.test(corps)) erreurs.push("Lien écrit par le modèle (le code ajoute le lien à la fin).");
@@ -447,6 +461,8 @@ export async function genererTweetLongCore({
   prompt,
   appeler,
   introPrecedente = "",
+  // Robot du tweet long automatique : refus si le candidat n'est pas nommé.
+  exigerCandidat = false,
   journal = console,
   date = () => new Date().toISOString(),
 }) {
@@ -471,7 +487,7 @@ ${derniere}`;
     try {
       const reponse = await appeler(message);
       usage = additionnerUsage(usage, reponse?.usage);
-      const controle = controlerTweetLong(reponse?.texte ?? "", { article, handle, score, url, publie, introPrecedente });
+      const controle = controlerTweetLong(reponse?.texte ?? "", { article, handle, score, url, publie, introPrecedente, candidatNom: exigerCandidat ? candidatNom : null });
       derniere = controle.corps || reponse?.texte || null;
       errors = controle.erreurs;
       if (controle.valide) {
