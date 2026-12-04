@@ -437,3 +437,17 @@ test("conversion d'une slide : JPEG 1080×1350, sRGB, < 8 Mo (vrai sharp)", asyn
   assert.ok(meta.icc, "profil sRGB embarqué");
   assert.ok(r.octets < 8 * 1024 * 1024);
 });
+
+test("route des slides sous le chemin du cookie d'édition (sinon « Mode édition requis »)", async () => {
+  const { readFile, access } = await import("node:fs/promises");
+  const racine = new URL("../", import.meta.url);
+  const lire = (chemin) => readFile(new URL(chemin, racine), "utf8");
+  // Chemin du cookie ppp_test_edit, tel que posé par le mode édition de /test.
+  const chemin = /path:\s*"([^"]+)"/.exec(await lire("src/app/test/actions.js"))[1];
+  assert.equal(chemin, "/test");
+  // Adresse appelée par le bouton « Programmer sur Instagram ».
+  const url = /fetch\(`([^`?]+)\?/.exec(await lire("src/app/test/BoutonProgrammerInstagram.js"))[1];
+  assert.ok(url === chemin || url.startsWith(`${chemin}/`), `${url} hors de ${chemin} : le navigateur n'y envoie pas le cookie`);
+  // La route existe bien à cette adresse.
+  await access(new URL(`src/app${url}/route.js`, racine));
+});

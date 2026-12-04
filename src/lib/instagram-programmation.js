@@ -9,7 +9,7 @@ import { ordreFinDeFile } from "./instagram-robot.js";
 // Déroulé côté navigateur (src/app/test/BoutonProgrammerInstagram.js) :
 //   1. verifierAvantProgrammation : doublons (déjà dans la file, déjà publié)
 //      et identifiant de la future publication ;
-//   2. une requête par slide vers /api/instagram/slide (PNG → JPEG → Blob),
+//   2. une requête par slide vers /test/instagram/slide (PNG → JPEG → Blob),
 //      pour rester sous la limite de 4,5 Mo d'une requête Vercel ;
 //   3. programmerCore : contrôles bloquants revérifiés, ligne créée.
 
@@ -44,7 +44,7 @@ export async function doublons(prisma, reference) {
   return lignes.map((l) => ({ id: l.id, statut: l.statut, simulation: l.simulation, publieLe: l.publieLe, permalink: l.permalink }));
 }
 
-// Une URL de slide déposée par /api/instagram/slide pour cette publication.
+// Une URL de slide déposée par /test/instagram/slide pour cette publication.
 export function urlSlideValide(url, id, n) {
   try {
     const u = new URL(url);
