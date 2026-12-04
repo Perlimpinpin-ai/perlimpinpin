@@ -9,7 +9,7 @@ import { programmerPublication, verifierAvantProgrammation } from "./instagram/a
 // (CarrouselPartage). Grisé tant qu'il reste une alerte bloquante : la même
 // que celle qui bloque le zip (`blocage`), plus les limites de l'API
 // (src/lib/instagram-controles.js). Au clic : doublons → une requête par
-// slide vers /api/instagram/slide (JPEG sur Vercel Blob) → ligne en fin de
+// slide vers /test/instagram/slide (JPEG sur Vercel Blob) → ligne en fin de
 // file avec la légende telle qu'elle est dans la zone de texte (figée).
 // `instagram` : { format, ficheId, reference, candidat, titre }.
 export default function BoutonProgrammerInstagram({ instagram, vignettes, legende, blocage }) {
@@ -34,7 +34,7 @@ export default function BoutonProgrammerInstagram({ instagram, vignettes, legend
         setMessage(`Conversion JPEG ${i + 1}/${vignettes.length}…`);
         const image = await fetch(url);
         if (!image.ok) throw new Error(`slide ${i + 1} indisponible (${image.status})`);
-        const reponse = await fetch(`/api/instagram/slide?id=${v.id}&n=${i + 1}`, { method: "POST", body: await image.blob() });
+        const reponse = await fetch(`/test/instagram/slide?id=${v.id}&n=${i + 1}`, { method: "POST", body: await image.blob() });
         const r = await reponse.json().catch(() => ({}));
         if (!reponse.ok) throw new Error(r.erreur ?? `slide ${i + 1} : erreur ${reponse.status}`);
         slides.push({ url: r.url, largeur: r.largeur, hauteur: r.hauteur });

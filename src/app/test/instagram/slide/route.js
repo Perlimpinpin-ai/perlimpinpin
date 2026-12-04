@@ -10,6 +10,9 @@ import { ID_PUBLICATION, cheminBlob, convertirSlide } from "@/lib/instagram-prog
 // Vercel Blob en accès public : instagram/<id-publication>/<n>.jpg.
 // Une requête par slide : chacune reste sous la limite de 4,5 Mo de Vercel.
 // Réservée au mode édition de /test. Rien n'est écrit en base ici.
+// La route est SOUS /test (et non sous /api) parce que le cookie d'édition
+// ppp_test_edit est posé avec path: "/test" (src/app/test/actions.js) : hors
+// de /test, le navigateur ne l'envoie pas et isEditor() refuse toujours.
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
