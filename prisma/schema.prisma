@@ -793,3 +793,88 @@ model InstagramReglages {
   alerteFileLe String?
   majLe        DateTime  @updatedAt
 }
+
+// ─── Tweet long automatique sur X (branche tweet-long-auto) ──────────────────
+// Propositions du robot (src/lib/tweet-long-auto.js), relues et validées sur
+// /test/tweets, publiées par Buffer aux créneaux (10:00 et 18:00 heure de
+// Paris par défaut). Une ligne « non_servi » (sans fiche) occupe un créneau
+// manqué ou servi à vide.
+model TweetLongPublication {
+  id             String    @id @default(cuid())
+  // Fiche (Proposition.id) ; null pour une ligne « non_servi »
+  ficheId        Int?
+  // Repris pour l'affichage
+  candidat       String?
+  titre          String?
+  // Corps écrit par le modèle (ou corrigé par Arno), sans la fin fixe
+  corps          String    @default("")
+  // Texte complet publié : corps + fin fixe écrite par le code (lien,
+  // signature), figé à la validation
+  texte          String    @default("")
+  // Carte score jointe : https://perlimpinpin.ai/api/carte/<id>?format=score
+  imageUrl       String?
+  // "propose" | "valide" | "en_cours" | "publie" | "simule" | "echec" | "rejete" | "non_servi"
+  statut         String    @default("propose")
+  // Position dans la file validée (le plus petit part en premier) ; null hors file
+  ordre          Int?
+  // [{ niveau: "refus" | "important" | "info", texte }] des contrôles
+  avertissements Json?
+  // Coût de génération cumulé (dollars, estimation coutClaude) et nombre d'appels à Claude
+  cout           Float     @default(0)
+  nbGenerations  Int       @default(0)
+  // Jour (calendrier de Paris) et créneau ("10:00") servis : remplis au
+  // moment de la publication, null tant que le tweet attend
+  jourParis      DateTime? @db.Date
+  creneau        String?
+  bufferPostId   String?
+  lienX          String?
+  // Publié sans la carte (image refusée par Buffer)
+  sansImage      Boolean   @default(false)
+  erreur         String?
+  creeLe         DateTime  @default(now())
+  valideLe       DateTime?
+  // Début de la tentative (statut en_cours)
+  tenteLe        DateTime?
+  publieLe       DateTime?
+
+  // Verrou contre la double publication (NULL n'entre pas en conflit)
+  @@unique([jourParis, creneau])
+  @@index([statut, ordre])
+  @@index([ficheId])
+}
+
+// Fiches que le robot ne propose plus (deux refus des contrôles, ou rejet par
+// Arno). « Remettre dans le stock » supprime la ligne.
+model TweetLongFicheIgnoree {
+  ficheId  Int      @id
+  candidat String?
+  titre    String?
+  raison   String
+  creeLe   DateTime @default(now())
+}
+
+// Réglages du tweet long automatique (une seule ligne, id = 1).
+model TweetLongReglages {
+  id                     Int       @id @default(1)
+  // Publication automatique active ; passe à false toute seule si Buffer
+  // refuse la clé ou si le compte X est déconnecté
+  actif                  Boolean   @default(false)
+  // Dernière mise en route : un créneau antérieur n'est pas noté « non servi »
+  activeLe               DateTime?
+  // Heures de Paris, "HH:MM", triées
+  creneaux               String[]  @default(["10:00", "18:00"])
+  // Tweets proposés + validés que le robot de préparation garde d'avance
+  reserveCible           Int       @default(6)
+  // Alerte quand la file validée passe sous ce nombre (6 = 3 jours à 2 par jour)
+  seuilAlerte            Int       @default(6)
+  // Appels à Claude au plus par jour de Paris
+  plafondGenerationsJour Int       @default(8)
+  // Compteur du plafond : jour de Paris ("AAAA-MM-JJ") et nombre d'appels
+  generationsJour        String?
+  generationsCompte      Int       @default(0)
+  // Jours de Paris des derniers e-mails « une fois par jour »
+  alertePropositionsLe   String?
+  alerteReserveLe        String?
+  alerteStockLe          String?
+  majLe                  DateTime  @updatedAt
+}

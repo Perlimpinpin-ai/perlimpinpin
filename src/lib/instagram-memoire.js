@@ -7,6 +7,7 @@
 // conditionnel est donc atomique, comme en SQL. L'index unique
 // (jourParis, creneau) est reproduit (erreur P2002), NULL n'entrant pas en
 // conflit, comme dans PostgreSQL.
+// table() est aussi reprise par src/lib/tweet-long-auto-memoire.js (robot du tweet long X).
 
 function correspond(ligne, where = {}) {
   return Object.entries(where).every(([cle, cond]) => {
@@ -51,7 +52,7 @@ function erreurUnique() {
 
 const valeurCle = (v) => (v instanceof Date ? v.getTime() : v);
 
-function table(lignes, { defauts = () => ({}), cleId = "id", majAuto = null, uniques = [] } = {}) {
+export function table(lignes, { defauts = () => ({}), cleId = "id", majAuto = null, uniques = [] } = {}) {
   const copie = (l) => (l ? { ...l, ...(Array.isArray(l.slides) ? { slides: [...l.slides] } : {}), ...(Array.isArray(l.creneaux) ? { creneaux: [...l.creneaux] } : {}) } : null);
   // Vérifie les index uniques pour `candidates` (lignes après modification).
   function verifierUniques(candidates) {
@@ -111,6 +112,11 @@ function table(lignes, { defauts = () => ({}), cleId = "id", majAuto = null, uni
       const sel = lignes.filter((l) => correspond(l, where));
       verifierUniques(lignes.map((l) => (sel.includes(l) ? { ...l, ...data } : l)));
       for (const l of sel) Object.assign(l, data, majAuto ? { [majAuto]: new Date() } : {});
+      return { count: sel.length };
+    },
+    async deleteMany({ where } = {}) {
+      const sel = lignes.filter((l) => correspond(l, where));
+      for (const l of sel) lignes.splice(lignes.indexOf(l), 1);
       return { count: sel.length };
     },
   };
