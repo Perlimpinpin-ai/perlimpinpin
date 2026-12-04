@@ -5,9 +5,9 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { isEditor } from "@/lib/test-auth";
 import { doublons, programmerCore } from "@/lib/instagram-programmation";
-import { deplacer, lireReglages, publierSuivant, reessayer, retirer, validerReglages } from "@/lib/instagram-robot";
+import { deplacer, enregistrerReglagesCore, publierMaintenantCore, reessayer, retirer } from "@/lib/instagram-robot";
 import { envoyerAlerteInstagram } from "@/lib/instagram-alertes";
-import { libelleDateParis } from "@/lib/instagram-horaire";
+import { libelleCreneau, libelleDateParis } from "@/lib/instagram-horaire";
 import { baseInstagram } from "@/lib/instagram-page";
 
 // Actions de la publication automatique Instagram : bouton « Programmer sur
@@ -58,25 +58,24 @@ async function surFile(operation) {
 export const monter = async (id) => surFile(() => deplacer(baseInstagram(prisma), id, -1));
 export const descendre = async (id) => surFile(() => deplacer(baseInstagram(prisma), id, 1));
 export const retirerDeLaFile = async (id) => surFile(() => retirer(baseInstagram(prisma), id));
-export const reessayerPublication = async (id) => surFile(() => reessayer(baseInstagram(prisma), id));
+export const reessayerPublication = async (id) => surFile(() => reessayer(baseInstagram(prisma), id, nouvelId()));
 
 export async function enregistrerReglages(donnees) {
   if (!(await isEditor())) return refuse;
-  const v = validerReglages(donnees);
-  if (v.erreur) return { ok: false, erreur: v.erreur };
-  const base = baseInstagram(prisma);
-  await lireReglages(base);
-  await base.instagramReglages.update({ where: { id: 1 }, data: v.donnees });
+  const r = await enregistrerReglagesCore(baseInstagram(prisma), donnees);
+  if (r.erreur) return { ok: false, erreur: r.erreur };
   revalidatePath("/test/instagram");
   return { ok: true };
 }
 
-// « Publier le suivant maintenant » : seulement si l'on a tapé « oui ».
+// « Publier le suivant maintenant » : seulement si l'on a tapé « oui ». Le
+// post est rattaché au prochain créneau libre, qu'il consomme.
 export async function publierMaintenant(confirmation) {
   if (!(await isEditor())) return refuse;
   if (String(confirmation ?? "").trim().toLowerCase() !== "oui") return { ok: false, erreur: "Confirmation manquante : tapez « oui »." };
-  const r = await publierSuivant({ prisma, manuel: true, alerter: (d) => envoyerAlerteInstagram(d) });
+  const r = await publierMaintenantCore({ prisma, alerter: (d) => envoyerAlerteInstagram(d) });
   revalidatePath("/test/instagram");
-  if (r.resultat === "publie") return { ok: true, message: r.publication.simulation ? "Simulation terminée (sans media_publish)." : "Publié sur Instagram." };
-  return { ok: false, erreur: r.resultat === "echec" ? `Échec : ${r.raison}` : `Rien publié : ${r.raison}.` };
+  const creneau = r.jour ? ` (créneau ${libelleCreneau(r)})` : "";
+  if (r.resultat === "publie") return { ok: true, message: `${r.publication.simulation ? "Simulation terminée (sans media_publish)" : "Publié sur Instagram"}${creneau}.` };
+  return { ok: false, erreur: r.resultat === "echec" ? `Échec${creneau} : ${r.raison}` : `Rien publié : ${r.raison}.` };
 }

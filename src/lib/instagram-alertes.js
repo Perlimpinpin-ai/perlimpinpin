@@ -7,22 +7,25 @@ import { echapperHtml } from "./alerte-commentaire.js";
 // club@perlimpinpin.ai avec la configuration SMTP du Club (CLUB_SMTP_*,
 // Production seulement ; jamais d'envoi hors production : envoi-mail-autorise.js).
 //   - publication en échec (message d'erreur, lien vers /test/instagram) ;
-//   - file d'attente sous le seuil (une fois par jour au plus) ;
-//   - jeton qui expire dans moins de 10 jours, ou renouvellement en échec.
+//   - jeton invalide (erreur 190), avec mise en pause automatique ;
+//   - file sous le seuil (une fois par jour au plus, après le dernier créneau) ;
+//   - file vide au moment d'un créneau.
 // Le jeton n'apparaît jamais dans ces mails (messages déjà masqués en amont).
 
 export const DESTINATAIRE_INSTAGRAM = "club@perlimpinpin.ai";
 export const LIEN_PAGE = "https://perlimpinpin.ai/test/instagram";
 
-// { objet, texte, html } ; `type` : "echec" | "file" | "jeton" | "renouvellement".
-export function composerAlerteInstagram({ type, erreur = "", publication = null, nombre = 0, seuil = 0, expireLe = null }) {
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+
+// { objet, texte, html } ; `type` : "echec" | "jeton" | "file" | "vide".
+export function composerAlerteInstagram({ type, erreur = "", publication = null, nombre = 0, seuil = 0, parJour = 2, creneau = "", jour = "" }) {
   const qui = publication ? [publication.candidat, publication.titre].filter(Boolean).join(" · ") || publication.reference : "";
-  const date = expireLe ? new Date(expireLe).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", dateStyle: "long" }) : "date inconnue";
+  const jours = parJour > 0 ? Math.floor((nombre / parJour) * 10) / 10 : 0;
   const contenus = {
-    echec: { objet: `Instagram : publication en échec${qui ? ` (${qui})` : ""}`, lignes: [`La publication automatique a échoué${qui ? ` pour « ${qui} »` : ""}.`, "", "Message d’erreur :", erreur || "(aucun)", "", "Pas de nouvel essai automatique aujourd’hui. « Réessayer » sur la page remet le carrousel en tête de file."] },
-    file: { objet: `Instagram : plus que ${nombre} carrousel${nombre > 1 ? "s" : ""} en attente`, lignes: [`La file d’attente ne contient plus que ${nombre} carrousel${nombre > 1 ? "s" : ""} (seuil : ${seuil}).`, "Programmez-en d’autres depuis /test/reseaux."] },
-    jeton: { objet: "Instagram : le jeton d’accès expire bientôt", lignes: [`Le jeton d’accès Instagram expire le ${date}.`, "Le renouvellement automatique (chaque semaine) n’a pas suffi : vérifiez-le, ou générez un nouveau jeton et mettez-le dans INSTAGRAM_TOKEN après avoir vidé la table InstagramJeton."] },
-    renouvellement: { objet: "Instagram : renouvellement du jeton en échec", lignes: ["Le renouvellement hebdomadaire du jeton d’accès Instagram a échoué.", "", "Message d’erreur :", erreur || "(aucun)", "", `Expiration actuelle : ${date}.`] },
+    echec: { objet: `Instagram : publication en échec${qui ? ` (${qui})` : ""}`, lignes: [`La publication automatique a échoué${qui ? ` pour « ${qui} »` : ""}${publication?.creneau ? ` (créneau de ${publication.creneau})` : ""}.`, "", "Message d’erreur :", erreur || "(aucun)", "", "Pas de nouvel essai sur ce créneau ; le créneau suivant prend le carrousel suivant de la file. « Réessayer » sur la page remet ce carrousel en tête de file."] },
+    jeton: { objet: "Instagram : jeton Instagram invalide, publication en pause", lignes: ["Jeton Instagram invalide : à régénérer dans le portefeuille business (Meta Business Suite > Paramètres > Utilisateurs système), puis à remplacer dans INSTAGRAM_TOKEN (Vercel, Production) et à redéployer.", "", "La publication automatique a été mise en pause : réactivez-la sur la page une fois le jeton remplacé.", "", "Message d’erreur :", erreur || "(aucun)"] },
+    file: { objet: `Instagram : plus que ${pluriel(nombre, "carrousel")} en attente`, lignes: [`La file d’attente ne contient plus que ${pluriel(nombre, "carrousel")}, soit ${String(jours).replace(".", ",")} jour${jours > 1 ? "s" : ""} de réserve (seuil : ${seuil}).`, "Programmez-en d’autres depuis /test/reseaux."] },
+    vide: { objet: `Instagram : file vide, créneau de ${creneau} non servi`, lignes: [`La file d’attente était vide au créneau de ${creneau}${jour ? ` (${jour})` : ""} : rien n’a été publié.`, "Programmez des carrousels depuis /test/reseaux."] },
   };
   const c = contenus[type] ?? contenus.echec;
   const objet = c.objet.replace(/[\r\n]+/g, " ");

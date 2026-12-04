@@ -3,7 +3,6 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { editionConfiguree, isEditor } from "@/lib/test-auth";
 import { donneesPage } from "@/lib/instagram-page";
-import { libelleDateParis } from "@/lib/instagram-horaire";
 import EditorBar from "../EditorBar";
 import { BoutonsFile, FormulaireReglages, PublierMaintenant, Reessayer } from "./Commandes";
 
@@ -18,11 +17,18 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-// Publication automatique des carrousels Instagram : file d'attente (un
-// carrousel par jour, robot /api/cron/instagram), réglages, historique et
-// quota. Réservée aux personnes déverrouillées sur /test (même code d'édition).
+// Publication automatique des carrousels Instagram : file d'attente (deux
+// carrousels par jour par défaut, à 10:00 et 18:00 heure de Paris ; robot
+// /api/cron/instagram), réglages, réserve, historique, quota et jeton. Réservée aux personnes déverrouillées sur /test (même code d'édition).
 
 const FORMAT_COURT = { "une mesure": "Mesure", programme: "Programme", thématique: "Thématique" };
+const PASTILLES = {
+  publie: { texte: "Publié", classe: "bg-emerald-100 text-emerald-900" },
+  simule: { texte: "Simulé", classe: "bg-amber-100 text-amber-900" },
+  echec: { texte: "Échec", classe: "bg-red-100 text-red-800" },
+  non_servi: { texte: "Non servi", classe: "bg-zinc-200 text-zinc-700" },
+};
+const pastille = (p) => PASTILLES[p.statut === "publie" && p.simulation ? "simule" : p.statut] ?? { texte: p.statut, classe: "" };
 const dateCourte = (d) => (d ? new Date(d).toLocaleString("fr-FR", { timeZone: "Europe/Paris", dateStyle: "medium", timeStyle: "short" }) : "—");
 
 export default async function InstagramPage() {
@@ -52,8 +58,8 @@ export default async function InstagramPage() {
         <header className="flex flex-col gap-2">
           <h1 className="text-2xl font-bold tracking-tight">Instagram</h1>
           <p className="text-sm text-zinc-600">
-            Un carrousel par jour, publié par le robot à l’heure réglée (heure de Paris), dans l’ordre de la file. On programme un carrousel depuis
-            sa page de <Link href="/test/reseaux" className="underline underline-offset-2">/test/reseaux</Link>.
+            {d ? `${d.reserve.parJour} carrousel${d.reserve.parJour > 1 ? "s" : ""} par jour` : "Des carrousels"}, publiés par le robot aux créneaux réglés (heure de Paris), dans l’ordre de la file. On programme un
+            carrousel depuis sa page de <Link href="/test/reseaux" className="underline underline-offset-2">/test/reseaux</Link>.
           </p>
         </header>
 
@@ -86,9 +92,13 @@ export default async function InstagramPage() {
 
             <section className="flex flex-col gap-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-lg font-semibold">File d’attente ({d.file.length})</h2>
+                <h2 className="text-lg font-semibold">File d’attente</h2>
                 <PublierMaintenant desactive={!d.file.length} />
               </div>
+              <p className="text-sm text-zinc-700">
+                Réserve : <strong>{d.reserve.nombre} carrousel{d.reserve.nombre > 1 ? "s" : ""} en file</strong>
+                {d.reserve.jours !== null ? `, soit ${String(d.reserve.jours).replace(".", ",")} jour${d.reserve.jours > 1 ? "s" : ""}` : ""} ({d.reserve.parJour} par jour, seuil d’alerte : {d.reglages.seuilAlerte}).
+              </p>
               {d.file.length ? (
                 <ol className="flex flex-col divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white">
                   {d.file.map((p, i) => (
@@ -102,7 +112,7 @@ export default async function InstagramPage() {
                           {FORMAT_COURT[p.format] ?? p.format} · {p.slides.length} slides
                         </span>
                       </div>
-                      <span className="text-sm text-zinc-700">{libelleDateParis(p.prevueLe)}</span>
+                      <span className="rounded-full bg-zinc-100 px-3 py-1 text-sm font-semibold text-zinc-800">{p.prevu ?? "—"}</span>
                       <BoutonsFile id={p.id} premier={i === 0} dernier={i === d.file.length - 1} />
                     </li>
                   ))}
@@ -111,25 +121,32 @@ export default async function InstagramPage() {
                 <p className="rounded-xl border border-zinc-200 bg-white p-4 text-sm text-zinc-600">File vide.</p>
               )}
               <p className="text-xs text-zinc-500">
-                Dates prévues {d.reglages.actif ? "" : "si la publication automatique est réactivée "}: un carrousel par jour, au premier passage du robot (toutes les heures pile) après {d.reglages.heurePublication}.
+                Créneaux prévus{d.reglages.actif ? "" : " si la publication automatique est réactivée"} : {d.reglages.creneaux.join(" et ")} chaque jour (heure de Paris), dans l’ordre de la file. Un créneau manqué n’est pas rattrapé.
               </p>
             </section>
 
             <section className="grid gap-6 sm:grid-cols-2">
               <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4">
                 <h2 className="text-lg font-semibold">Réglages</h2>
-                <FormulaireReglages reglages={{ actif: d.reglages.actif, heurePublication: d.reglages.heurePublication, seuilAlerte: d.reglages.seuilAlerte }} />
+                <FormulaireReglages reglages={d.reglages} />
               </div>
               <div className="flex flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-4 text-sm">
                 <h2 className="text-lg font-semibold">Quota et jeton</h2>
                 <p>
                   Quota (24 h glissantes) :{" "}
-                  {d.quota?.erreur ? <span className="text-red-700">{d.quota.erreur}</span> : d.quota ? <strong>{d.quota.utilise} / {d.quota.total} publications</strong> : <span className="text-zinc-500">indisponible (INSTAGRAM_USER_ID ou jeton absent)</span>}
+                  {d.quota?.erreur ? <span className="text-red-700">{d.quota.erreur}</span> : d.quota ? <strong>{d.quota.utilise} / {d.quota.total} publications</strong> : <span className="text-zinc-500">indisponible</span>}
                 </p>
                 <p>
-                  Jeton : {d.jeton.present ? (d.jeton.expireLe ? `expire le ${dateCourte(d.jeton.expireLe)}` : "présent, date d’expiration inconnue (connue après le premier renouvellement)") : <span className="text-red-700">absent</span>}
+                  Jeton :{" "}
+                  {d.jeton.etat === "valide" ? (
+                    <strong className="text-emerald-700">valide{d.jeton.username ? ` (@${d.jeton.username})` : ""}</strong>
+                  ) : d.jeton.etat === "invalide" ? (
+                    <strong className="text-red-700">invalide</strong>
+                  ) : (
+                    <span className="text-red-700">{d.jeton.etat === "absent" ? "absent" : "état inconnu"}</span>
+                  )}
                 </p>
-                {d.jeton.renouveleLe ? <p className="text-zinc-500">Dernier renouvellement : {dateCourte(d.jeton.renouveleLe)}</p> : null}
+                {d.jeton.detail ? <p className="text-xs text-zinc-500">{d.jeton.detail}</p> : null}
               </div>
             </section>
 
@@ -139,26 +156,22 @@ export default async function InstagramPage() {
                 <ul className="flex flex-col divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white">
                   {d.historique.map((p) => (
                     <li key={p.id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
-                      {p.statut === "publie" ? (
-                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${p.simulation ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-900"}`}>{p.simulation ? "Simulation" : "Publié"}</span>
-                      ) : (
-                        <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">Échec</span>
-                      )}
-                      <span className="font-semibold">{p.candidat ?? "—"}</span>
-                      <span className="text-zinc-700">{p.titre ?? p.reference}</span>
-                      <span className="text-zinc-500">{dateCourte(p.publieLe ?? p.tenteLe)}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${pastille(p).classe}`}>{pastille(p).texte}</span>
+                      <span className="font-semibold">{p.creneauLibelle ?? dateCourte(p.publieLe ?? p.tenteLe)}</span>
+                      {p.statut !== "non_servi" ? (
+                        <>
+                          <span>{p.candidat ?? "—"}</span>
+                          <span className="text-zinc-700">{p.titre ?? p.reference}</span>
+                        </>
+                      ) : null}
                       {p.permalink ? (
                         <a href={p.permalink} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
                           Voir sur Instagram
                         </a>
                       ) : null}
                       {p.statut === "publie" && p.simulation ? <span className="text-xs text-zinc-500">tout sauf media_publish</span> : null}
-                      {p.statut === "echec" ? (
-                        <>
-                          <span className="basis-full text-xs text-red-800">{p.erreur}</span>
-                          <Reessayer id={p.id} />
-                        </>
-                      ) : null}
+                      {p.erreur ? <span className={`basis-full text-xs ${p.statut === "echec" ? "text-red-800" : "text-zinc-600"}`}>{p.erreur}</span> : null}
+                      {p.peutReessayer ? <Reessayer id={p.id} /> : null}
                     </li>
                   ))}
                 </ul>

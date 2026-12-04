@@ -1,22 +1,46 @@
-import { masquerSecrets } from "./instagram-jeton.js";
+// Client minimal de l'API Instagram Graph (app Meta en « connexion unifiée »,
+// jeton d'utilisateur système qui n'expire pas) : hôte graph.facebook.com,
+// version dans INSTAGRAM_API_VERSION, compte INSTAGRAM_USER_ID, jeton
+// INSTAGRAM_TOKEN (Production seulement). Pas de renouvellement, rien en base.
+// `fetch` et `attendre` sont remplaçables en test (scripts/instagram.test.js).
+//
+// Le jeton part dans le corps des POST ; les GET le portent en paramètre.
+// Aucun message d'erreur ne sort d'ici sans passer par masquerSecrets() :
+// jamais de jeton dans les logs, la base, les e-mails ou les pages.
 
-// Client minimal de l'API « Instagram API with Instagram Login » (hôte
-// graph.instagram.com, version dans INSTAGRAM_API_VERSION). `fetch` et
-// `attendre` sont remplaçables en test (scripts/instagram.test.js).
-// Le jeton part dans le corps des POST (jamais dans une URL journalisée) ;
-// les GET le portent en paramètre, et aucun message d'erreur ne sort d'ici
-// sans passer par masquerSecrets().
-
-export const HOTE = "https://graph.instagram.com";
-export const VERSION_PAR_DEFAUT = "v23.0";
+export const HOTE = "https://graph.facebook.com";
+export const VERSION_PAR_DEFAUT = "v26.0";
 export const ATTENTE_INTERVALLE_MS = 5_000;
 export const ATTENTE_MAX_MS = 120_000;
+// Code d'erreur Graph « jeton invalide ou expiré ».
+export const CODE_JETON_INVALIDE = 190;
 
 export class ErreurInstagram extends Error {
   constructor(message, { code = null } = {}) {
     super(message);
     this.code = code;
   }
+}
+
+export const erreurDeJeton = (error) => Number(error?.code) === CODE_JETON_INVALIDE;
+
+// Retire de `texte` toute trace des secrets donnés (et des paramètres
+// access_token=… d'une URL).
+export function masquerSecrets(texte, secrets = []) {
+  let s = String(texte ?? "");
+  for (const secret of secrets) {
+    if (secret && secret.length >= 8) s = s.split(secret).join("[jeton masqué]");
+  }
+  return s.replace(/(access_token=)(?!\[jeton masqué\])[^&\s"']+/gi, "$1[jeton masqué]");
+}
+
+// Configuration lue dans l'environnement → { jeton, igId, version } ou { manque }.
+export function configInstagram(env = process.env) {
+  const jeton = env.INSTAGRAM_TOKEN?.trim();
+  const igId = env.INSTAGRAM_USER_ID?.trim();
+  if (!jeton) return { manque: "INSTAGRAM_TOKEN absente" };
+  if (!igId) return { manque: "INSTAGRAM_USER_ID absente" };
+  return { jeton, igId, version: env.INSTAGRAM_API_VERSION?.trim() || VERSION_PAR_DEFAUT };
 }
 
 export function creerClientInstagram({ jeton, igId, version = VERSION_PAR_DEFAUT, fetch: fetchFn = globalThis.fetch, attendre = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
@@ -40,11 +64,8 @@ export function creerClientInstagram({ jeton, igId, version = VERSION_PAR_DEFAUT
 
   async function appeler(methode, chemin, params, etape) {
     try {
-      if (methode === "GET") {
-        const qs = new URLSearchParams({ ...params, access_token: jeton });
-        return await lire(await fetchFn(`${chemin.startsWith("http") ? chemin : `${base}${chemin}`}?${qs}`, { method: "GET" }), etape);
-      }
       const corps = new URLSearchParams({ ...params, access_token: jeton });
+      if (methode === "GET") return await lire(await fetchFn(`${base}${chemin}?${corps}`, { method: "GET" }), etape);
       return await lire(await fetchFn(`${base}${chemin}`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: corps }), etape);
     } catch (error) {
       if (error instanceof ErreurInstagram) throw error;
@@ -56,13 +77,11 @@ export function creerClientInstagram({ jeton, igId, version = VERSION_PAR_DEFAUT
   return {
     // Conteneur d'une slide (élément de carrousel).
     async creerConteneurImage(imageUrl) {
-      const r = await appeler("POST", `/${igId}/media`, { image_url: imageUrl, is_carousel_item: "true" }, "conteneur de slide");
-      return r.id;
+      return (await appeler("POST", `/${igId}/media`, { image_url: imageUrl, is_carousel_item: "true" }, "conteneur de slide")).id;
     },
     // Conteneur du carrousel.
     async creerCarrousel(enfants, legende) {
-      const r = await appeler("POST", `/${igId}/media`, { media_type: "CAROUSEL", children: enfants.join(","), caption: legende }, "conteneur carrousel");
-      return r.id;
+      return (await appeler("POST", `/${igId}/media`, { media_type: "CAROUSEL", children: enfants.join(","), caption: legende }, "conteneur carrousel")).id;
     },
     async statutConteneur(id) {
       const r = await appeler("GET", `/${id}`, { fields: "status_code,status" }, "statut du conteneur");
@@ -79,12 +98,10 @@ export function creerClientInstagram({ jeton, igId, version = VERSION_PAR_DEFAUT
       }
     },
     async publier(creationId) {
-      const r = await appeler("POST", `/${igId}/media_publish`, { creation_id: creationId }, "publication");
-      return r.id;
+      return (await appeler("POST", `/${igId}/media_publish`, { creation_id: creationId }, "publication")).id;
     },
     async permalink(mediaId) {
-      const r = await appeler("GET", `/${mediaId}`, { fields: "permalink" }, "lien du post");
-      return r.permalink ?? null;
+      return (await appeler("GET", `/${mediaId}`, { fields: "permalink" }, "lien du post")).permalink ?? null;
     },
     // { utilise, total } sur 24 h glissantes.
     async quota() {
@@ -92,14 +109,9 @@ export function creerClientInstagram({ jeton, igId, version = VERSION_PAR_DEFAUT
       const d = r?.data?.[0] ?? {};
       return { utilise: Number(d.quota_usage ?? 0), total: Number(d.config?.quota_total ?? 100) };
     },
-    async rafraichirJeton(jetonActuel = jeton) {
-      const qs = new URLSearchParams({ grant_type: "ig_refresh_token", access_token: jetonActuel });
-      try {
-        return await lire(await fetchFn(`${HOTE}/refresh_access_token?${qs}`, { method: "GET" }), "renouvellement du jeton");
-      } catch (error) {
-        if (error instanceof ErreurInstagram) throw new ErreurInstagram(masquerSecrets(error.message, [jetonActuel, jeton]), { code: error.code });
-        throw new ErreurInstagram(masquerSecrets(`renouvellement du jeton : ${error?.message ?? "erreur réseau"}`, [jetonActuel, jeton]));
-      }
+    // État du jeton : GET /<IG_ID>?fields=username.
+    async compte() {
+      return (await appeler("GET", `/${igId}`, { fields: "username" }, "vérification du jeton")).username ?? null;
     },
   };
 }

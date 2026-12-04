@@ -1,10 +1,11 @@
-// Heure de Paris pour la publication automatique Instagram. Tout se calcule
-// dans le fuseau Europe/Paris (Intl), jamais en UTC à décalage fixe : le
-// passage à l'heure d'été (dernier dimanche de mars) et à l'heure d'hiver
+// Heure de Paris et créneaux de la publication automatique Instagram. Tout se
+// calcule dans le fuseau Europe/Paris (Intl), jamais en UTC à décalage fixe :
+// le passage à l'heure d'été (dernier dimanche de mars) et à l'heure d'hiver
 // (dernier dimanche d'octobre) est donc pris en compte.
 // Fonctions pures, testées par scripts/instagram.test.js.
 
 export const FUSEAU = "Europe/Paris";
+export const CRENEAUX_DEFAUT = ["10:00", "18:00"];
 
 const formateur = new Intl.DateTimeFormat("en-CA", {
   timeZone: FUSEAU,
@@ -28,7 +29,11 @@ export function partiesParis(date = new Date()) {
 
 export const jourParis = (date = new Date()) => partiesParis(date).jour;
 
-// "12:30" → 750 ; null si l'heure est illisible.
+// Colonne InstagramPublication.jourParis (@db.Date) : minuit UTC du jour.
+export const dateDuJour = (jour) => new Date(`${jour}T00:00:00.000Z`);
+export const jourDeDate = (date) => (date ? new Date(date).toISOString().slice(0, 10) : null);
+
+// "10:00" → 600 ; null si l'heure est illisible.
 export function minutesDepuisHeure(texte) {
   const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(texte ?? "").trim());
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
@@ -36,11 +41,16 @@ export function minutesDepuisHeure(texte) {
 
 export const heureDepuisMinutes = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
+// Créneaux lisibles, normalisés ("9:00" → "09:00"), sans doublon, triés.
+export function normaliserCreneaux(creneaux) {
+  const minutes = (Array.isArray(creneaux) ? creneaux : []).map(minutesDepuisHeure).filter((m) => m !== null);
+  return [...new Set(minutes)].sort((a, b) => a - b).map(heureDepuisMinutes);
+}
+
 // "AAAA-MM-JJ" du lendemain (calendrier, sans fuseau).
 export function jourSuivant(jour, n = 1) {
   const [a, m, j] = jour.split("-").map(Number);
-  const d = new Date(Date.UTC(a, m - 1, j + n));
-  return d.toISOString().slice(0, 10);
+  return new Date(Date.UTC(a, m - 1, j + n)).toISOString().slice(0, 10);
 }
 
 // Instant (Date) correspondant à l'heure murale `minutes` du jour `jour` à
@@ -59,36 +69,42 @@ export function instantParis(jour, minutes) {
   return new Date(instant);
 }
 
-// Le robot tourne toutes les heures pile (« 0 * * * * ») et publie au premier
-// passage où l'heure de Paris atteint l'heure réglée : 12:30 → passage de 13:00.
-export const minutesDuPassage = (minutesReglees) => Math.ceil(minutesReglees / 60) * 60;
-
-// Dates prévues des `nombre` premiers carrousels de la file (un par jour).
-// Le premier part aujourd'hui si le passage du jour n'est pas encore venu et
-// qu'aucun post n'est déjà parti aujourd'hui, sinon demain.
-export function datesPrevues(nombre, { heurePublication = "12:30", maintenant = new Date(), dejaPublieAujourdhui = false } = {}) {
-  const reglees = Math.min(minutesDepuisHeure(heurePublication) ?? 750, HEURE_MAX);
-  const passage = minutesDuPassage(reglees);
+// Créneau à servir à cet instant : le DERNIER créneau du jour déjà passé
+// (heure de Paris), ou null s'il n'y en a pas encore. Pas de rattrapage : à
+// 18:05, c'est 18:00, même si 10:00 n'a pas été servi.
+// → { jour, creneau, precedents: [créneaux du jour antérieurs], dernierDuJour }
+export function creneauCourant(creneaux, maintenant = new Date()) {
+  const liste = normaliserCreneaux(creneaux);
   const p = partiesParis(maintenant);
-  const dates = [];
-  let jour = p.jour;
-  if (!dejaPublieAujourdhui) {
-    // Passage du jour, ou le prochain passage horaire s'il est déjà dépassé
-    // (le robot publie à tout passage où l'heure réglée est atteinte).
-    const duJour = instantParis(p.jour, passage);
-    const prochain = new Date(Math.ceil(maintenant.getTime() / 3_600_000) * 3_600_000);
-    const premier = duJour > prochain ? duJour : prochain;
-    if (jourParis(premier) === p.jour) dates.push(premier);
-  }
-  while (dates.length < nombre) {
-    jour = jourSuivant(jour);
-    dates.push(instantParis(jour, passage));
-  }
-  return dates.slice(0, nombre);
+  const passes = liste.filter((c) => minutesDepuisHeure(c) <= p.minutes);
+  if (!passes.length) return { jour: p.jour, creneau: null, precedents: [], dernierDuJour: false };
+  const creneau = passes.at(-1);
+  return { jour: p.jour, creneau, precedents: passes.slice(0, -1), dernierDuJour: creneau === liste.at(-1) };
 }
 
-// Heure réglable la plus tardive : 23:00 (le dernier passage du jour).
-export const HEURE_MAX = 23 * 60;
+// Suite des créneaux à venir, à partir du créneau courant (inclus : encore
+// servable s'il n'est pas pris) : [{ jour, creneau }]. `occupes` : Set de
+// "jour|creneau" déjà pris (publié, en échec, non servi…), sautés.
+export function prochainsCreneaux(nombre, { creneaux, maintenant = new Date(), occupes = new Set() }) {
+  const liste = normaliserCreneaux(creneaux);
+  if (!liste.length || nombre <= 0) return [];
+  const { jour, creneau } = creneauCourant(liste, maintenant);
+  const resultat = [];
+  const debut = creneau ? liste.indexOf(creneau) : 0;
+  for (const c of liste.slice(debut)) if (!occupes.has(`${jour}|${c}`)) resultat.push({ jour, creneau: c });
+  for (let j = jourSuivant(jour); resultat.length < nombre; j = jourSuivant(j)) {
+    for (const c of liste) if (!occupes.has(`${j}|${c}`)) resultat.push({ jour: j, creneau: c });
+  }
+  return resultat.slice(0, nombre);
+}
+
+// « jeu. 10 déc. 10h » (« 10h30 » si les minutes ne sont pas nulles).
+export function libelleCreneau({ jour, creneau }) {
+  const d = instantParis(jour, minutesDepuisHeure(creneau) ?? 0);
+  const date = new Intl.DateTimeFormat("fr-FR", { timeZone: FUSEAU, weekday: "short", day: "numeric", month: "short" }).format(d);
+  const [h, m] = creneau.split(":");
+  return `${date} ${Number(h)}h${m === "00" ? "" : m}`;
+}
 
 // « samedi 28 novembre à 13:00 »
 export function libelleDateParis(date) {

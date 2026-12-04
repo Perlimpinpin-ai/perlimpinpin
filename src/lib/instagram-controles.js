@@ -1,7 +1,7 @@
 // Contrôles bloquants avant de programmer un carrousel sur Instagram
 // (bouton « Programmer sur Instagram » de /test/reseaux, revérifiés côté
-// serveur par src/lib/instagram-programmation.js). Limites de l'API
-// « Instagram API with Instagram Login » pour un carrousel.
+// serveur par src/lib/instagram-programmation.js). Limites de l’API Instagram
+// (Graph, graph.facebook.com) pour un carrousel.
 // Fonctions pures, sans dépendance serveur : importables dans le navigateur.
 // Testées par scripts/instagram.test.js.
 

@@ -1,71 +1,93 @@
-import { creerClientInstagram } from "./instagram-api.js";
-import { etatJeton, jetonBientotExpire, lireJeton } from "./instagram-jeton.js";
-import { datesPrevues, jourParis } from "./instagram-horaire.js";
-import { fileAttente, lireReglages, modeSimulation, publicationAutorisee, publieAujourdhui } from "./instagram-robot.js";
+import { configInstagram, creerClientInstagram, erreurDeJeton } from "./instagram-api.js";
+import { creneauCourant, dateDuJour, instantParis, jourParis, jourSuivant, libelleCreneau, minutesDepuisHeure, normaliserCreneaux } from "./instagram-horaire.js";
+import { fileAttente, lireReglages, modeSimulation, planning, publicationAutorisee } from "./instagram-robot.js";
 import { creerBaseMemoire } from "./instagram-memoire.js";
 
 // Données de la page /test/instagram. Source : la base (prisma), ou, pour la
 // démonstration locale (INSTAGRAM_DEMO=1, jamais sur Vercel), une base en
-// mémoire de trois carrousels qui n'écrit nulle part.
+// mémoire de quatre carrousels qui n'écrit nulle part.
 
 export const demoActive = (env = process.env) => env.INSTAGRAM_DEMO === "1" && !env.VERCEL;
 
 let baseDemo = null;
 export function baseDemonstration(maintenant = new Date()) {
   if (baseDemo) return baseDemo;
-  const jour = 24 * 3600 * 1000;
+  const heure = 3600 * 1000;
+  const hier = jourSuivant(jourParis(maintenant), -1);
   const slides = (photo) => [`/photos/${photo}.jpg`, `/photos/${photo}.jpg`];
+  const attente = (id, ordre, candidat, titre, photo, extra = {}) => ({ id, ficheId: ordre, format: "une mesure", reference: `fiche-${ordre}`, candidat, titre, slides: slides(photo), legende: "…", ordre, statut: "en_attente", jourParis: null, creneau: null, simulation: false, creeLe: maintenant, ...extra });
   baseDemo = creerBaseMemoire({
-    reglages: { id: 1, actif: true, heurePublication: "12:30", seuilAlerte: 3, jourVerrouille: null, alerteFileLe: null, alerteJetonLe: null, majLe: maintenant },
+    reglages: { id: 1, actif: true, activeLe: new Date(maintenant.getTime() - 72 * heure), creneaux: ["10:00", "18:00"], seuilAlerte: 6, alerteFileLe: null, majLe: maintenant },
     publications: [
-      { id: "demo1", ficheId: 12, format: "une mesure", reference: "fiche-12", candidat: "Raphaël Glucksmann", titre: "Profs augmentés de 10 %", slides: slides("raphael-glucksmann"), legende: "…", ordre: 3, statut: "en_attente", simulation: false, creeLe: maintenant },
-      { id: "demo2", ficheId: 31, format: "une mesure", reference: "fiche-31", candidat: "Édouard Philippe", titre: "Retraite à 67 ans", slides: slides("edouard-philippe"), legende: "…", ordre: 4, statut: "en_attente", simulation: false, creeLe: maintenant },
-      { id: "demo3", ficheId: null, format: "thématique", reference: "thematique/securite", candidat: null, titre: "Thématique : Sécurité", slides: slides("bruno-retailleau"), legende: "…", ordre: 5, statut: "en_attente", simulation: false, creeLe: maintenant },
-      { id: "demo4", ficheId: 8, format: "une mesure", reference: "fiche-8", candidat: "Marine Le Pen", titre: "TVA à 0 % sur 100 produits", slides: slides("marine-le-pen"), legende: "…", ordre: 2, statut: "publie", simulation: true, publieLe: new Date(maintenant.getTime() - jour), creeLe: maintenant },
-      { id: "demo5", ficheId: 5, format: "une mesure", reference: "fiche-5", candidat: "Marine Tondelier", titre: "Taxe sur les jets privés", slides: slides("marine-tondelier"), legende: "…", ordre: 1, statut: "echec", erreur: "conteneur carrousel : Only photo or video can be accepted as media type. (code 9004/2207052)", tenteLe: new Date(maintenant.getTime() - 2 * jour), creeLe: maintenant },
+      attente("demo1", 12, "Raphaël Glucksmann", "Profs augmentés de 10 %", "raphael-glucksmann"),
+      attente("demo2", 31, "Édouard Philippe", "Retraite à 67 ans", "edouard-philippe"),
+      attente("demo3", 40, null, "Thématique : Sécurité", "bruno-retailleau", { ficheId: null, format: "thématique", reference: "thematique/securite" }),
+      attente("demo4", 44, "Marine Tondelier", "Taxe sur les jets privés", "marine-tondelier"),
+      { id: "demo5", ficheId: 8, format: "une mesure", reference: "fiche-8", candidat: "Marine Le Pen", titre: "TVA à 0 % sur 100 produits", slides: slides("marine-le-pen"), legende: "…", ordre: 2, statut: "publie", jourParis: dateDuJour(hier), creneau: "18:00", simulation: true, publieLe: new Date(maintenant.getTime() - 20 * heure), tenteLe: new Date(maintenant.getTime() - 20 * heure), creeLe: maintenant },
+      { id: "demo6", ficheId: 5, format: "une mesure", reference: "fiche-5", candidat: "Gabriel Attal", titre: "Service national universel", slides: slides("gabriel-attal"), legende: "…", ordre: 1, statut: "echec", jourParis: dateDuJour(hier), creneau: "10:00", erreur: "conteneur carrousel : Only photo or video can be accepted as media type. (code 9004/2207052)", tenteLe: new Date(maintenant.getTime() - 28 * heure), creeLe: maintenant },
     ],
-    jeton: { id: 1, jetonChiffre: "demo", expireLe: new Date(maintenant.getTime() + 52 * jour), renouveleLe: new Date(maintenant.getTime() - 3 * jour) },
   });
+  // Créneaux du jour déjà passés : servis (en simulation), comme l'aurait fait le robot.
+  const aujourdhui = jourParis(maintenant);
+  const { creneau, precedents } = creneauCourant(["10:00", "18:00"], maintenant);
+  for (const [i, c] of [...precedents, creneau].filter(Boolean).entries()) {
+    const instant = instantParis(aujourdhui, minutesDepuisHeure(c));
+    baseDemo.instagramPublication.lignes.push({ id: `demo-jour-${i}`, ficheId: 20 + i, format: "une mesure", reference: `fiche-${20 + i}`, candidat: ["Fabien Roussel", "David Lisnard"][i], titre: ["Smic à 1 600 € net", "Moins de normes pour les maires"][i], slides: slides(["fabien-roussel", "david-lisnard"][i]), legende: "…", ordre: 3 + i, statut: "publie", jourParis: dateDuJour(aujourdhui), creneau: c, simulation: true, publieLe: instant, tenteLe: instant, creeLe: maintenant });
+  }
   return baseDemo;
+}
+
+// Réserve : « X carrousels en file, soit Y jours » (Y à une décimale, arrondi bas).
+export function reserve(nombre, creneaux) {
+  const parJour = normaliserCreneaux(creneaux).length;
+  return { nombre, parJour, jours: parJour ? Math.floor((nombre / parJour) * 10) / 10 : null };
+}
+
+// « jeu. 10 déc. 10h » ; si l'heure du créneau est déjà passée (encore
+// libre : robot en retard), il partira au prochain passage du robot.
+function libellePrevu(prevu, maintenant) {
+  if (!prevu) return null;
+  const enRetard = instantParis(prevu.jour, minutesDepuisHeure(prevu.creneau)) <= maintenant;
+  return `${libelleCreneau(prevu)}${enRetard ? " · au prochain passage" : ""}`;
+}
+
+// Jeton et quota : GET /<IG_ID>?fields=username et /content_publishing_limit.
+async function etatCompte(env, fetchFn) {
+  const config = configInstagram(env);
+  if (config.manque) return { jeton: { etat: "absent", detail: config.manque }, quota: null };
+  const client = creerClientInstagram({ ...config, fetch: fetchFn });
+  const [compte, quota] = await Promise.allSettled([client.compte(), client.quota()]);
+  const jeton = compte.status === "fulfilled" ? { etat: "valide", username: compte.value } : { etat: erreurDeJeton(compte.reason) ? "invalide" : "inconnu", detail: String(compte.reason?.message ?? "").slice(0, 300) };
+  return { jeton, quota: quota.status === "fulfilled" ? quota.value : { erreur: String(quota.reason?.message ?? "quota illisible").slice(0, 300) } };
 }
 
 export async function donneesPage({ prisma, env = process.env, maintenant = new Date(), fetch: fetchFn = globalThis.fetch }) {
   const demo = demoActive(env);
   const base = demo ? baseDemonstration(maintenant) : prisma;
-  const [reglages, file, historique, jeton, deja] = await Promise.all([
+  const [reglages, file, historique] = await Promise.all([
     lireReglages(base),
     fileAttente(base),
-    base.instagramPublication.findMany({ where: { statut: { in: ["publie", "echec"] } }, orderBy: { creeLe: "desc" }, take: 40 }),
-    etatJeton({ prisma: base, env: demo ? { INSTAGRAM_TOKEN: "demo" } : env }),
-    publieAujourdhui(base, maintenant),
+    base.instagramPublication.findMany({ where: { statut: { in: ["publie", "echec", "non_servi"] } }, orderBy: { creeLe: "desc" }, take: 60 }),
   ]);
-  historique.sort((a, b) => new Date(b.publieLe ?? b.tenteLe ?? b.creeLe) - new Date(a.publieLe ?? a.tenteLe ?? a.creeLe));
-  const dates = datesPrevues(file.length, { heurePublication: reglages.heurePublication, maintenant, dejaPublieAujourdhui: deja || reglages.jourVerrouille === jourParis(maintenant) });
+  const prevus = await planning({ prisma: base, reglages, file, maintenant });
+  historique.sort((a, b) => new Date(b.tenteLe ?? b.publieLe ?? b.creeLe) - new Date(a.tenteLe ?? a.publieLe ?? a.creeLe));
+  // « Réessayer » seulement si aucune copie n'attend déjà.
+  const enFile = new Set(file.map((p) => p.reference));
+  const compte = demo ? { jeton: { etat: "valide", username: "perlimpinpin.ai" }, quota: { utilise: 1, total: 100 } } : await etatCompte(env, fetchFn);
 
-  let quota = null;
-  if (demo) quota = { utilise: 1, total: 100 };
-  else if (env.INSTAGRAM_USER_ID?.trim() && jeton.present) {
-    try {
-      const { jeton: secret } = await lireJeton({ prisma, env });
-      quota = await creerClientInstagram({ jeton: secret, igId: env.INSTAGRAM_USER_ID.trim(), version: env.INSTAGRAM_API_VERSION?.trim(), fetch: fetchFn }).quota();
-    } catch (error) {
-      // Message déjà masqué (jamais le jeton).
-      quota = { erreur: String(error?.message ?? "quota illisible").slice(0, 300) };
-    }
-  }
-
+  const r = reserve(file.length, reglages.creneaux);
   const alertes = [];
   if (file.length < reglages.seuilAlerte) alertes.push(`Plus que ${file.length} carrousel${file.length > 1 ? "s" : ""} dans la file (seuil : ${reglages.seuilAlerte}).`);
-  if (jetonBientotExpire(jeton.expireLe, maintenant)) alertes.push(`Le jeton Instagram expire le ${new Date(jeton.expireLe).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", dateStyle: "long" })}.`);
-  if (!jeton.present) alertes.push("Aucun jeton Instagram (INSTAGRAM_TOKEN absente en production).");
+  if (compte.jeton.etat === "invalide") alertes.push("Jeton Instagram invalide : à régénérer dans le portefeuille business, puis à remplacer dans INSTAGRAM_TOKEN.");
 
   return {
     demo,
-    reglages,
-    file: file.map((p, i) => ({ ...p, prevueLe: dates[i] })),
-    historique,
-    jeton,
-    quota,
+    reglages: { actif: reglages.actif, creneaux: normaliserCreneaux(reglages.creneaux), seuilAlerte: reglages.seuilAlerte },
+    file: file.map((p, i) => ({ ...p, prevu: libellePrevu(prevus[i], maintenant) })),
+    reserve: r,
+    historique: historique.map((p) => ({ ...p, creneauLibelle: p.jourParis && p.creneau ? libelleCreneau({ jour: new Date(p.jourParis).toISOString().slice(0, 10), creneau: p.creneau }) : null, peutReessayer: p.statut === "echec" && !enFile.has(p.reference) })),
+    jeton: compte.jeton,
+    quota: compte.quota,
     alertes,
     production: demo || publicationAutorisee(env),
     simulation: demo || modeSimulation(env),

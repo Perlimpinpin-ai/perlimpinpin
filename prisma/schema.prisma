@@ -723,8 +723,8 @@ model FicheEtape1 {
 }
 
 // Publication automatique des carrousels Instagram (branche instagram-auto,
-// nov. 2026). Trois tables NOUVELLES, rien de modifié ailleurs. Écritures en
-// create / update ciblés seulement (jamais d'upsert). Voir
+// déc. 2026) : deux carrousels par jour, à 10:00 et 18:00 heure de Paris par
+// défaut. Deux tables NOUVELLES, rien de modifié ailleurs. Voir
 // src/lib/instagram-robot.js et la page /test/instagram.
 //
 // Un carrousel programmé depuis /test/reseaux : slides JPEG déposées sur
@@ -732,66 +732,64 @@ model FicheEtape1 {
 // programmation. La ligne n'est jamais supprimée : « Retirer » passe le statut
 // à "retire" ; les JPEG des posts publiés sont effacés de Blob 30 jours après
 // (slidesSupprimeesLe).
+//
+// Verrou anti-doublon : (jourParis, creneau) est unique. Le robot remplit ces
+// deux colonnes au moment où il prend une publication ; une seconde exécution
+// sur le même créneau se heurte à l'index. Un créneau manqué (robot absent,
+// file vide, quota) est noté par une ligne "non_servi" sans slides.
 model InstagramPublication {
   id                 String    @id @default(cuid())
   // Fiche (Proposition.id) pour le format « une mesure », sinon null
   ficheId            Int?
-  // "une mesure" | "programme" | "thématique"
+  // "une mesure" | "programme" | "thématique" ("créneau" pour une ligne non_servi)
   format             String
-  // Ce qui a été programmé (id de fiche, slug du candidat ou thème) : repère
-  // les doublons (« déjà dans la file », « déjà publié »)
+  // Ce qui a été programmé (fiche-<id>, programme/<slug>, thematique/<thème>) :
+  // repère les doublons (« déjà dans la file », « déjà publié »)
   reference          String
   // Repris pour l'affichage de la file
   candidat           String?
   titre              String?
   // URL publiques des JPEG, dans l'ordre des slides
   slides             String[]
+  // Légende figée au moment de la programmation
   legende            String
   // Position dans la file (le plus petit part en premier)
   ordre              Int
-  // "en_attente" | "en_cours" | "publie" | "echec" | "retire"
+  // "en_attente" | "en_cours" | "publie" | "echec" | "retire" | "non_servi"
   statut             String    @default("en_attente")
+  // Jour (calendrier de Paris) et créneau ("10:00") servis : remplis par le
+  // robot au moment de la publication, null tant que le carrousel attend
+  jourParis          DateTime? @db.Date
+  creneau            String?
   // Publié en mode test (INSTAGRAM_DRY_RUN=1) : tout sauf media_publish
   simulation         Boolean   @default(false)
   mediaId            String?
   permalink          String?
   erreur             String?
   creeLe             DateTime  @default(now())
-  // Début de la tentative en cours (verrou "en_cours")
+  // Début de la tentative (statut en_cours)
   tenteLe            DateTime?
   publieLe           DateTime?
   slidesSupprimeesLe DateTime?
 
+  @@unique([jourParis, creneau])
   @@index([statut, ordre])
   @@index([reference])
 }
 
 // Réglages de la publication automatique : une seule ligne (id = 1).
 model InstagramReglages {
-  id               Int      @id @default(1)
-  // Publication automatique active (interrupteur de /test/instagram)
-  actif            Boolean  @default(false)
-  // Heure de Paris, "HH:MM"
-  heurePublication String   @default("12:30")
-  // Bandeau rouge et e-mail sous ce nombre de carrousels en attente
-  seuilAlerte      Int      @default(3)
-  // Jour de Paris ("AAAA-MM-JJ") dont le créneau de publication a été pris :
-  // verrou quotidien (un post par jour, pas de nouvel essai le même jour)
-  jourVerrouille   String?
-  // Jour de la dernière alerte « file sous le seuil » / « jeton » (une par jour au plus)
-  alerteFileLe     String?
-  alerteJetonLe    String?
-  majLe            DateTime @updatedAt
-}
-
-// Jeton d'accès Instagram, chiffré (AES-256-GCM, clé INSTAGRAM_TOKEN_KEY).
-// Une seule ligne (id = 1), créée au premier lancement à partir de
-// INSTAGRAM_TOKEN, puis renouvelée chaque semaine (/api/cron/instagram-jeton).
-model InstagramJeton {
   id           Int       @id @default(1)
-  // "iv.tag.chiffré" en base64url ; jamais le jeton en clair
-  jetonChiffre String
-  expireLe     DateTime?
-  renouveleLe  DateTime?
-  creeLe       DateTime  @default(now())
+  // Publication automatique active (interrupteur de /test/instagram) ; passe
+  // à false toute seule si le jeton est refusé (erreur 190)
+  actif        Boolean   @default(false)
+  // Dernière mise en route : un créneau antérieur n'est pas noté « non servi »
+  activeLe     DateTime?
+  // Heures de Paris, "HH:MM", triées
+  creneaux     String[]  @default(["10:00", "18:00"])
+  // Alerte quand la file passe sous ce nombre (6 = 3 jours à 2 par jour)
+  seuilAlerte  Int       @default(6)
+  // Jour de Paris ("AAAA-MM-JJ") de la dernière alerte « file sous le seuil »
+  alerteFileLe String?
+  majLe        DateTime  @updatedAt
 }
