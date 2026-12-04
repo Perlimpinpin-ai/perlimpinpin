@@ -60,7 +60,7 @@ export function computeAppreciation(scoreTotal) {
 const QUALIFICATION = ["SOLIDE", "INCERTAIN", "FRAGILE"];
 
 // --- mesure_vers_objectif (nouveau bloc obligatoire, étape 1 point 1bis) ----
-// Liste fermée des 12 domaines couverts par data/objectifs-de-reference.md —
+// Liste fermée des 16 domaines couverts par data/objectifs-de-reference.md —
 // doit rester synchronisée avec ce document et avec la liste de
 // data/prompt-methodologie.md (point 1bis).
 export const CATEGORIES_OBJECTIF = [
@@ -77,6 +77,9 @@ export const CATEGORIES_OBJECTIF = [
   "Sécurité et justice",
   "Numérique et intelligence artificielle",
   "Démocratie et institutions",
+  "Défense, politique étrangère et Europe",
+  "Culture et médias",
+  "Outre-mer",
 ];
 
 const MesureVersObjectifSchema = z.object({

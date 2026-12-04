@@ -113,7 +113,8 @@ export const NUANCIER = [
 
 // --- Thèmes (carrousel thématique) ---------------------------------------------
 // Couleur du nuancier (n°) et picto de chaque thème du site (src/lib/themes.js).
-// Validées par Arno le 26/11/2026. Un thème sans couleur ici : pas de carrousel
+// Validées par Arno le 26/11/2026 ; Défense, Culture et Outre-mer validés le
+// 30/11/2026 (Défense partage « globe » avec Immigration). Un thème sans couleur ici : pas de carrousel
 // thématique ; sans picto : pas de picto. Agriculture partage « leaf » avec
 // Climat (pas de meilleur picto dans la liste fermée).
 export const COULEURS_THEMES = {
@@ -129,6 +130,9 @@ export const COULEURS_THEMES = {
   "alimentation-agriculture": 7, // Olive
   immigration: 16, // Prune
   "democratie-et-institutions": 17, // Bordeaux
+  "defense-politique-etrangere-europe": 15, // Marine
+  "culture-medias": 9, // Sauge
+  "outre-mer": 14, // Bleu Eames
 };
 // Nom court de chaque thème (titre du carrousel thématique, cartes du programme).
 export const NOMS_COURTS_THEMES = {
@@ -144,6 +148,9 @@ export const NOMS_COURTS_THEMES = {
   "alimentation-agriculture": "Agriculture",
   immigration: "Immigration",
   "democratie-et-institutions": "Institutions",
+  "defense-politique-etrangere-europe": "Défense",
+  "culture-medias": "Culture",
+  "outre-mer": "Outre-mer",
 };
 export const PICTOS_THEMES = {
   logement: "house",
@@ -158,6 +165,9 @@ export const PICTOS_THEMES = {
   "alimentation-agriculture": "leaf",
   immigration: "globe",
   "democratie-et-institutions": "check",
+  "defense-politique-etrangere-europe": "globe",
+  "culture-medias": "bubble",
+  "outre-mer": "calendar",
 };
 
 // --- Polices (page 9), embarquées dans le dépôt --------------------------------

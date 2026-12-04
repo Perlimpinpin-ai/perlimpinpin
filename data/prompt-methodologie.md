@@ -1,3 +1,5 @@
+(Mise à jour du 27 novembre 2026, bis : trois nouvelles catégories dans la liste fermée `categorie_objectif` : « Défense, politique étrangère et Europe », « Culture et médias », « Outre-mer », avec leur objectif de référence (sections 3.11 à 3.13 de `data/objectifs-de-reference.md`) et une règle de départage. La liste passe de 13 à 16 catégories.)
+
 (Mise à jour du 6 novembre 2026 : `teaser_accueil` / `phrase_teasing` doivent se comprendre seuls, sans calcul sous-entendu ni chiffre non expliqué ; la clarté passe avant l'effet de surprise.)
 
 (Mise à jour du 27 octobre 2026 : `resume_court` ne contient plus aucune note chiffrée.)
@@ -82,8 +84,9 @@ Produire explicitement :
   "Éducation" | "Énergie et climat" | "Logement" | "Alimentation et
   agriculture" | "Fiscalité et pouvoir d'achat" | "Dette et finances
   publiques" | "Immigration" | "Sécurité et justice" | "Numérique et
-  intelligence artificielle" | "Démocratie et institutions".
-  Cette treizième catégorie couvre les mesures qui modifient le
+  intelligence artificielle" | "Démocratie et institutions" | "Défense,
+  politique étrangère et Europe" | "Culture et médias" | "Outre-mer".
+  La treizième catégorie, « Démocratie et institutions », couvre les mesures qui modifient le
   fonctionnement des institutions elles-mêmes (mode de scrutin, statut et
   immunité des élus, financement et régulation de la vie politique,
   référendum, séparation des pouvoirs, transparence de la vie publique,
@@ -92,7 +95,25 @@ Produire explicitement :
   constitutionnel, décision n° 86-217 DC du 18 septembre 1986 sur le
   pluralisme des courants d'expression socioculturels) est documenté en
   section 3.10 de `data/objectifs-de-reference.md` (dans le projet Claude :
-  doc "claude/democratie-et-institutions-ancrage.md"). Choisir la catégorie
+  doc "claude/democratie-et-institutions-ancrage.md").
+  Les trois dernières catégories (ajoutées le 27 novembre 2026) ont leur
+  objectif de référence en sections 3.11 à 3.13 de
+  `data/objectifs-de-reference.md` (dans le projet Claude : doc
+  "claude/nouveaux-themes-ancrage.md") : « Défense, politique étrangère et
+  Europe » (armées, dissuasion, alliances, diplomatie, aide au
+  développement, relation de la France avec l'Union européenne en tant que
+  telle : traités, contribution au budget européen, élargissement) ;
+  « Culture et médias » (création, patrimoine, accès à la culture, cinéma
+  et audiovisuel, audiovisuel public, presse, concentration des médias) ;
+  « Outre-mer » (mesures propres aux territoires ultramarins : vie chère,
+  octroi de mer, statuts, Mayotte, Nouvelle-Calédonie). Règle de
+  départage : une mesure qui ne s'applique qu'aux outre-mer ou y a un
+  régime propre va en « Outre-mer » ; une mesure sectorielle qui passe par
+  le droit européen (PAC, marché de l'électricité, pacte asile et
+  migration) garde sa catégorie sectorielle ; les règles du débat
+  électoral restent en « Démocratie et institutions », le fonctionnement
+  des médias va en « Culture et médias ».
+  Choisir la catégorie
   la plus proche même si elle ne correspond pas exactement au thème exact de
   la mesure ; ne jamais en inventer une nouvelle. Si aucune catégorie ne
   convient raisonnablement, indiquer null et le signaler dans `limites`.
@@ -147,6 +168,14 @@ de ces trois domaines, le signaler explicitement en citant le document
 ("selon le document de référence, dont l'ancrage sur ce point reste à
 vérifier / est débattu") plutôt que de présenter l'objectif de référence
 comme un fait aussi établi que pour les autres domaines.
+
+Deux précautions de même nature pour les domaines ajoutés en novembre
+2026 : sur « Défense, politique étrangère et Europe », les dimensions tirées
+des traités européens et des alliances peuvent être contestées au nom de
+l'indépendance nationale (le dire, comme pour Immigration) ; sur
+« Outre-mer », le statut de la Nouvelle-Calédonie est en suspens depuis le
+rejet du projet de loi constitutionnelle le 2 avril 2026 (le signaler dans
+`limites` pour toute mesure institutionnelle la concernant).
 
 Si le document ne couvre pas la `categorie_objectif` de la mesure, ou si
 l'angle précis de la mesure n'y figure pas, le signaler explicitement dans
@@ -891,7 +920,7 @@ majorité parlementaire actuelle contraire à une mesure n'est PAS un
 obstacle juridique).
 
 3. **Cohérence note/texte**
-Vérifier que chacune des 5 notes (et des 3 sous-composantes d'Opérationnalité & Moyens) appartient réellement à la qualification décrite. Vérifier en particulier que `lien_causal` (dans `mesure_vers_objectif`) justifie correctement `qualification_efficacite`, et que la catégorie_objectif choisie correspond bien à une des 13 catégories de la liste fermée. Vérifier aussi, pour le critère Alignement & Logique globale, qu'une éventuelle contradiction avec un vote ou une position passée du candidat a bien été recherchée quand le sujet s'y prêtait, et non seulement la cohérence avec le programme actuel.
+Vérifier que chacune des 5 notes (et des 3 sous-composantes d'Opérationnalité & Moyens) appartient réellement à la qualification décrite. Vérifier en particulier que `lien_causal` (dans `mesure_vers_objectif`) justifie correctement `qualification_efficacite`, et que la catégorie_objectif choisie correspond bien à une des 16 catégories de la liste fermée. Vérifier aussi, pour le critère Alignement & Logique globale, qu'une éventuelle contradiction avec un vote ou une position passée du candidat a bien été recherchée quand le sujet s'y prêtait, et non seulement la cohérence avec le programme actuel.
 
 4. **Angle mort majeur**
 Signaler uniquement une omission susceptible de changer une note ou le verdict — pas un détail.

@@ -82,6 +82,9 @@ export const HASHTAGS_THEMES = {
   "alimentation-agriculture": "#Agriculture",
   immigration: "#Immigration",
   "democratie-et-institutions": "#Democratie",
+  "defense-politique-etrangere-europe": "#Defense",
+  "culture-medias": "#Culture",
+  "outre-mer": "#OutreMer",
 };
 
 // Hashtag du thème (Proposition.theme, slug ou ancienne écriture), ou null si
