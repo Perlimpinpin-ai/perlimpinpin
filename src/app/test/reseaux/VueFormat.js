@@ -63,7 +63,7 @@ export function Resultat({ format, cle, e, carrousel, nomCheckList }) {
     <section className="flex flex-col gap-4">
       <ListeARelireCarrousel candidatNom={nomCheckList} couleur={carrousel.couleur} couleurAttribuee candidats={candidats} items={listeVerifications({ controles: carrousel.controles, debordements: carrousel.debordements, format })} />
       <EncadreARelire avertissements={carrousel.avertissements} />
-      <CarrouselPartage vignettes={vignettes} legendeInitiale={carrousel.legende} archive={carrousel.archive} prefixeFichier={carrousel.archive.replace(/\.zip$/, "")} blocage={carrousel.blocage} fichiersSupplementaires={[{ nom: "credits.txt", donnees: carrousel.credits }]} />
+      <CarrouselPartage vignettes={vignettes} legendeInitiale={carrousel.legende} archive={carrousel.archive} prefixeFichier={carrousel.archive.replace(/\.zip$/, "")} blocage={carrousel.blocage} fichiersSupplementaires={[{ nom: "credits.txt", donnees: carrousel.credits }]} instagram={{ format: format === "programme" ? "programme" : "thématique", ficheId: null, reference: `${format}/${cle}`, candidat: format === "programme" ? nomCheckList : null, titre: format === "programme" ? "Analyse de programme" : `Thématique : ${nomCheckList}` }} />
     </section>
   );
 }
