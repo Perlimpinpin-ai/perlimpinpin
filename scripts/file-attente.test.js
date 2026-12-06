@@ -2,7 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { DbNull, deposerFicheCore, lireFile, retirerFicheCore, slugDuFichier } from "../src/lib/file-attente.js";
+import {
+  DbNull,
+  deposerFicheCore,
+  lireFile,
+  retirerFicheCore,
+  slugDuFichier,
+  supprimerFicheCore,
+  supprimerFichesTraiteesCore,
+} from "../src/lib/file-attente.js";
 import { classerEnCours, coutMoyen, resumeTraitement, traiterFile } from "./lib/file-attente-traitement.js";
 
 // File d'attente des fiches d'étape 1 : dépôt, retrait et traitement, avec une
@@ -47,6 +55,12 @@ function base(lignes = []) {
         const r = file.filter((l) => correspond(l, where));
         for (const l of r) Object.assign(l, data);
         journal.push(["updateMany", where.id, data.statut]);
+        return { count: r.length };
+      },
+      deleteMany: async ({ where }) => {
+        const r = file.filter((l) => correspond(l, where));
+        for (const l of r) file.splice(file.indexOf(l), 1);
+        journal.push(["deleteMany", where.id ?? null, where.statut]);
         return { count: r.length };
       },
       update: async ({ where, data }) => {
@@ -124,6 +138,105 @@ test("retrait : seulement en attente ou en erreur, passe en « ignoree » (rien 
   assert.equal((await retirerFicheCore(3, { isEditor: oui, prisma: db })).ok, true);
   assert.deepEqual(db.file.map((l) => l.statut), ["ignoree", "traitee", "ignoree"]);
   assert.equal(db.file.length, 3);
+});
+
+// ---------- suppression (page /test/depot) ----------
+
+// Fausse base dont la table Analyse refuse TOUT appel (lecture comme écriture) :
+// la suppression d'une ligne de la file ne doit jamais toucher aux brouillons.
+function baseSansAnalyse(lignes) {
+  const db = base(lignes);
+  db.appelsAnalyse = [];
+  db.analyse = new Proxy({}, {
+    get: (_, methode) => (...args) => {
+      db.appelsAnalyse.push(String(methode));
+      throw new Error(`Appel interdit à analyse.${String(methode)}`);
+    },
+  });
+  return db;
+}
+
+const FILE_MIXTE = [
+  { slug: "attente", statut: "en_attente" },
+  { slug: "cours", statut: "en_cours" },
+  { slug: "riner-consultation-soutien-ukraine", statut: "traitee", analyseId: 122 },
+  { slug: "autre-traitee", statut: "traitee", analyseId: 123 },
+  { slug: "rate", statut: "erreur" },
+  { slug: "retiree", statut: "ignoree" },
+];
+
+test("suppression : refusée sans mode édition, rien n'est supprimé", async () => {
+  const db = baseSansAnalyse(FILE_MIXTE);
+  assert.deepEqual(await supprimerFicheCore({ slug: "riner-consultation-soutien-ukraine" }, { isEditor: non, prisma: db }), { ok: false, message: "Non autorisé." });
+  assert.deepEqual(await supprimerFichesTraiteesCore({ traitees: true }, { isEditor: non, prisma: db }), { ok: false, message: "Non autorisé.", count: 0 });
+  assert.equal(db.file.length, 6);
+  assert.deepEqual(db.journal, []);
+});
+
+test("suppression : une fiche en cours est refusée avec un message clair", async () => {
+  const db = baseSansAnalyse(FILE_MIXTE);
+  const r = await supprimerFicheCore({ slug: "cours" }, { isEditor: oui, prisma: db });
+  assert.deepEqual(r, { ok: false, message: "Traitement en cours, impossible de supprimer." });
+  assert.ok(db.file.some((l) => l.slug === "cours"));
+  assert.deepEqual(db.journal, []);
+});
+
+test("suppression : une fiche passée en cours entre la lecture et l'effacement n'est pas supprimée", async () => {
+  const db = baseSansAnalyse(FILE_MIXTE);
+  const findFirst = db.ficheEtape1.findFirst;
+  db.ficheEtape1.findFirst = async (args) => {
+    const r = await findFirst(args);
+    db.file.find((l) => l.slug === "attente").statut = "en_cours"; // le workflow la prend juste après
+    return r;
+  };
+  const r = await supprimerFicheCore({ slug: "attente" }, { isEditor: oui, prisma: db });
+  assert.deepEqual(r, { ok: false, message: "Traitement en cours, impossible de supprimer." });
+  assert.equal(db.file.length, 6);
+});
+
+test("suppression : une fiche traitée est supprimée, le brouillon (Analyse) n'est jamais touché", async () => {
+  const db = baseSansAnalyse(FILE_MIXTE);
+  const r = await supprimerFicheCore({ slug: "riner-consultation-soutien-ukraine" }, { isEditor: oui, prisma: db });
+  assert.deepEqual(r, { ok: true, message: "" });
+  assert.equal(db.file.some((l) => l.slug === "riner-consultation-soutien-ukraine"), false);
+  assert.equal(db.file.length, 5);
+  assert.deepEqual(db.appelsAnalyse, []);
+});
+
+test("suppression : une fiche retirée (ignoree), en erreur ou en attente est supprimée", async () => {
+  const db = baseSansAnalyse(FILE_MIXTE);
+  for (const slug of ["retiree", "rate", "attente"]) {
+    assert.equal((await supprimerFicheCore({ slug }, { isEditor: oui, prisma: db })).ok, true, slug);
+  }
+  assert.deepEqual(db.file.map((l) => l.slug).sort(), ["autre-traitee", "cours", "riner-consultation-soutien-ukraine"]);
+  assert.deepEqual(db.appelsAnalyse, []);
+});
+
+test("suppression : fiche inconnue ou slug absent → refus, rien n'est supprimé", async () => {
+  const db = baseSansAnalyse(FILE_MIXTE);
+  assert.equal((await supprimerFicheCore({ slug: "inconnue" }, { isEditor: oui, prisma: db })).ok, false);
+  assert.equal((await supprimerFicheCore({}, { isEditor: oui, prisma: db })).ok, false);
+  assert.equal(db.file.length, 6);
+});
+
+test("suppression groupée : ne touche que les « traitee », renvoie le nombre, aucun appel à Analyse", async () => {
+  const db = baseSansAnalyse(FILE_MIXTE);
+  const r = await supprimerFichesTraiteesCore({ traitees: true }, { isEditor: oui, prisma: db });
+  assert.deepEqual(r, { ok: true, count: 2, message: "" });
+  assert.deepEqual(db.file.map((l) => l.statut).sort(), ["en_attente", "en_cours", "erreur", "ignoree"]);
+  assert.deepEqual(db.journal, [["deleteMany", null, "traitee"]]);
+  assert.deepEqual(db.appelsAnalyse, []);
+  // Demande mal formée : refusée.
+  assert.equal((await supprimerFichesTraiteesCore({}, { isEditor: oui, prisma: db })).ok, false);
+});
+
+test("suppression : mode simulation, rien n'est supprimé", async () => {
+  const db = baseSansAnalyse(FILE_MIXTE);
+  const r1 = await supprimerFicheCore({ slug: "rate" }, { isEditor: oui, prisma: db, dryRun: true });
+  const r2 = await supprimerFichesTraiteesCore({ traitees: true }, { isEditor: oui, prisma: db, dryRun: true });
+  assert.deepEqual([r1.ok, r1.simulation, r2.ok, r2.simulation, r2.count], [true, true, true, true, 2]);
+  assert.equal(db.file.length, 6);
+  assert.deepEqual(db.journal, []);
 });
 
 test("lireFile : candidat et titre lus dans le bloc relecture, erreurs en liste", async () => {

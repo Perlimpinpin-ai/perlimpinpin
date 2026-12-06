@@ -7,6 +7,7 @@ import { lireFile } from "@/lib/file-attente";
 import { MAX_PAR_LANCEMENT, coutEstimeParFiche } from "@/lib/file-attente-lancer";
 import ZoneDepot from "./ZoneDepot";
 import RetirerBouton from "./RetirerBouton";
+import SupprimerBouton from "./SupprimerBouton";
 import LancerBouton from "./LancerBouton";
 import RafraichissementAuto from "./RafraichissementAuto";
 
@@ -80,6 +81,7 @@ export default async function DepotPage() {
   const scores = new Map(analyses.map((a) => [a.id, a.scoreFaisabilite]));
   const enCours = file.find((f) => f.statut === "en_cours");
   const enAttente = file.filter((f) => f.statut === "en_attente").length;
+  const traitees = file.filter((f) => f.statut === "traitee").length;
   const bloque = enCours ? `Un traitement est déjà en cours (fiche « ${enCours.slug} »).` : null;
 
   return (
@@ -126,6 +128,11 @@ export default async function DepotPage() {
                   libelle={`Traiter toute la file (${enAttente} fiche${enAttente > 1 ? "s" : ""})`}
                 />
                 {bloque ? <p className="text-sm text-zinc-600">{bloque}</p> : null}
+              </div>
+            ) : null}
+            {traitees > 0 ? (
+              <div className="mt-3">
+                <SupprimerBouton traitees nombre={traitees} />
               </div>
             ) : null}
             <div className="mt-2">
@@ -180,6 +187,16 @@ export default async function DepotPage() {
                           <span className="pt-2">
                             <RetirerBouton id={f.id} slug={f.slug} />
                           </span>
+                          {f.statut === "erreur" ? (
+                            <span className="pt-2">
+                              <SupprimerBouton slug={f.slug} analyseId={f.analyseId} />
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : null}
+                      {f.statut === "traitee" || f.statut === "ignoree" ? (
+                        <div className="mt-3">
+                          <SupprimerBouton slug={f.slug} analyseId={f.analyseId} />
                         </div>
                       ) : null}
                     </li>

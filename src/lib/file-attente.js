@@ -88,6 +88,46 @@ export async function retirerFicheCore(id, { isEditor, prisma, dryRun = false })
   return { ok: true, message: "" };
 }
 
+// « Supprimer » : efface UNIQUEMENT la ligne de la file (table FicheEtape1).
+// Le brouillon lié (Analyse, via analyseId) n'est jamais lu, modifié ni
+// supprimé : aucune requête sur la table Analyse ici. Une fiche « en_cours »
+// (le workflow GitHub est en train de l'écrire) n'est jamais supprimée : le
+// statut est dans le filtre du deleteMany, donc une fiche passée en_cours
+// entre-temps n'est pas touchée.
+export const STATUTS_SUPPRIMABLES = ["en_attente", "traitee", "erreur", "ignoree"];
+
+export async function supprimerFicheCore({ slug } = {}, { isEditor, prisma, dryRun = false }) {
+  if (!(await isEditor())) return { ok: false, message: "Non autorisé." };
+  const s = typeof slug === "string" ? slug.trim() : "";
+  if (!s) return { ok: false, message: "Fiche introuvable." };
+
+  const ligne = await prisma.ficheEtape1.findFirst({ where: { slug: s }, select: { id: true, statut: true } });
+  if (!ligne) return { ok: false, message: "Fiche introuvable (déjà supprimée ?)." };
+  if (ligne.statut === "en_cours") return { ok: false, message: "Traitement en cours, impossible de supprimer." };
+  if (!STATUTS_SUPPRIMABLES.includes(ligne.statut)) return { ok: false, message: `Statut « ${ligne.statut} » : suppression impossible.` };
+  if (dryRun) return { ok: true, simulation: true, message: "Mode simulation : rien n'a été supprimé." };
+
+  const { count } = await prisma.ficheEtape1.deleteMany({
+    where: { id: ligne.id, statut: { in: STATUTS_SUPPRIMABLES } },
+  });
+  if (count === 0) return { ok: false, message: "Traitement en cours, impossible de supprimer." };
+  return { ok: true, message: "" };
+}
+
+// « Supprimer les fiches traitées » : toutes les lignes au statut « traitee »,
+// et seulement elles. Renvoie le nombre de lignes supprimées.
+export async function supprimerFichesTraiteesCore({ traitees } = {}, { isEditor, prisma, dryRun = false }) {
+  if (!(await isEditor())) return { ok: false, message: "Non autorisé.", count: 0 };
+  if (traitees !== true) return { ok: false, message: "Demande invalide.", count: 0 };
+  const where = { statut: "traitee" };
+  if (dryRun) {
+    const lignes = await prisma.ficheEtape1.findMany({ where, select: { id: true } });
+    return { ok: true, simulation: true, count: lignes.length, message: "Mode simulation : rien n'a été supprimé." };
+  }
+  const { count } = await prisma.ficheEtape1.deleteMany({ where });
+  return { ok: true, count, message: "" };
+}
+
 // Liste de la file pour la page : candidat et titre lus dans le bloc relecture.
 export async function lireFile(prisma) {
   const lignes = await prisma.ficheEtape1.findMany({
