@@ -1,21 +1,28 @@
-import { CRENEAUX_DEFAUT, creneauCourant, dateDuJour, instantParis, jourDeDate, jourParis, minutesDepuisHeure, normaliserCreneaux, partiesParis, prochainsCreneaux } from "./creneaux.js";
+import { creneauCourant, dateDuJour, instantParis, jourDeDate, jourParis, minutesDepuisHeure, normaliserCreneaux, partiesParis, prochainsCreneaux } from "./creneaux.js";
 import { articleDepuisFiche, assemblerTweetLong, controlerTweetLong, genererTweetLongCore, handleTweetLong, introDe, lignesPastille, LIGNE_ANALYSE, VERSION_PROMPT_TWEET_LONG } from "./tweet-long.js";
-import { lienAnalyse, longueurX, URL_SITE } from "./reseaux.js";
+import { lienAnalyse, longueurX } from "./reseaux.js";
 import { erreurAuthentification, masquerSecrets } from "./publication-x.js";
+import { aContenuPour, choisirDansLaFile, controlerFormatReseaux, estFormat, FORMATS_X, gabaritsReseaux, IMAGES_DEFAUT, imagePublication, libelleFormat, normaliserPoids, ordreDePublication, POIDS_DEFAUT, tirerFormat, urlImageFormat } from "./x-formats.js";
 
-// Tweet long automatique sur @PerlimpinpinAI : deux tweets par jour (10:00
-// et 18:00 heure de Paris par défaut), file validée par Arno sur
-// /test/tweets, publication par Buffer (src/lib/publication-x.js).
+// Publications X automatiques sur @PerlimpinpinAI, en QUATRE formats
+// (src/lib/x-formats.js : tweet long, carte + fil de 4 tweets, chiffre,
+// tient / tient pas) : quatre par jour (08:30, 12:30, 18:00 et 21:00 heure
+// de Paris par défaut), file validée par Arno sur /test/tweets, publication
+// par Buffer (src/lib/publication-x.js).
 //
 //   - Robot de préparation (/api/cron/tweet-long-preparation, toutes les
-//     heures, de 7h à 22h) : garde `reserveCible` tweets proposés ou validés
-//     d'avance, au plus 2 nouveaux par passage et `plafondGenerationsJour`
-//     appels à Claude par jour. Statut « propose » : rien ne part sans
-//     validation.
-//   - Robot de publication (/api/cron/tweet-long, toutes les heures) : sert
-//     le dernier créneau du jour déjà passé avec le premier tweet « valide »,
-//     sans rattrapage, avec le même verrou que le robot Instagram (updateMany
-//     conditionnel + index unique (jourParis, creneau)).
+//     heures, de 7h à 22h) : garde `reserveCible` posts proposés ou validés
+//     d'avance, au plus 3 nouveaux par passage ; format tiré au hasard selon
+//     les poids des réglages, jamais celui de la proposition précédente ;
+//     chaque couple (fiche, format) une seule fois. Seul le tweet long appelle
+//     Claude (`plafondGenerationsJour` appels par jour). Statut « propose » :
+//     rien ne part sans validation.
+//   - Robot de publication (/api/cron/tweet-long, toutes les 30 minutes) :
+//     sert le dernier créneau du jour déjà passé avec le premier post
+//     « valide » de la file qui respecte les règles (candidat différent de la
+//     publication précédente, fiche pas publiée depuis moins de 3 jours),
+//     sans rattrapage, avec le même verrou que le robot Instagram
+//     (updateMany conditionnel + index unique (jourParis, creneau)).
 //
 // Toutes les dépendances (prisma, fiches, appel à Claude, Buffer, horloge,
 // e-mails) sont injectées : testé sans réseau ni base par
@@ -27,16 +34,17 @@ import { erreurAuthentification, masquerSecrets } from "./publication-x.js";
 export const STATUTS = ["propose", "valide", "en_cours", "publie", "simule", "echec", "rejete", "non_servi"];
 export const DANS_LA_FILE = ["propose", "valide", "en_cours"];
 export const EN_COURS_MAX_MS = 10 * 60 * 1000;
-export const REGLAGES_DEFAUT = { actif: false, creneaux: CRENEAUX_DEFAUT, reserveCible: 6, seuilAlerte: 6, plafondGenerationsJour: 8 };
-export const CRENEAUX_MAX = 6;
-export const PAR_PASSAGE = 2;
+export const CRENEAUX_X_DEFAUT = ["08:30", "12:30", "18:00", "21:00"];
+export const REGLAGES_DEFAUT = { actif: false, creneaux: CRENEAUX_X_DEFAUT, reserveCible: 12, seuilAlerte: 8, plafondGenerationsJour: 8, poidsFormats: POIDS_DEFAUT, imagesFormats: IMAGES_DEFAUT };
+export const CRENEAUX_MAX = 8;
+export const PAR_PASSAGE = 3;
 export const HEURE_DEBUT_PREPARATION = 7;
 export const HEURE_FIN_PREPARATION = 22;
 export const JOURS_RECENTES = 7;
 // Le mail « tweets à relire » part une fois la réserve remplie, ou à partir de midi.
 export const HEURE_MAIL_RELECTURE = 12;
-// Fiches essayées au plus par passage, et temps maximal (maxDuration : 300 s).
-const ESSAIS_PAR_PASSAGE = 6;
+// Couples (fiche, format) essayés au plus par passage, et temps maximal (maxDuration : 300 s).
+const ESSAIS_PAR_PASSAGE = 12;
 const DUREE_MAX_PREPARATION_MS = 200_000;
 // Cibles des trois avertissements mis en évidence à la relecture.
 export const CORPS_MIN_ROBOT = 600;
@@ -49,7 +57,7 @@ export const modeSimulation = (env = process.env) => env.TWEET_LONG_DRY_RUN === 
 const estUnique = (error) => error?.code === "P2002";
 const T = (prisma) => prisma.tweetLongPublication;
 
-export const urlCarte = (ficheId) => `${URL_SITE}/api/carte/${ficheId}?format=score`;
+export const urlCarte = (ficheId) => urlImageFormat("tweet_long", ficheId);
 
 // ─── Réglages ─────────────────────────────────────────────────────────────────
 
@@ -69,25 +77,35 @@ const entier = (v, min, max) => {
   return Number.isInteger(n) && n >= min && n <= max ? n : null;
 };
 
-// Même règle de créneaux qu'Instagram : le robot passe à l'heure pile, un
-// créneau par heure au plus, 23:00 au plus.
-export function validerReglages({ actif, creneaux, reserveCible, seuilAlerte, plafondGenerationsJour }) {
+// Le robot de publication passe toutes les 30 minutes (à l'heure pile et à la
+// demie) : un créneau tombe sur :00 ou :30, un seul par demi-heure (les
+// doublons sont fusionnés par normaliserCreneaux).
+export function validerReglages({ actif, creneaux, reserveCible, seuilAlerte, plafondGenerationsJour, poidsFormats, imagesFormats }) {
   const bruts = (Array.isArray(creneaux) ? creneaux : []).map((c) => String(c ?? "").trim()).filter(Boolean);
   if (!bruts.length) return { erreur: "Au moins un créneau." };
   const illisible = bruts.find((c) => minutesDepuisHeure(c) === null);
   if (illisible) return { erreur: `Créneau illisible : « ${illisible} » (HH:MM attendu).` };
   const liste = normaliserCreneaux(bruts);
   if (liste.length > CRENEAUX_MAX) return { erreur: `${CRENEAUX_MAX} créneaux au plus.` };
-  if (liste.some((c) => minutesDepuisHeure(c) > 23 * 60)) return { erreur: "23:00 au plus : le robot passe une fois par heure, à l’heure pile." };
-  const heures = liste.map((c) => c.slice(0, 2));
-  if (new Set(heures).size !== heures.length) return { erreur: "Un seul créneau par heure : le robot passe une fois par heure." };
+  const horsDemi = liste.find((c) => minutesDepuisHeure(c) % 30 !== 0);
+  if (horsDemi) return { erreur: `Créneau ${horsDemi} : à l’heure pile ou à la demie (le robot passe toutes les 30 minutes).` };
+  const poidsBruts = poidsFormats && typeof poidsFormats === "object" ? poidsFormats : POIDS_DEFAUT;
+  const poids = {};
+  for (const f of FORMATS_X) {
+    const n = entier(poidsBruts[f], 0, 100);
+    if (n === null) return { erreur: `Poids du format « ${libelleFormat(f)} » : un nombre entier entre 0 et 100.` };
+    poids[f] = n;
+  }
+  if (!Object.values(poids).some((n) => n > 0)) return { erreur: "Au moins un format avec un poids supérieur à 0." };
+  const imagesBrutes = imagesFormats && typeof imagesFormats === "object" ? imagesFormats : IMAGES_DEFAUT;
+  const images = Object.fromEntries(FORMATS_X.map((f) => [f, Boolean(imagesBrutes[f])]));
   const reserve = entier(reserveCible, 0, 50);
   if (reserve === null) return { erreur: "Réserve cible : un nombre entier entre 0 et 50." };
   const seuil = entier(seuilAlerte, 0, 100);
   if (seuil === null) return { erreur: "Seuil d’alerte : un nombre entier entre 0 et 100." };
   const plafond = entier(plafondGenerationsJour, 0, 50);
   if (plafond === null) return { erreur: "Plafond de générations : un nombre entier entre 0 et 50." };
-  return { donnees: { actif: Boolean(actif), creneaux: liste, reserveCible: reserve, seuilAlerte: seuil, plafondGenerationsJour: plafond } };
+  return { donnees: { actif: Boolean(actif), creneaux: liste, reserveCible: reserve, seuilAlerte: seuil, plafondGenerationsJour: plafond, poidsFormats: poids, imagesFormats: images } };
 }
 
 export async function enregistrerReglagesCore(prisma, donnees, maintenant = new Date()) {
@@ -163,19 +181,57 @@ export function listeAvertissements(controle) {
 
 // Phrase d'introduction du dernier tweet long proposé par le robot (pour varier).
 async function introDuDernier(prisma, repli) {
-  const dernier = await T(prisma).findFirst({ where: { statut: { in: ["propose", "valide", "en_cours", "publie", "simule"] } }, orderBy: { creeLe: "desc" } });
+  const dernier = await T(prisma).findFirst({ where: { format: "tweet_long", statut: { in: ["propose", "valide", "en_cours", "publie", "simule"] } }, orderBy: { creeLe: "desc" } });
   if (dernier?.corps) return introDe(dernier.corps);
   return repli ? (await repli().catch(() => "")) ?? "" : "";
 }
 
+// ─── Contrôles par format ────────────────────────────────────────────────────
+
+// Contrôle d'un post : tweet long (controlerCorps, `contenu` = corps) ou
+// carte / chiffre / tient (controlerFormatReseaux, `contenu` = gabarits).
+// → { valide, erreurs, vide, donnees } ; donnees : champs à écrire (corps,
+//    texte, tweetsFil, avertissements).
+export function controlerPost(format, contenu, fiche, { introPrecedente = "" } = {}) {
+  if (format === "tweet_long") {
+    const c = controlerCorps(String(Array.isArray(contenu) ? contenu[0] : contenu ?? ""), fiche, { introPrecedente });
+    return { valide: c.valide, erreurs: c.erreurs, vide: !c.corps, donnees: { ...donneesTexte(fiche, c), tweetsFil: null } };
+  }
+  const c = controlerFormatReseaux(contenu, fiche, format);
+  return {
+    valide: c.valide,
+    erreurs: c.erreurs,
+    vide: c.gabarits.every((g) => !g),
+    donnees: {
+      corps: c.gabarits[0] ?? "",
+      texte: c.textes[0] ?? "",
+      tweetsFil: format === "carte" ? c.gabarits.slice(1).map((corps, i) => ({ corps, texte: c.textes[i + 1] ?? "" })) : null,
+      avertissements: c.avertissements,
+    },
+  };
+}
+
+// Gabarits enregistrés d'un post (pour les relancer dans les contrôles).
+export const gabaritsDuPost = (p) => [p.corps, ...(Array.isArray(p.tweetsFil) ? p.tweetsFil.map((t) => t.corps) : [])];
+
 // ─── Choix des fiches ────────────────────────────────────────────────────────
 
-// Fiches déjà prises : dans la file, publiées sur X (et, en mode test,
-// simulées, pour ne pas reproposer la même fiche toute la semaine), ignorées.
-export async function fichesExclues(prisma, env = process.env) {
-  const statuts = [...DANS_LA_FILE, "publie", ...(modeSimulation(env) ? ["simule"] : [])];
-  const [lignes, ignorees] = await Promise.all([T(prisma).findMany({ where: { statut: { in: statuts } } }), prisma.tweetLongFicheIgnoree.findMany({})]);
-  return new Set([...lignes.map((l) => l.ficheId), ...ignorees.map((i) => i.ficheId)].filter((id) => id !== null && id !== undefined));
+export const formatDe = (l) => (estFormat(l?.format) ? l.format : "tweet_long");
+export const cleCouple = (ficheId, format) => `${ficheId}|${format}`;
+
+// Couples (fiche, format) déjà pris — proposés, validés, publiés, rejetés,
+// en échec… (et, en mode test seulement, simulés) — et fiches ignorées en entier.
+export async function exclusions(prisma, env = process.env) {
+  const [lignes, ignorees] = await Promise.all([T(prisma).findMany({ where: { ficheId: { not: null } } }), prisma.tweetLongFicheIgnoree.findMany({})]);
+  const pris = lignes.filter((l) => l.ficheId !== null && l.ficheId !== undefined && l.statut !== "non_servi" && (l.statut !== "simule" || modeSimulation(env)));
+  return { couples: new Set(pris.map((l) => cleCouple(l.ficheId, formatDe(l)))), ignorees: new Set(ignorees.map((i) => i.ficheId)) };
+}
+
+// Fiches encore disponibles pour un format (fonction pure). `aReseaux` de la
+// liste : false si la fiche n'a pas de textes réseaux (formats carte, chiffre,
+// tient impossibles) ; absent → vérifié à la lecture de la fiche.
+export function fichesPossibles(fiches, format, { couples, ignorees, tentes = new Set() }) {
+  return fiches.filter((f) => !ignorees.has(f.ficheId) && !couples.has(cleCouple(f.ficheId, format)) && !tentes.has(cleCouple(f.ficheId, format)) && (format === "tweet_long" || f.aReseaux !== false));
 }
 
 // Ordre de choix (fonction pure) : fiches publiées depuis moins de 7 jours,
@@ -196,12 +252,13 @@ export function prochaineFiche(ordre, dernier) {
   return ordre.find((f) => !dernier || f.candidat !== dernier) ?? ordre[0] ?? null;
 }
 
-async function dernierCandidatDeLaFile(prisma) {
-  const d = await T(prisma).findFirst({ where: { statut: { in: DANS_LA_FILE } }, orderBy: { creeLe: "desc" } });
-  return d?.candidat ?? null;
+// Dernière proposition : son candidat et son format, à ne pas répéter tout de suite.
+async function derniereProposition(prisma) {
+  const d = await T(prisma).findFirst({ where: { ficheId: { not: null }, statut: { in: ["propose", "valide", "en_cours", "publie", "simule", "echec"] } }, orderBy: { creeLe: "desc" } });
+  return { candidat: d?.candidat ?? null, format: d ? formatDe(d) : null };
 }
 
-// ─── Génération (même code que le bouton de /test/reseaux/<id>) ─────────────
+// ─── Génération du tweet long (même code que le bouton de /test/reseaux/<id>) ─
 
 // Tweet long v2 déjà rangé dans la fiche, réutilisable sans appel payant ?
 function tweetStocke(fiche) {
@@ -256,27 +313,41 @@ function donneesTexte(fiche, controle) {
   return { corps: controle.corps, texte: assemblerTweetLong(controle.corps, { url: urlFicheTweet(fiche) }), avertissements: listeAvertissements(controle) };
 }
 
-// Prépare UNE proposition pour `fiche` (réutilisation ou génération).
-// → { cree } | { ignoree, raison } | { stop: raison }
-async function preparerFiche(deps, fiche, { jour, maintenant, introPrecedente }) {
+const baseLigne = (fiche, format, maintenant) => ({ ficheId: fiche.ficheId, candidat: fiche.candidat, titre: fiche.titre, format, imageUrl: urlImageFormat(format, fiche.ficheId), creeLe: maintenant });
+
+// Couple refusé par les contrôles : ligne « rejete » (le couple ne sera plus
+// proposé ; la fiche reste disponible pour les autres formats).
+async function rejeterCouple(deps, fiche, format, { raison, donnees = {}, cout = 0, appels = 0, maintenant }) {
+  await T(deps.prisma).create({ data: { ...baseLigne(fiche, format, maintenant), ...donnees, statut: "rejete", erreur: raison.slice(0, 1000), cout, nbGenerations: appels } });
+  await deps.alerter({ type: "ignoree", fiche, format, raison });
+  return { rejete: true, raison, cout };
+}
+
+// Prépare UNE proposition pour (fiche, format).
+// → { cree } | { rejete, raison } | { sansContenu } | { stop: raison }
+async function preparerCouple(deps, fiche, format, { jour, maintenant, introPrecedente }) {
   const { prisma } = deps;
+  if (format !== "tweet_long") {
+    const gabarits = gabaritsReseaux(fiche.contenu, format);
+    if (!gabarits) return { sansContenu: true };
+    const c = controlerPost(format, gabarits, fiche);
+    if (!c.valide) return rejeterCouple(deps, fiche, format, { raison: `Refusée par les contrôles : ${c.erreurs.join(" ; ")}`, donnees: c.donnees, maintenant });
+    const cree = await T(prisma).create({ data: { ...baseLigne(fiche, format, maintenant), ...c.donnees, statut: "propose", cout: 0, nbGenerations: 0 } });
+    return { cree, reutilise: true };
+  }
   const stocke = tweetStocke(fiche);
   if (stocke) {
-    const controle = controlerCorps(stocke.corps_modele, fiche, { introPrecedente });
-    if (controle.valide) {
-      const cree = await T(prisma).create({ data: { ficheId: fiche.ficheId, candidat: fiche.candidat, titre: fiche.titre, ...donneesTexte(fiche, controle), imageUrl: urlCarte(fiche.ficheId), statut: "propose", cout: 0, nbGenerations: 0, creeLe: maintenant } });
+    const c = controlerPost(format, stocke.corps_modele, fiche, { introPrecedente });
+    if (c.valide) {
+      const cree = await T(prisma).create({ data: { ...baseLigne(fiche, format, maintenant), ...c.donnees, statut: "propose", cout: 0, nbGenerations: 0 } });
       return { cree, reutilise: true };
     }
   }
   if (!deps.cleConfiguree) return { stop: "ANTHROPIC_API_KEY absente : génération impossible." };
   const g = await generer(deps, fiche, { jour, introPrecedente });
   if (g.plafond) return { stop: "plafond de générations du jour atteint", cout: g.cout };
-  if (g.refus) {
-    const raison = `Refusée deux fois par les contrôles : ${g.refus}`;
-    if (await ignorerFiche(prisma, fiche, raison, maintenant)) await deps.alerter({ type: "ignoree", fiche, raison });
-    return { ignoree: true, raison, cout: g.cout };
-  }
-  const cree = await T(prisma).create({ data: { ficheId: fiche.ficheId, candidat: fiche.candidat, titre: fiche.titre, ...donneesTexte(fiche, g.controle), imageUrl: urlCarte(fiche.ficheId), statut: "propose", cout: g.cout, nbGenerations: g.appels, creeLe: maintenant } });
+  if (g.refus) return rejeterCouple(deps, fiche, format, { raison: `Refusée deux fois par les contrôles : ${g.refus}`, cout: g.cout, appels: g.appels, maintenant });
+  const cree = await T(prisma).create({ data: { ...baseLigne(fiche, format, maintenant), ...donneesTexte(fiche, g.controle), statut: "propose", cout: g.cout, nbGenerations: g.appels } });
   return { cree, cout: g.cout };
 }
 
@@ -290,64 +361,93 @@ async function marquerJour(prisma, champ, jour) {
 // Passage du robot de préparation (ou bouton « Préparer des propositions
 // maintenant » : manuel, sans condition d'heure ni de réserve).
 // deps : { prisma, fiches: { liste, lire }, appelerClaude, lirePrompt,
-//          cleConfiguree, introPrecedente?, env, maintenant, alerter, log, horloge? }
-// → { resultat, raison?, creees: [id], ignorees: [ficheId] }
+//          cleConfiguree, introPrecedente?, env, maintenant, alerter, log,
+//          horloge?, aleatoire? }
+// → { resultat, raison?, creees: [id], rejetes: [{ ficheId, format }] }
 export async function preparerCore(deps, { manuel = false } = {}) {
   const { prisma, env = process.env, maintenant = new Date(), alerter = async () => {} } = deps;
   const horloge = deps.horloge ?? (() => Date.now());
+  const aleatoire = deps.aleatoire ?? Math.random;
   const debut = horloge();
   const d = { ...deps, alerter };
-  if (!publicationAutorisee(env)) return { resultat: "ignore", raison: `hors production (VERCEL_ENV=${env.VERCEL_ENV ?? "absent"})`, creees: [], ignorees: [] };
+  const rien = { creees: [], rejetes: [] };
+  if (!publicationAutorisee(env)) return { resultat: "ignore", raison: `hors production (VERCEL_ENV=${env.VERCEL_ENV ?? "absent"})`, ...rien };
   const { jour, heure } = partiesParis(maintenant);
-  if (!manuel && (heure < HEURE_DEBUT_PREPARATION || heure > HEURE_FIN_PREPARATION)) return { resultat: "ignore", raison: "hors des heures de préparation (7h-22h)", creees: [], ignorees: [] };
+  if (!manuel && (heure < HEURE_DEBUT_PREPARATION || heure > HEURE_FIN_PREPARATION)) return { resultat: "ignore", raison: "hors des heures de préparation (7h-22h)", ...rien };
 
   const reglages = await lireReglages(prisma);
+  const poids = normaliserPoids(reglages.poidsFormats);
   const enFile = await T(prisma).count({ where: { statut: { in: ["propose", "valide"] } } });
   const aPreparer = manuel ? PAR_PASSAGE : Math.min(PAR_PASSAGE, reglages.reserveCible - enFile);
   const creees = [];
-  const ignorees = [];
+  const rejetes = [];
+  const arrets = [];
   let raison = null;
 
   if (aPreparer <= 0) raison = `réserve suffisante (${enFile}/${reglages.reserveCible})`;
   else {
-    const exclues = await fichesExclues(prisma, env);
-    const ordre = ordreDeChoix(await d.fiches.liste(), { exclues, maintenant });
-    let dernier = await dernierCandidatDeLaFile(prisma);
-    const intro0 = await introDuDernier(prisma, deps.introPrecedente);
-    let introPrecedente = intro0;
-    for (let essais = 0; creees.length < aPreparer && ordre.length && essais < ESSAIS_PAR_PASSAGE; essais++) {
+    const ex = await exclusions(prisma, env);
+    const liste = (await d.fiches.liste()).map((f) => ({ ...f }));
+    const tentes = new Set();
+    const epuises = new Set();
+    let { candidat: dernierCandidat, format: dernierFormat } = await derniereProposition(prisma);
+    let introPrecedente = await introDuDernier(prisma, deps.introPrecedente);
+    for (let essais = 0; creees.length < aPreparer && essais < ESSAIS_PAR_PASSAGE; ) {
       if (horloge() - debut > DUREE_MAX_PREPARATION_MS) {
         raison = "temps du passage écoulé";
         break;
       }
-      const choisie = prochaineFiche(ordre, dernier);
-      ordre.splice(ordre.indexOf(choisie), 1);
+      const format = tirerFormat({ poids, eviter: dernierFormat, exclus: epuises, aleatoire });
+      if (!format) break;
+      const ordre = ordreDeChoix(fichesPossibles(liste, format, { ...ex, tentes }), { maintenant });
+      if (!ordre.length) {
+        // Aucune fiche pour ce format : un autre format est tiré.
+        epuises.add(format);
+        continue;
+      }
+      essais += 1;
+      const choisie = prochaineFiche(ordre, dernierCandidat);
+      tentes.add(cleCouple(choisie.ficheId, format));
       const fiche = await d.fiches.lire(choisie.ficheId);
       if (!fiche) continue;
-      const r = await preparerFiche(d, fiche, { jour, maintenant, introPrecedente });
-      if (r.stop) {
-        raison = r.stop;
-        break;
+      if (!aContenuPour(fiche.contenu, format)) {
+        // Fiche sans textes réseaux : plus essayée en carte, chiffre ni tient.
+        choisie.aReseaux = false;
+        essais -= 1;
+        continue;
       }
-      if (r.ignoree) ignorees.push(fiche.ficheId);
+      // Une milliseconde d'écart entre les lignes d'un même passage : ordre de création sans ambiguïté.
+      const r = await preparerCouple(d, fiche, format, { jour, maintenant: new Date(maintenant.getTime() + creees.length + rejetes.length), introPrecedente });
+      if (r.stop) {
+        // Seul le tweet long appelle Claude : les autres formats continuent.
+        arrets.push(r.stop);
+        epuises.add(format);
+        continue;
+      }
+      if (r.rejete) rejetes.push({ ficheId: fiche.ficheId, format });
       if (r.cree) {
         creees.push(r.cree.id);
-        dernier = fiche.candidat;
-        introPrecedente = introDe(r.cree.corps) || introPrecedente;
+        dernierCandidat = fiche.candidat;
+        dernierFormat = format;
+        if (format === "tweet_long") introPrecedente = introDe(r.cree.corps) || introPrecedente;
       }
     }
-    if (creees.length < aPreparer && !raison && !ordre.length) {
-      raison = "plus aucune fiche disponible";
-      if (await marquerJour(prisma, "alerteStockLe", jour)) await alerter({ type: "stock" });
+    if (creees.length < aPreparer && !raison) {
+      const tousEpuises = FORMATS_X.every((f) => epuises.has(f) || !poids[f]);
+      if (arrets.length) raison = [...new Set(arrets)].join(" ; ");
+      else if (tousEpuises) {
+        raison = "plus aucune fiche disponible";
+        if (await marquerJour(prisma, "alerteStockLe", jour)) await alerter({ type: "stock" });
+      }
     }
   }
 
-  // « X tweets à relire » : une fois par jour, une fois la réserve remplie ou à partir de midi.
+  // « X publications à relire » : une fois par jour, une fois la réserve remplie ou à partir de midi.
   const aRelire = await T(prisma).count({ where: { statut: "propose" } });
   const remplie = enFile + creees.length >= reglages.reserveCible;
   if (aRelire > 0 && (remplie || heure >= HEURE_MAIL_RELECTURE || manuel) && (await marquerJour(prisma, "alertePropositionsLe", jour))) await alerter({ type: "relire", nombre: aRelire });
 
-  return { resultat: creees.length ? "prepare" : "ignore", ...(raison ? { raison } : {}), creees, ignorees };
+  return { resultat: creees.length ? "prepare" : "ignore", ...(raison ? { raison } : {}), creees, rejetes };
 }
 
 // ─── Relecture et file (boutons de /test/tweets) ─────────────────────────────
@@ -361,33 +461,38 @@ export async function ordreFinDeFile(prisma) {
   return (r?._max?.ordre ?? 0) + 1;
 }
 
-// Modifier : corps corrigé, contrôles relancés. La fin fixe reste celle du code.
-// Un refus est enregistré (niveau « refus ») et bloque la validation.
-export async function modifierCore({ prisma, fiches }, id, corps) {
+// Modifier : texte corrigé, contrôles relancés. Tweet long : `contenu` est le
+// corps (la fin fixe reste celle du code). Carte : les 4 tweets du fil
+// (liste) ; chiffre et tient : le tweet. Ces trois formats gardent leurs
+// marqueurs ({CANDIDAT}, {SCORE}…), remplis par le code. Un refus est
+// enregistré (niveau « refus ») et bloque la validation.
+export async function modifierCore({ prisma, fiches }, id, contenu) {
   const p = await ligne(prisma, id, "propose");
-  if (!p) return { ok: false, erreur: "Tweet introuvable ou déjà validé." };
+  if (!p) return { ok: false, erreur: "Publication introuvable ou déjà validée." };
   const fiche = await fiches.lire(p.ficheId);
   if (!fiche) return { ok: false, erreur: "Fiche introuvable ou plus publiée." };
-  const controle = controlerCorps(corps, fiche);
-  if (!controle.corps) return { ok: false, erreur: "Texte vide." };
-  await T(prisma).update({ where: { id }, data: donneesTexte(fiche, controle) });
-  return controle.valide ? { ok: true } : { ok: true, refus: controle.erreurs };
+  const format = formatDe(p);
+  const c = controlerPost(format, format === "tweet_long" || Array.isArray(contenu) ? contenu : [contenu], fiche);
+  if (c.vide) return { ok: false, erreur: "Texte vide." };
+  await T(prisma).update({ where: { id }, data: c.donnees });
+  return c.valide ? { ok: true } : { ok: true, refus: c.erreurs };
 }
 
-// Valider : contrôles relancés ; le texte est figé (corps + fin fixe) et le
-// tweet passe en fin de file.
+// Valider : contrôles relancés ; le texte est figé (marqueurs remplis, fin
+// fixe) et le post passe en fin de file.
 export async function validerCore({ prisma, fiches, maintenant = new Date() }, id) {
   const p = await ligne(prisma, id, "propose");
-  if (!p) return { ok: false, erreur: "Tweet introuvable ou déjà validé." };
+  if (!p) return { ok: false, erreur: "Publication introuvable ou déjà validée." };
   const fiche = await fiches.lire(p.ficheId);
   if (!fiche) return { ok: false, erreur: "Fiche introuvable ou plus publiée." };
-  const controle = controlerCorps(p.corps, fiche);
-  if (!controle.valide) {
-    await T(prisma).update({ where: { id }, data: { avertissements: listeAvertissements(controle) } });
-    return { ok: false, erreur: `Validation impossible : ${controle.erreurs.join(" ; ")}` };
+  const format = formatDe(p);
+  const c = controlerPost(format, format === "tweet_long" ? p.corps : gabaritsDuPost(p), fiche);
+  if (!c.valide) {
+    await T(prisma).update({ where: { id }, data: { avertissements: c.donnees.avertissements } });
+    return { ok: false, erreur: `Validation impossible : ${c.erreurs.join(" ; ")}` };
   }
-  const r = await T(prisma).updateMany({ where: { id, statut: "propose" }, data: { ...donneesTexte(fiche, controle), statut: "valide", ordre: await ordreFinDeFile(prisma), valideLe: maintenant } });
-  return r.count === 1 ? { ok: true } : { ok: false, erreur: "Le tweet a changé entre-temps : rechargez la page." };
+  const r = await T(prisma).updateMany({ where: { id, statut: "propose" }, data: { ...c.donnees, statut: "valide", ordre: await ordreFinDeFile(prisma), valideLe: maintenant } });
+  return r.count === 1 ? { ok: true } : { ok: false, erreur: "La publication a changé entre-temps : rechargez la page." };
 }
 
 export async function toutValiderCore(deps, confirmation) {
@@ -398,17 +503,19 @@ export async function toutValiderCore(deps, confirmation) {
   for (const p of propositions) {
     const r = await validerCore(deps, p.id);
     if (r.ok) valides += 1;
-    else refuses.push(`${p.candidat ?? p.ficheId} : ${r.erreur}`);
+    else refuses.push(`${p.candidat ?? p.ficheId} (${libelleFormat(formatDe(p))}) : ${r.erreur}`);
   }
   return { ok: true, valides, refuses };
 }
 
-// Régénérer : nouvelle génération (comptée dans le plafond), qui remplace le texte proposé.
+// Régénérer (tweet long seulement) : nouvelle génération (comptée dans le
+// plafond), qui remplace le texte proposé.
 export async function regenererCore(deps, id) {
   const { prisma, maintenant = new Date(), env = process.env } = deps;
   if (!publicationAutorisee(env) && !deps.demo) return { ok: false, erreur: "Génération réservée à la production." };
   const p = await ligne(prisma, id, "propose");
-  if (!p) return { ok: false, erreur: "Tweet introuvable ou déjà validé." };
+  if (!p) return { ok: false, erreur: "Publication introuvable ou déjà validée." };
+  if (formatDe(p) !== "tweet_long") return { ok: false, erreur: "Seul le tweet long se régénère : les autres formats viennent de la fiche (« Recharger depuis la fiche »)." };
   if (!deps.cleConfiguree) return { ok: false, erreur: "ANTHROPIC_API_KEY absente : génération impossible." };
   const fiche = await deps.fiches.lire(p.ficheId);
   if (!fiche) return { ok: false, erreur: "Fiche introuvable ou plus publiée." };
@@ -427,19 +534,48 @@ export async function regenererCore(deps, id) {
   return { ok: true };
 }
 
-// Rejeter : la fiche ne sera plus proposée (TweetLongFicheIgnoree).
-export async function rejeterCore({ prisma, maintenant = new Date() }, id) {
+// Recharger depuis la fiche (carte, chiffre, tient) : textes relus dans
+// contenuComplet.reseaux, sans appel à Claude ; les modifications sont perdues.
+export async function rechargerCore({ prisma, fiches }, id) {
   const p = await ligne(prisma, id, "propose");
-  if (!p) return { ok: false, erreur: "Tweet introuvable ou déjà validé." };
-  const r = await T(prisma).updateMany({ where: { id, statut: "propose" }, data: { statut: "rejete" } });
-  if (r.count !== 1) return { ok: false, erreur: "Le tweet a changé entre-temps." };
+  if (!p) return { ok: false, erreur: "Publication introuvable ou déjà validée." };
+  const format = formatDe(p);
+  if (format === "tweet_long") return { ok: false, erreur: "Le tweet long se régénère (bouton « Régénérer »)." };
+  const fiche = await fiches.lire(p.ficheId);
+  if (!fiche) return { ok: false, erreur: "Fiche introuvable ou plus publiée." };
+  const gabarits = gabaritsReseaux(fiche.contenu, format);
+  if (!gabarits) return { ok: false, erreur: "La fiche n’a plus de textes pour ce format." };
+  const c = controlerPost(format, gabarits, fiche);
+  await T(prisma).update({ where: { id }, data: c.donnees });
+  return c.valide ? { ok: true } : { ok: true, refus: c.erreurs };
+}
+
+// Rejeter : ce couple (fiche, format) ne sera plus proposé ; la fiche reste
+// disponible pour les autres formats.
+export async function rejeterCore({ prisma }, id) {
+  const p = await ligne(prisma, id, "propose");
+  if (!p) return { ok: false, erreur: "Publication introuvable ou déjà validée." };
+  const r = await T(prisma).updateMany({ where: { id, statut: "propose" }, data: { statut: "rejete", erreur: RAISON_REJET } });
+  return r.count === 1 ? { ok: true } : { ok: false, erreur: "La publication a changé entre-temps." };
+}
+
+// Ignorer toute la fiche : rejet de ce post et des autres propositions de la
+// fiche ; plus aucun format proposé pour elle (TweetLongFicheIgnoree,
+// « Remettre dans le stock » l'annule).
+export async function ignorerFicheCore({ prisma, maintenant = new Date() }, id) {
+  const p = await ligne(prisma, id, "propose");
+  if (!p) return { ok: false, erreur: "Publication introuvable ou déjà validée." };
+  const raison = `${RAISON_REJET} (toute la fiche)`;
+  const r = await T(prisma).updateMany({ where: { id, statut: "propose" }, data: { statut: "rejete", erreur: raison } });
+  if (r.count !== 1) return { ok: false, erreur: "La publication a changé entre-temps." };
   await ignorerFiche(prisma, { ficheId: p.ficheId, candidat: p.candidat, titre: p.titre }, RAISON_REJET, maintenant);
+  await T(prisma).updateMany({ where: { ficheId: p.ficheId, statut: "propose" }, data: { statut: "rejete", erreur: raison } });
   return { ok: true };
 }
 
 export const fileValidee = (prisma) => T(prisma).findMany({ where: { statut: "valide" }, orderBy: { ordre: "asc" } });
 
-// Échange la place d'un tweet validé avec son voisin (sens -1 : monter).
+// Échange la place d'un post validé avec son voisin (sens -1 : monter).
 export async function deplacerCore(prisma, id, sens) {
   const file = await fileValidee(prisma);
   const i = file.findIndex((p) => p.id === id);
@@ -491,10 +627,28 @@ async function noterCreneauxManques(prisma, { jour, precedents, reglages, mainte
   return notes;
 }
 
-// Premier tweet validé, verrouillé pour (jour, creneau) en UN updateMany conditionnel.
+// Contexte des règles de publication : dernière publication (publiée,
+// simulée ou en cours) et dernier jour de publication de chaque fiche.
+export async function contextePublication(prisma) {
+  const passees = await T(prisma).findMany({ where: { statut: { in: ["publie", "simule", "en_cours"] }, ficheId: { not: null } } });
+  // Ordre : le créneau servi (jour et heure de Paris), à défaut la date de publication.
+  const instant = (l) => (l.jourParis && minutesDepuisHeure(l.creneau) !== null ? instantParis(jourDeDate(l.jourParis), minutesDepuisHeure(l.creneau)) : new Date(l.publieLe ?? l.tenteLe ?? l.creeLe ?? 0)).getTime();
+  passees.sort((a, b) => instant(a) - instant(b));
+  const joursFiche = new Map();
+  for (const l of passees) {
+    const j = jourDeDate(l.jourParis) ?? (l.publieLe ? jourParis(new Date(l.publieLe)) : null);
+    if (j && (!joursFiche.has(l.ficheId) || joursFiche.get(l.ficheId) < j)) joursFiche.set(l.ficheId, j);
+  }
+  const derniere = passees.at(-1) ?? null;
+  return { dernierCandidat: derniere?.candidat ?? null, dernierFicheId: derniere?.ficheId ?? null, joursFiche };
+}
+
+// Post de la file qui respecte les règles, verrouillé pour (jour, creneau) en
+// UN updateMany conditionnel. → { publication, avertissement } | { vide } | { publication: null }
 async function prendreSuivant(prisma, { jour, creneau, maintenant }) {
-  const suivant = await T(prisma).findFirst({ where: { statut: "valide" }, orderBy: { ordre: "asc" } });
-  if (!suivant) return { vide: true };
+  const file = await fileValidee(prisma);
+  if (!file.length) return { vide: true };
+  const { publication: suivant, avertissement } = choisirDansLaFile(file, { ...(await contextePublication(prisma)), jour });
   try {
     const prise = await T(prisma).updateMany({ where: { id: suivant.id, statut: "valide" }, data: { statut: "en_cours", jourParis: dateDuJour(jour), creneau, tenteLe: maintenant } });
     if (prise.count !== 1) return { publication: null };
@@ -502,38 +656,46 @@ async function prendreSuivant(prisma, { jour, creneau, maintenant }) {
     if (estUnique(error)) return { publication: null };
     throw error;
   }
-  return { publication: { ...suivant, statut: "en_cours", jourParis: dateDuJour(jour), creneau } };
+  return { publication: { ...suivant, statut: "en_cours", jourParis: dateDuJour(jour), creneau }, avertissement };
 }
 
-// Publie un tweet déjà verrouillé. Mode test : tout sauf l'appel à Buffer.
-async function publierVerrouille({ prisma, publication, env, publier, alerter, log }) {
+// Publie un post déjà verrouillé, selon son format : un tweet (tweet long,
+// chiffre, tient) ou un fil de 4 tweets (carte), avec l'image du format si
+// sa case « avec image » est cochée. Mode test : tout sauf l'appel à Buffer.
+async function publierVerrouille({ prisma, publication, env, publier, publierFil, alerter, log, reglages, avertissement = null, maintenant = new Date() }) {
+  const format = formatDe(publication);
+  const imageUrl = imagePublication(format, publication.ficheId, reglages?.imagesFormats);
+  const fil = format === "carte" ? [publication.texte, ...(Array.isArray(publication.tweetsFil) ? publication.tweetsFil.map((t) => t.texte) : [])] : null;
+  const extra = { format, ...(avertissement ? { avertissement } : {}) };
   if (modeSimulation(env)) {
-    const p = await T(prisma).update({ where: { id: publication.id }, data: { statut: "simule", publieLe: new Date(), erreur: null } });
-    log.log(`[tweet-long] simulation (sans Buffer) : ${publication.id} (${publication.creneau})`);
-    await alerter({ type: "publie", publication: p, simulation: true });
+    const p = await T(prisma).update({ where: { id: publication.id }, data: { statut: "simule", imageUrl, publieLe: maintenant, erreur: avertissement } });
+    log.log(`[tweet-long] simulation (sans Buffer) : ${publication.id} (${format}, ${publication.creneau})`);
+    await alerter({ type: "publie", publication: p, simulation: true, ...extra });
     return { resultat: "simule", publication: p };
   }
   try {
-    const r = await publier({ texte: publication.texte, imageUrl: publication.imageUrl });
-    const p = await T(prisma).update({ where: { id: publication.id }, data: { statut: "publie", bufferPostId: r.bufferPostId ?? null, lienX: r.lienX ?? null, sansImage: Boolean(r.sansImage), publieLe: new Date(), erreur: r.sansImage ? `Publié sans image : ${r.raisonSansImage ?? "image refusée"}`.slice(0, 1000) : null } });
-    log.log(`[tweet-long] publié : ${publication.id} (${publication.creneau})${r.sansImage ? " sans image" : ""}`);
-    await alerter({ type: "publie", publication: p, sansImage: Boolean(r.sansImage), raisonSansImage: r.raisonSansImage ?? null });
+    if (fil && fil.length !== 4) throw new Error(`Fil incomplet (${fil.length} tweet(s) au lieu de 4).`);
+    const r = fil ? await publierFil({ tweets: fil, imageUrl }) : await publier({ texte: publication.texte, imageUrl });
+    const notes = [r.sansImage ? `Publié sans image : ${r.raisonSansImage ?? "image refusée"}` : null, avertissement].filter(Boolean).join(" ");
+    const p = await T(prisma).update({ where: { id: publication.id }, data: { statut: "publie", imageUrl: r.sansImage ? null : imageUrl, bufferPostId: r.bufferPostId ?? null, lienX: r.lienX ?? null, sansImage: Boolean(r.sansImage), publieLe: maintenant, erreur: notes ? notes.slice(0, 1000) : null } });
+    log.log(`[tweet-long] publié : ${publication.id} (${format}, ${publication.creneau})${r.sansImage ? " sans image" : ""}`);
+    await alerter({ type: "publie", publication: p, sansImage: Boolean(r.sansImage), raisonSansImage: r.raisonSansImage ?? null, ...extra });
     return { resultat: "publie", publication: p };
   } catch (error) {
     const erreur = masquerSecrets(error?.message ?? "erreur inconnue", [env.BUFFER_API_KEY]).slice(0, 1000);
     const p = await T(prisma).update({ where: { id: publication.id }, data: { statut: "echec", erreur } });
-    log.error(`[tweet-long] échec : ${publication.id} : ${erreur}`);
+    log.error(`[tweet-long] échec : ${publication.id} (${format}) : ${erreur}`);
     if (erreurAuthentification(error)) {
       await prisma.tweetLongReglages.updateMany({ where: { id: 1 }, data: { actif: false } });
-      await alerter({ type: "auth", erreur, publication: p });
-    } else await alerter({ type: "echec", erreur, publication: p });
+      await alerter({ type: "auth", erreur, publication: p, ...extra });
+    } else await alerter({ type: "echec", erreur, publication: p, ...extra });
     return { resultat: "echec", raison: erreur, publication: p, auth: erreurAuthentification(error) };
   }
 }
 
 // Passage du robot de publication.
-// deps : { prisma, publier, env, maintenant, alerter, log }
-export async function passageRobot({ prisma, publier, env = process.env, maintenant = new Date(), alerter = async () => {}, log = console }) {
+// deps : { prisma, publier, publierFil, env, maintenant, alerter, log }
+export async function passageRobot({ prisma, publier, publierFil, env = process.env, maintenant = new Date(), alerter = async () => {}, log = console }) {
   if (!publicationAutorisee(env)) return { resultat: "ignore", raison: `hors production (VERCEL_ENV=${env.VERCEL_ENV ?? "absent"})` };
   const reglages = await lireReglages(prisma);
   if (!reglages.actif) return { resultat: "ignore", raison: "publication automatique désactivée" };
@@ -549,10 +711,10 @@ export async function passageRobot({ prisma, publier, env = process.env, mainten
     if (await noterNonServi(prisma, { jour, creneau, raison: "File validée vide.", maintenant })) await alerter({ type: "vide", creneau, jour });
     return { ...base, resultat: "non_servi", raison: "file validée vide" };
   }
-  const { publication, vide } = await prendreSuivant(prisma, { jour, creneau, maintenant });
+  const { publication, vide, avertissement } = await prendreSuivant(prisma, { jour, creneau, maintenant });
   if (vide) return { ...base, resultat: "ignore", raison: "file validée vide" };
   if (!publication) return { ...base, resultat: "ignore", raison: "créneau pris par une autre exécution" };
-  return { ...base, ...(await publierVerrouille({ prisma, publication, env, publier, alerter, log })) };
+  return { ...base, ...(await publierVerrouille({ prisma, publication, env, publier, publierFil, alerter, log, reglages, avertissement, maintenant })) };
 }
 
 // Créneaux déjà pris (toutes lignes avec jourParis / creneau), en "jour|creneau".
@@ -561,27 +723,30 @@ export async function creneauxOccupes(prisma, depuisJour) {
   return new Set(lignes.filter((l) => l.creneau).map((l) => `${jourDeDate(l.jourParis)}|${l.creneau}`));
 }
 
+// Ordre et créneaux prévus de la file validée, règles comprises :
+// → [{ publication, prevu: { jour, creneau }, avertissement }] dans l'ordre de passage.
 export async function planning({ prisma, reglages, file, maintenant = new Date() }) {
   const occupes = await creneauxOccupes(prisma, jourParis(maintenant));
-  return prochainsCreneaux(file.length, { creneaux: reglages.creneaux, maintenant, occupes });
+  const creneaux = prochainsCreneaux(file.length, { creneaux: reglages.creneaux, maintenant, occupes });
+  return ordreDePublication(file, creneaux, await contextePublication(prisma));
 }
 
 // « Publier le suivant maintenant » : rattaché au prochain créneau libre,
-// qu'il consomme. Ignore l'interrupteur mais garde tous les verrous.
-export async function publierMaintenantCore({ prisma, publier, env = process.env, maintenant = new Date(), alerter = async () => {}, log = console }) {
+// qu'il consomme. Ignore l'interrupteur mais garde tous les verrous et les règles.
+export async function publierMaintenantCore({ prisma, publier, publierFil, env = process.env, maintenant = new Date(), alerter = async () => {}, log = console }) {
   if (!publicationAutorisee(env)) return { resultat: "ignore", raison: `hors production (VERCEL_ENV=${env.VERCEL_ENV ?? "absent"})` };
   const reglages = await lireReglages(prisma);
   await libererEnCoursBloques(prisma, maintenant);
   if (!(await T(prisma).count({ where: { statut: "valide" } }))) return { resultat: "ignore", raison: "file validée vide" };
   const [cible] = prochainsCreneaux(1, { creneaux: reglages.creneaux, maintenant, occupes: await creneauxOccupes(prisma, jourParis(maintenant)) });
   if (!cible) return { resultat: "ignore", raison: "aucun créneau réglé" };
-  const { publication } = await prendreSuivant(prisma, { ...cible, maintenant });
-  if (!publication) return { resultat: "ignore", raison: "créneau ou tweet pris par une autre exécution" };
-  return { ...cible, ...(await publierVerrouille({ prisma, publication, env, publier, alerter, log })) };
+  const { publication, avertissement } = await prendreSuivant(prisma, { ...cible, maintenant });
+  if (!publication) return { resultat: "ignore", raison: "créneau ou post pris par une autre exécution" };
+  return { ...cible, ...(await publierVerrouille({ prisma, publication, env, publier, publierFil, alerter, log, reglages, avertissement, maintenant })) };
 }
 
 // Réserve validée sous le seuil : une alerte par jour au plus, après le
-// dernier créneau du jour (18:00 par défaut).
+// dernier créneau du jour (21:00 par défaut).
 export async function verifierAlertes({ prisma, maintenant = new Date(), alerter = async () => {} }) {
   const reglages = await lireReglages(prisma);
   const { jour, dernierDuJour } = creneauCourant(reglages.creneaux, maintenant);

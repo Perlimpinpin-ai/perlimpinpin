@@ -9,6 +9,7 @@ import {
   preparerCore,
   publierMaintenantCore,
   regenererCore,
+  ignorerFicheCore,
   rejeterCore,
   remettreDansLeStockCore,
   validerCore,
@@ -25,6 +26,9 @@ import { FICHE } from "./lib/recit-fixture.js";
 // uploads.buffer.com) et Claude sont simulés, la base est en mémoire
 // (src/lib/tweet-long-auto-memoire.js, avec l'index unique (jourParis, creneau)).
 // Décembre 2026 : heure d'hiver, Paris = UTC+1.
+// Ces tests portent sur le tweet long : poids 100 % pour ce format, carte
+// score jointe (case « avec image » cochée) sauf mention contraire. Les trois
+// autres formats sont testés par scripts/x-quatre-formats.test.js.
 
 const CLE = "bufferCleSecreteDeTest1234567890";
 const ENV = { VERCEL_ENV: "production", BUFFER_API_KEY: CLE, BUFFER_CHANNEL_ID_X: "canalX" };
@@ -78,12 +82,15 @@ function fauxClaude({ refus = [] } = {}) {
   return { appelerClaude, appels };
 }
 
+const TWEET_LONG_SEUL = { tweet_long: 100, carte: 0, chiffre: 0, tient: 0 };
+const AVEC_CARTE = { tweet_long: true, carte: true, chiffre: true, tient: true };
+
 function base({ publications = [], ignorees = [], reglages = {} } = {}) {
-  return creerBaseMemoireTweets({ publications, ignorees, reglages: { id: 1, actif: true, activeLe: new Date("2026-12-01T00:00:00Z"), creneaux: ["10:00", "18:00"], reserveCible: 6, seuilAlerte: 6, plafondGenerationsJour: 8, generationsJour: null, generationsCompte: 0, alertePropositionsLe: null, alerteReserveLe: null, alerteStockLe: null, ...reglages } });
+  return creerBaseMemoireTweets({ publications, ignorees, reglages: { id: 1, actif: true, activeLe: new Date("2026-12-01T00:00:00Z"), creneaux: ["10:00", "18:00"], reserveCible: 6, seuilAlerte: 6, plafondGenerationsJour: 8, poidsFormats: TWEET_LONG_SEUL, imagesFormats: AVEC_CARTE, generationsJour: null, generationsCompte: 0, alertePropositionsLe: null, alerteReserveLe: null, alerteStockLe: null, ...reglages } });
 }
 
 function valide(n, extra = {}) {
-  return { id: `v${n}`, ficheId: n, candidat: "Fabien Roussel", titre: `Titre ${n}`, corps: CORPS_ROUSSEL, texte: `${CORPS_ROUSSEL}\n\n${finTweetLong(`https://perlimpinpin.ai/declarations/${n}`)}`, imageUrl: `https://perlimpinpin.ai/api/carte/${n}?format=score`, statut: "valide", ordre: n, jourParis: null, creneau: null, creeLe: new Date("2026-12-01T00:00:00Z"), ...extra };
+  return { id: `v${n}`, ficheId: n, candidat: n % 2 ? "Fabien Roussel" : "Marie Durand", titre: `Titre ${n}`, corps: CORPS_ROUSSEL, texte: `${CORPS_ROUSSEL}\n\n${finTweetLong(`https://perlimpinpin.ai/declarations/${n}`)}`, imageUrl: `https://perlimpinpin.ai/api/carte/${n}?format=score`, statut: "valide", ordre: n, jourParis: null, creneau: null, creeLe: new Date("2026-12-01T00:00:00Z"), ...extra };
 }
 
 // Faux Buffer : journal des appels, réponses plausibles.
@@ -253,7 +260,7 @@ test("image refusée → publication sans image, mention dans l'e-mail", async (
   const b = fauxBuffer({ imageKo: true });
   const r = robot(db, b);
   assert.equal((await passageRobot(r.options)).resultat, "publie");
-  assert.equal(b.creations()[0].corps.variables.input.assets, undefined);
+  assert.deepEqual(b.creations()[0].corps.variables.input.assets, []);
   const p = lignes(db).find((l) => l.id === "v1");
   assert.equal(p.sansImage, true);
   assert.equal(r.mails[0].sansImage, true);
@@ -322,7 +329,7 @@ test("préparation : récente avant le stock ; brouillon, fiche déjà publiée 
     { ficheId: 12, candidat: "Paul Martin", publieLe: new Date(maintenant - 300 * JOUR) },
     { ficheId: 13, candidat: "Léa Petit", publieLe: new Date(maintenant - 400 * JOUR) },
   ];
-  const db = base({ publications: [{ ...valide(12), statut: "publie", ordre: 1, jourParis: new Date("2026-12-01"), creneau: "10:00" }], ignorees: [{ ficheId: 13, raison: "rejetée par Arno", creeLe: new Date() }] });
+  const db = base({ publications: [{ ...valide(12), candidat: "Paul Martin", statut: "publie", ordre: 1, jourParis: new Date("2026-12-01"), creneau: "10:00" }], ignorees: [{ ficheId: 13, raison: "rejetée par Arno", creeLe: new Date() }] });
   const { deps, claude } = preparation(db, liste);
   const r = await preparerCore(deps);
   assert.equal(r.creees.length, 2);
@@ -347,7 +354,7 @@ test("préparation : tweet long v2 déjà enregistré réutilisé sans appel pay
   assert.equal(lignes(db)[0].nbGenerations, 0);
 });
 
-test("refus puis refus → fiche ignorée (e-mail), passage à la suivante", async () => {
+test("refus puis refus → couple (fiche, tweet long) rejeté (e-mail), passage à la suivante ; la fiche n'est pas ignorée", async () => {
   const liste = [
     { ficheId: 30, candidat: "Paul Martin", publieLe: new Date(maintenant - JOUR) },
     { ficheId: 31, candidat: "Fabien Roussel", publieLe: new Date(maintenant - 2 * JOUR) },
@@ -355,15 +362,18 @@ test("refus puis refus → fiche ignorée (e-mail), passage à la suivante", asy
   const db = base({ reglages: { reserveCible: 1 } });
   const { deps, claude, mails } = preparation(db, liste, { claude: { refus: ["Paul Martin"] } });
   const r = await preparerCore(deps);
-  assert.deepEqual(r.ignorees, [30]);
+  assert.deepEqual(r.rejetes, [{ ficheId: 30, format: "tweet_long" }]);
   assert.equal(r.creees.length, 1);
-  assert.equal(lignes(db)[0].ficheId, 31);
+  assert.equal(lignes(db).find((l) => l.statut === "propose").ficheId, 31);
   assert.deepEqual(claude.appels, ["Paul Martin", "Paul Martin", "Fabien Roussel"]);
-  const ignoree = db.tweetLongFicheIgnoree.lignes[0];
-  assert.equal(ignoree.ficheId, 30);
-  assert.match(ignoree.raison, /Hashtag/);
-  assert.ok(mails.some((m) => m.type === "ignoree"));
-  // Remettre dans le stock : la fiche redevient disponible.
+  const rejete = lignes(db).find((l) => l.statut === "rejete");
+  assert.equal(rejete.ficheId, 30);
+  assert.equal(rejete.format, "tweet_long");
+  assert.match(rejete.erreur, /Hashtag/);
+  assert.equal(db.tweetLongFicheIgnoree.lignes.length, 0);
+  assert.ok(mails.some((m) => m.type === "ignoree" && m.format === "tweet_long"));
+  // Remettre dans le stock (fiche ignorée en entier) : la fiche redevient disponible.
+  db.tweetLongFicheIgnoree.lignes.push({ ficheId: 30, raison: "rejetée par Arno", creeLe: new Date() });
   assert.equal((await remettreDansLeStockCore(db, 30)).ok, true);
   assert.equal(db.tweetLongFicheIgnoree.lignes.length, 0);
 });
@@ -376,20 +386,20 @@ test("contrôle bloquant : candidat non nommé dans le texte", async () => {
   const { deps } = preparation(db, [{ ficheId: 40, candidat: "Jeanne Absente", publieLe: new Date(maintenant - JOUR) }]);
   deps.appelerClaude = async () => ({ texte: CORPS_ROUSSEL.replace("Fabien Roussel (@Fabien_Roussel)", "Le candidat"), usage: {} });
   const r = await preparerCore(deps);
-  assert.deepEqual(r.ignorees, [40]);
-  assert.match(db.tweetLongFicheIgnoree.lignes[0].raison, /n’est pas nommé/);
+  assert.deepEqual(r.rejetes, [{ ficheId: 40, format: "tweet_long" }]);
+  assert.match(lignes(db).find((l) => l.statut === "rejete").erreur, /n’est pas nommé/);
 });
 
 test("plafond de générations par jour respecté (appels à Claude comptés, fiche non ignorée)", async () => {
   const liste = [1, 2, 3, 4].map((i) => ({ ficheId: 60 + i, candidat: "Fabien Roussel", publieLe: new Date(maintenant - i * JOUR) }));
-  const db = base({ reglages: { plafondGenerationsJour: 3 } });
-  const { deps, claude } = preparation(db, liste);
+  const db = base({ reglages: { plafondGenerationsJour: 4 } });
+  const { deps, claude } = preparation(db, [...liste, { ficheId: 65, candidat: "Fabien Roussel", publieLe: new Date(maintenant - 5 * JOUR) }]);
   const a = await preparerCore(deps);
-  assert.equal(a.creees.length, 2);
+  assert.equal(a.creees.length, 3);
   const b = await preparerCore({ ...deps, maintenant: paris("2026-12-10T11:00:00") });
   assert.equal(b.creees.length, 1);
   assert.equal(b.raison, "plafond de générations du jour atteint");
-  assert.equal(claude.appels.length, 3);
+  assert.equal(claude.appels.length, 4);
   assert.equal(db.tweetLongFicheIgnoree.lignes.length, 0);
   // Régénérer est aussi compté (et refusé au plafond).
   const id = lignes(db)[0].id;
@@ -436,14 +446,21 @@ test("modifier le corps : un refus empêche la validation ; la fin fixe reste in
   assert.equal(p.texte, `${CORPS_ROUSSEL.replace("épluché", "examiné")}\n\n${fin}`);
 });
 
-test("rejeter → statut rejete et fiche ignorée « rejetée par Arno », jamais reproposée", async () => {
+test("rejeter → couple (fiche, format) rejeté, jamais reproposé ; « Ignorer toute la fiche » → fiche ignorée", async () => {
   const db = base({ reglages: { reserveCible: 1 } });
   const { deps } = preparation(db, [{ ficheId: 90, candidat: "Fabien Roussel", publieLe: new Date(maintenant - JOUR) }]);
   await preparerCore(deps);
   assert.deepEqual(await rejeterCore(deps, lignes(db)[0].id), { ok: true });
   assert.equal(lignes(db)[0].statut, "rejete");
-  assert.equal(db.tweetLongFicheIgnoree.lignes[0].raison, "rejetée par Arno");
+  assert.equal(db.tweetLongFicheIgnoree.lignes.length, 0);
   assert.equal((await preparerCore(deps)).creees.length, 0);
+
+  const db2 = base({ reglages: { reserveCible: 1 } });
+  const p2 = preparation(db2, [{ ficheId: 91, candidat: "Fabien Roussel", publieLe: new Date(maintenant - JOUR) }]);
+  await preparerCore(p2.deps);
+  assert.deepEqual(await ignorerFicheCore(p2.deps, lignes(db2)[0].id), { ok: true });
+  assert.equal(lignes(db2)[0].statut, "rejete");
+  assert.equal(db2.tweetLongFicheIgnoree.lignes[0].raison, "rejetée par Arno");
 });
 
 test("avertissements mis en évidence : corps hors 600-1 800, ligne 📊 absente, moins de 3 pastilles", () => {
@@ -466,9 +483,10 @@ test("alerte réserve validée sous le seuil : une fois par jour, après 18h", a
   assert.equal(mails[0].nombre, 2);
 });
 
-test("réglages : créneaux normalisés, bornes, un créneau par heure", () => {
+test("réglages : créneaux normalisés, bornes, à l'heure pile ou à la demie", () => {
   assert.deepEqual(validerReglages({ actif: true, creneaux: ["18:00", "9:00"], reserveCible: 6, seuilAlerte: 6, plafondGenerationsJour: 8 }).donnees.creneaux, ["09:00", "18:00"]);
-  assert.match(validerReglages({ creneaux: ["10:00", "10:30"], reserveCible: 6, seuilAlerte: 6, plafondGenerationsJour: 8 }).erreur, /Un seul créneau par heure/);
+  assert.deepEqual(validerReglages({ creneaux: ["10:00", "10:30"], reserveCible: 6, seuilAlerte: 6, plafondGenerationsJour: 8 }).donnees.creneaux, ["10:00", "10:30"]);
+  assert.match(validerReglages({ creneaux: ["10:15"], reserveCible: 6, seuilAlerte: 6, plafondGenerationsJour: 8 }).erreur, /pile ou à la demie/);
   assert.match(validerReglages({ creneaux: ["10:00"], reserveCible: 6, seuilAlerte: 6, plafondGenerationsJour: -1 }).erreur, /Plafond/);
 });
 
@@ -478,7 +496,7 @@ test("e-mails : jamais hors production, jamais de clé", async () => {
   const smtp = { CLUB_SMTP_HOST: "smtp.test", CLUB_SMTP_USER: "club@test", CLUB_SMTP_PASSWORD: "x", CLUB_SMTP_PORT: "587" };
   assert.equal((await envoyerAlerteTweetLong({ type: "relire", nombre: 3 }, { env: { ...smtp, VERCEL_ENV: "preview" }, creerTransport: transport, log: silence })).statut, "bloque-hors-production");
   assert.equal((await envoyerAlerteTweetLong({ type: "relire", nombre: 3 }, { env: { ...smtp, VERCEL_ENV: "production" }, creerTransport: transport, log: silence })).statut, "envoye");
-  assert.equal(envoyes[0].subject, "3 tweets à relire");
+  assert.equal(envoyes[0].subject, "3 publications X à relire");
   assert.equal(envoyes[0].to, "club@perlimpinpin.ai");
   const mail = composerAlerteTweetLong({ type: "publie", publication: { ...valide(1), lienX: "https://x.com/s/1", jourParis: new Date("2026-12-10"), creneau: "18:00" } });
   assert.match(mail.texte, /Lien du tweet : https:\/\/x\.com\/s\/1/);

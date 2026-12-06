@@ -7,9 +7,11 @@ import { baseDemonstration, demoActive, fichesDemo } from "@/lib/tweet-long-auto
 import {
   deplacerCore,
   enregistrerReglagesCore,
+  ignorerFicheCore,
   modifierCore,
   preparerCore,
   publierMaintenantCore,
+  rechargerCore,
   regenererCore,
   rejeterCore,
   remettreDansLeStockCore,
@@ -19,7 +21,7 @@ import {
 } from "@/lib/tweet-long-auto";
 import { libelleCreneau } from "@/lib/creneaux";
 
-// Actions de /test/tweets. Chacune revérifie elle-même le mode édition
+// Actions de /test/tweets (« Publications X », quatre formats). Chacune revérifie elle-même le mode édition
 // (isEditor) : masquer un bouton ne protège rien. Démonstration locale
 // (TWEET_LONG_DEMO=1, hors Vercel) : base en mémoire, rien n'est écrit.
 
@@ -27,7 +29,7 @@ const refuse = { ok: false, erreur: "Mode édition requis." };
 const PAGE = "/test/tweets";
 
 function deps() {
-  if (demoActive()) return { prisma: baseDemonstration(), fiches: fichesDemo, demo: true, cleConfiguree: false, publier: async () => ({}), alerter: async () => {} };
+  if (demoActive()) return { prisma: baseDemonstration(), fiches: fichesDemo, demo: true, cleConfiguree: false, publier: async () => ({}), publierFil: async () => ({}), alerter: async () => {} };
   return dependancesServeur();
 }
 
@@ -39,16 +41,19 @@ async function action(fn) {
     return r;
   } catch (error) {
     console.error("[tweet-long] action :", error?.code ?? error?.message);
-    return { ok: false, erreur: error?.code === "P2021" ? "Tables du tweet long absentes (migration à appliquer)." : "Action impossible (base indisponible ?)." };
+    return { ok: false, erreur: error?.code === "P2021" || error?.code === "P2022" ? "Tables ou colonnes des publications X absentes (migration à appliquer)." : "Action impossible (base indisponible ?)." };
   }
 }
 
 const simple = (r) => (r.ok ? { ok: true } : { ok: false, erreur: "Action impossible (la file a changé ? rechargez la page)." });
 
-export const modifierTweet = async (id, corps) => action((d) => modifierCore(d, String(id), String(corps ?? "")));
+// `contenu` : le corps (tweet long, chiffre, tient) ou la liste des 4 tweets (carte).
+export const modifierTweet = async (id, contenu) => action((d) => modifierCore(d, String(id), Array.isArray(contenu) ? contenu.slice(0, 4).map((t) => String(t ?? "")) : String(contenu ?? "")));
 export const validerTweet = async (id) => action((d) => validerCore(d, String(id)));
 export const regenererTweet = async (id) => action((d) => regenererCore(d, String(id)));
+export const rechargerTweet = async (id) => action((d) => rechargerCore(d, String(id)));
 export const rejeterTweet = async (id) => action((d) => rejeterCore(d, String(id)));
+export const ignorerFiche = async (id) => action((d) => ignorerFicheCore(d, String(id)));
 export const toutValider = async (confirmation) => action((d) => toutValiderCore(d, confirmation));
 export const monter = async (id) => action(async (d) => simple(await deplacerCore(d.prisma, String(id), -1)));
 export const descendre = async (id) => action(async (d) => simple(await deplacerCore(d.prisma, String(id), 1)));
@@ -66,7 +71,7 @@ export async function preparerMaintenant() {
   return action(async (d) => {
     const r = await preparerCore(d, { manuel: true });
     if (r.creees.length) return { ok: true, message: `${r.creees.length} proposition${r.creees.length > 1 ? "s" : ""} préparée${r.creees.length > 1 ? "s" : ""}${r.raison ? ` (${r.raison})` : ""}.` };
-    return { ok: false, erreur: `Rien de préparé : ${r.raison ?? "aucune fiche retenue"}${r.ignorees.length ? ` ; ${r.ignorees.length} fiche(s) ignorée(s)` : ""}.` };
+    return { ok: false, erreur: `Rien de préparé : ${r.raison ?? "aucune fiche retenue"}${r.rejetes.length ? ` ; ${r.rejetes.length} couple(s) fiche-format refusé(s) par les contrôles` : ""}.` };
   });
 }
 

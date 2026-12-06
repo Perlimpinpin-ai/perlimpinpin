@@ -1,6 +1,6 @@
-// Publication d'un tweet sur X par Buffer (plan gratuit), en « publier
+// Publication d’un tweet ou d’un fil sur X par Buffer (plan gratuit), en « publier
 // maintenant ». Seul fichier qui parle à Buffer : pour changer d'outil
-// (Typefully…), on ne remplace que publierTweet et etatPublicationX.
+// (Typefully…), on ne remplace que publierTweet, publierFil et etatPublicationX.
 //
 // API Buffer (documentation developers.buffer.com, lue le 4 décembre 2026) :
 //   - GraphQL, POST https://api.buffer.com, « Authorization: Bearer <clé> » ;
@@ -9,7 +9,12 @@
 //   - image : téléversée d'abord depuis son URL publique,
 //     POST https://uploads.buffer.com/uploads/url (« Prefer: wait=30 ») → asset { id, status } ;
 //   - post : createPost(input: { channelId, text, schedulingType: automatic,
-//     mode: shareNow, assets: [{ image: { id } }] }) ;
+//     mode: shareNow, assets: [{ image: { id } }] }) ; texte seul : assets: []
+//     (champ déclaré non nul dans le schéma : une liste vide est valide) ;
+//   - fil (relu le 6 décembre 2026, examples/create-threaded-post) : UN SEUL
+//     createPost, metadata: { twitter: { thread: [{ text, assets }, …] } },
+//     chaque tweet du fil (le premier compris) dans `thread`, `text` égal au
+//     premier ; l'image est jointe au premier élément du fil seulement ;
 //     si Buffer refuse le mode shareNow, repli documenté : brouillon
 //     (saveToDraft) puis publishPostNow(input: { id }) ;
 //   - lien du tweet : Post.externalLink, relu par post(input: { id }) quand il
@@ -17,8 +22,15 @@
 //   - erreurs : HTTP 401, ou HTTP 200 avec errors[].extensions.code
 //     UNAUTHORIZED / FORBIDDEN, ou une erreur typée (UnauthorizedError…).
 //
+//   - limites (guides/api-limits) : requêtes GraphQL comptées (150 / 15 min,
+//     600 / 24 h, 1 000 par canal sur 30 jours en plan gratuit) ; les
+//     téléversements d'image ne comptent pas. Une publication coûte 3
+//     requêtes (organisations, canaux, createPost), jusqu'à 6 si le lien du
+//     tweet doit être relu ; un fil aussi (un seul createPost).
+//
 // La clé n'apparaît jamais dans un message d'erreur, un log ou une page
-// (masquerSecrets). Testé sans réseau par scripts/tweet-long-auto.test.js.
+// (masquerSecrets). Testé sans réseau par scripts/tweet-long-auto.test.js et
+// scripts/x-quatre-formats.test.js.
 
 export const URL_API_BUFFER = "https://api.buffer.com";
 export const URL_UPLOAD_BUFFER = "https://uploads.buffer.com/uploads/url";
@@ -124,8 +136,11 @@ function client({ cle, fetch: fetchFn = globalThis.fetch }) {
     throw new ErreurPublicationX(masquer(`Buffer refuse le post : ${p?.message ?? "réponse inattendue"}${type ? ` (${type})` : ""}`), { auth: TYPES_AUTH.has(type) });
   }
 
-  async function creerPost({ canal: channelId, texte, assetId, mode }) {
-    const input = { channelId, text: texte, schedulingType: "automatic", ...(mode === "brouillon" ? { mode: "addToQueue", saveToDraft: true } : { mode: "shareNow" }), ...(assetId ? { assets: [{ image: { id: assetId } }] } : {}) };
+  // `fil` : textes des tweets 2 et suivants (fil X) ; l'image va sur le premier.
+  async function creerPost({ canal: channelId, texte, fil = null, assetId, mode }) {
+    const assets = assetId ? [{ image: { id: assetId } }] : [];
+    const contenu = fil?.length ? { assets: [], metadata: { twitter: { thread: [{ text: texte, assets }, ...fil.map((t) => ({ text: t, assets: [] }))] } } } : { assets };
+    const input = { channelId, text: texte, schedulingType: "automatic", ...(mode === "brouillon" ? { mode: "addToQueue", saveToDraft: true } : { mode: "shareNow" }), ...contenu };
     const r = await graphql(`mutation Creer($input: CreatePostInput!) { createPost(input: $input) { ${SUITE} } }`, { input });
     return resultatMutation(r, "createPost");
   }
@@ -146,10 +161,11 @@ function client({ cle, fetch: fetchFn = globalThis.fetch }) {
 const refusDuMode = (e) => !e.auth && /shareNow|\bmode\b|ShareMode/i.test(e.message);
 const refusImage = (e) => !e.auth && /image|asset|media/i.test(e.message);
 
-// Publie `texte` sur X (image jointe si possible).
-// → { bufferPostId, lienX, statut, sansImage, raisonSansImage }
+// Publie `texte` sur X (et, pour un fil, les tweets de `fil` en réponses
+// successives), image jointe au premier tweet si possible.
+// → { bufferPostId, lienX (premier tweet), statut, sansImage, raisonSansImage }
 // Lève ErreurPublicationX (erreurAuthentification(e) : clé ou canal).
-export async function publierTweet({ texte, imageUrl = null }, { env = process.env, fetch: fetchFn = globalThis.fetch, attendre = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+async function publierPost({ texte, fil = null, imageUrl = null }, { env = process.env, fetch: fetchFn = globalThis.fetch, attendre = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   const config = configPublicationX(env);
   if (config.manque) throw new ErreurPublicationX(config.manque, { auth: true });
   const b = client({ cle: config.cle, fetch: fetchFn });
@@ -170,10 +186,10 @@ export async function publierTweet({ texte, imageUrl = null }, { env = process.e
 
   const envoyer = async (avecImage) => {
     try {
-      return await b.creerPost({ canal: config.canal, texte, assetId: avecImage ? assetId : null, mode: "maintenant" });
+      return await b.creerPost({ canal: config.canal, texte, fil, assetId: avecImage ? assetId : null, mode: "maintenant" });
     } catch (error) {
       if (!refusDuMode(error)) throw error;
-      const brouillon = await b.creerPost({ canal: config.canal, texte, assetId: avecImage ? assetId : null, mode: "brouillon" });
+      const brouillon = await b.creerPost({ canal: config.canal, texte, fil, assetId: avecImage ? assetId : null, mode: "brouillon" });
       return b.publierMaintenant(brouillon.id);
     }
   };
@@ -195,6 +211,18 @@ export async function publierTweet({ texte, imageUrl = null }, { env = process.e
   }
   if (post?.status === "error") throw new ErreurPublicationX(b.masquer(`X a refusé le post : ${post.error?.message ?? "raison inconnue"}`));
   return { bufferPostId: post.id, lienX: post.externalLink ?? null, statut: post.status ?? null, sansImage: !assetId && Boolean(imageUrl), raisonSansImage };
+}
+
+// Un tweet (texte seul si imageUrl est null).
+export async function publierTweet({ texte, imageUrl = null }, options = {}) {
+  return publierPost({ texte, imageUrl }, options);
+}
+
+// Un fil : `tweets` dans l'ordre (le premier porte l'image), un seul createPost.
+export async function publierFil({ tweets, imageUrl = null }, options = {}) {
+  const liste = (Array.isArray(tweets) ? tweets : []).map((t) => String(t ?? "").trim());
+  if (liste.length < 2 || liste.some((t) => !t)) throw new ErreurPublicationX("Fil incomplet : au moins deux tweets non vides.");
+  return publierPost({ texte: liste[0], fil: liste.slice(1), imageUrl }, options);
 }
 
 // État pour /test/tweets : « connecte » | « probleme » | « absent », sans la clé.
