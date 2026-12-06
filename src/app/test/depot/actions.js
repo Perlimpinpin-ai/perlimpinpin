@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { isEditor } from "@/lib/test-auth";
-import { deposerFicheCore, retirerFicheCore } from "@/lib/file-attente";
+import { deposerFicheCore, retirerFicheCore, supprimerFicheCore, supprimerFichesTraiteesCore } from "@/lib/file-attente";
 import { lancerFileAttenteCore } from "@/lib/file-attente-lancer";
 import { declencherFileAttente, traitementFileEnCours } from "@/lib/github";
 
@@ -51,6 +51,36 @@ export async function retirerFiche(id) {
   });
   if (resultat.ok && !resultat.simulation) {
     console.log(`[test/depot] fiche n° ${id} retirée de la file le ${new Date().toISOString()}`);
+    revalidatePath("/test/depot");
+  }
+  return resultat;
+}
+
+// « Supprimer » ({ slug }) : efface la ligne de la file, jamais le brouillon
+// (Analyse). Refusé pour une fiche en cours de traitement.
+export async function supprimerFiche(entree) {
+  const resultat = await supprimerFicheCore(entree ?? {}, {
+    isEditor,
+    prisma,
+    dryRun: process.env.TEST_DRY_RUN === "1",
+  });
+  if (resultat.ok && !resultat.simulation) {
+    console.log(`[test/depot] fiche « ${entree?.slug} » supprimée de la file le ${new Date().toISOString()}`);
+    revalidatePath("/test/depot");
+  }
+  return resultat;
+}
+
+// « Supprimer les fiches traitées » ({ traitees: true }) : toutes les lignes
+// « traitee », et seulement elles. Les brouillons restent sur /test.
+export async function supprimerFichesTraitees(entree) {
+  const resultat = await supprimerFichesTraiteesCore(entree ?? {}, {
+    isEditor,
+    prisma,
+    dryRun: process.env.TEST_DRY_RUN === "1",
+  });
+  if (resultat.ok && !resultat.simulation) {
+    console.log(`[test/depot] ${resultat.count} fiche(s) traitée(s) supprimée(s) de la file le ${new Date().toISOString()}`);
     revalidatePath("/test/depot");
   }
   return resultat;
