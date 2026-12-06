@@ -771,6 +771,13 @@ model InstagramPublication {
   tenteLe            DateTime?
   publieLe           DateTime?
   slidesSupprimeesLe DateTime?
+  // "manuel" (bouton « Programmer sur Instagram ») | "auto" (remplissage
+  // automatique de la file, src/lib/instagram-remplissage.js)
+  origine            String    @default("manuel")
+  // Remplissage automatique : coût des appels à Claude (dollars, estimation
+  // coutClaude ; 0 si le carrousel détaillé existant a été repris) et nombre d'appels
+  cout               Float     @default(0)
+  nbGenerations      Int       @default(0)
 
   @@unique([jourParis, creneau])
   @@index([statut, ordre])
@@ -792,6 +799,36 @@ model InstagramReglages {
   // Jour de Paris ("AAAA-MM-JJ") de la dernière alerte « file sous le seuil »
   alerteFileLe String?
   majLe        DateTime  @updatedAt
+  // ─── Remplissage automatique de la file (src/lib/instagram-remplissage.js)
+  // Le robot ajoute lui-même des carrousels tirés au hasard parmi les fiches publiées
+  remplissageAuto       Boolean @default(false)
+  // Carrousels en attente que le robot garde d'avance (4 = 2 jours à 2 par jour)
+  reserveCible          Int     @default(4)
+  // Appels à Claude au plus par jour de Paris (relances comprises)
+  generationsMaxParJour Int     @default(6)
+  // Compteur du jour : jour de Paris ("AAAA-MM-JJ"), appels et coût (dollars)
+  generationsJour       String?
+  generationsCompte     Int     @default(0)
+  coutJour              Float   @default(0)
+  // Jour de Paris du dernier e-mail : relecture de 20h (veto), stock sous 20
+  // (une fois par semaine), stock sous 6 (une fois par jour), plafond atteint
+  vetoEnvoyeLe          String?
+  alerteStockLe         String?
+  alerteStockBasLe      String?
+  alertePlafondLe       String?
+}
+
+// Fiches que le remplissage automatique ne tire plus jamais : alerte
+// bloquante après génération, ou « Retirer de la file » (veto). « Remettre
+// dans le stock » sur /test/instagram supprime la ligne.
+model InstagramFicheIgnoree {
+  id       String   @id @default(cuid())
+  // Proposition.id
+  ficheId  Int      @unique
+  candidat String?
+  titre    String?
+  raison   String
+  creeLe   DateTime @default(now())
 }
 
 // ─── Tweet long automatique sur X (branche tweet-long-auto) ──────────────────

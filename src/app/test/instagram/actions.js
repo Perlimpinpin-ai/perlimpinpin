@@ -9,6 +9,7 @@ import { deplacer, enregistrerReglagesCore, publierMaintenantCore, reessayer, re
 import { envoyerAlerteInstagram } from "@/lib/instagram-alertes";
 import { libelleCreneau, libelleDateParis } from "@/lib/instagram-horaire";
 import { baseInstagram } from "@/lib/instagram-page";
+import { remettreDansLeStockCore, retirerParVetoCore } from "@/lib/instagram-remplissage";
 
 // Actions de la publication automatique Instagram : bouton « Programmer sur
 // Instagram » (/test/reseaux) et page /test/instagram. Chacune revérifie
@@ -38,7 +39,7 @@ export async function verifierAvantProgrammation({ reference }) {
 export async function programmerPublication(donnees) {
   if (!(await isEditor())) return refuse;
   try {
-    const r = await programmerCore({ prisma, ...donnees });
+    const r = await programmerCore({ prisma, ...donnees, origine: "manuel", cout: 0, nbGenerations: 0 });
     if (r.erreurs) return { ok: false, erreur: r.erreurs.join(" ") };
     revalidatePath("/test/instagram");
     return { ok: true, id: r.publication.id };
@@ -59,6 +60,21 @@ export const monter = async (id) => surFile(() => deplacer(baseInstagram(prisma)
 export const descendre = async (id) => surFile(() => deplacer(baseInstagram(prisma), id, 1));
 export const retirerDeLaFile = async (id) => surFile(() => retirer(baseInstagram(prisma), id));
 export const reessayerPublication = async (id) => surFile(() => reessayer(baseInstagram(prisma), id, nouvelId()));
+export const remettreDansLeStock = async (ficheId) => surFile(() => remettreDansLeStockCore(baseInstagram(prisma), Number(ficheId)));
+
+// « Retirer de la file » (lien de l'e-mail de 20h, /test/instagram/retirer/<id>) :
+// mode édition requis (revérifié par retirerParVetoCore) ; la fiche passe
+// dans les fiches ignorées (« retirée par Arno »).
+export async function retirerParVeto(id) {
+  try {
+    const r = await retirerParVetoCore({ prisma: baseInstagram(prisma), isEditor, id });
+    if (r.ok) revalidatePath("/test/instagram");
+    return r.ok ? { ok: true } : { ok: false, erreur: r.erreur };
+  } catch (error) {
+    console.error("[instagram] retrait (veto) :", error?.code ?? error?.message);
+    return { ok: false, erreur: "Base indisponible." };
+  }
+}
 
 export async function enregistrerReglages(donnees) {
   if (!(await isEditor())) return refuse;

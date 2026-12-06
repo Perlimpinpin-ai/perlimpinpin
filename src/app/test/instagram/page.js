@@ -3,8 +3,9 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { editionConfiguree, isEditor } from "@/lib/test-auth";
 import { donneesPage } from "@/lib/instagram-page";
+import { fichesServeur } from "@/lib/tweet-long-auto-serveur";
 import EditorBar from "../EditorBar";
-import { BoutonsFile, FormulaireReglages, PublierMaintenant, Reessayer } from "./Commandes";
+import { Apercu, BoutonsFile, FormulaireReglages, PublierMaintenant, Reessayer, RemettreDansLeStock } from "./Commandes";
 
 // Toujours recalculée (file et quota du moment).
 export const dynamic = "force-dynamic";
@@ -29,16 +30,22 @@ const PASTILLES = {
   non_servi: { texte: "Non servi", classe: "bg-zinc-200 text-zinc-700" },
 };
 const pastille = (p) => PASTILLES[p.statut === "publie" && p.simulation ? "simule" : p.statut] ?? { texte: p.statut, classe: "" };
+const dollars = (x) => `${(Number(x) || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
+const BANDEAUX_STOCK = {
+  rouge: "border-red-500 bg-red-600 text-white",
+  orange: "border-orange-400 bg-orange-100 text-orange-950",
+};
 const dateCourte = (d) => (d ? new Date(d).toLocaleString("fr-FR", { timeZone: "Europe/Paris", dateStyle: "medium", timeStyle: "short" }) : "—");
 
-export default async function InstagramPage() {
+export default async function InstagramPage({ searchParams }) {
+  const { apercu = null } = (await searchParams) ?? {};
   const configuree = editionConfiguree();
   const editeur = configuree && (await isEditor());
   let d = null;
   let erreur = null;
   if (editeur) {
     try {
-      d = await donneesPage({ prisma });
+      d = await donneesPage({ prisma, fiches: fichesServeur });
     } catch (error) {
       console.error("[instagram] page :", error?.code ?? error?.message);
       erreur = error?.code === "P2021" ? "Les tables Instagram n’existent pas encore en base (migration à appliquer)." : "Base indisponible.";
@@ -102,17 +109,20 @@ export default async function InstagramPage() {
               {d.file.length ? (
                 <ol className="flex flex-col divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white">
                   {d.file.map((p, i) => (
-                    <li key={p.id} className="flex flex-wrap items-center gap-4 p-3">
+                    <li key={p.id} id={p.id} className={`flex flex-wrap items-center gap-4 p-3 ${apercu === p.id ? "bg-amber-50" : ""}`}>
                       <span className="w-5 text-right text-sm font-semibold text-zinc-400">{i + 1}</span>
                       {p.slides[0] ? <img src={p.slides[0]} alt="" width={64} height={80} className="h-20 w-16 rounded-md border border-zinc-200 object-cover" /> : null}
                       <div className="flex min-w-48 flex-1 flex-col">
                         <span className="text-sm font-semibold">{p.candidat ?? "—"}</span>
                         <span className="text-sm text-zinc-700">{p.titre ?? p.reference}</span>
-                        <span className="text-xs text-zinc-500">
+                        <span className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
+                          <span className={`rounded-full px-2 py-0.5 font-semibold ${p.origine === "auto" ? "bg-violet-100 text-violet-900" : "bg-zinc-100 text-zinc-700"}`}>{p.origine === "auto" ? "auto" : "manuel"}</span>
                           {FORMAT_COURT[p.format] ?? p.format} · {p.slides.length} slides
+                          {p.origine === "auto" ? ` · ${p.nbGenerations ? `${p.nbGenerations} génération${p.nbGenerations > 1 ? "s" : ""}, ${dollars(p.cout)}` : "carrousel existant repris"}` : ""}
                         </span>
                       </div>
                       <span className="rounded-full bg-zinc-100 px-3 py-1 text-sm font-semibold text-zinc-800">{p.prevu ?? "—"}</span>
+                      <Apercu slides={p.slides} ouvertAuDepart={apercu === p.id} />
                       <BoutonsFile id={p.id} premier={i === 0} dernier={i === d.file.length - 1} />
                     </li>
                   ))}
@@ -123,6 +133,57 @@ export default async function InstagramPage() {
               <p className="text-xs text-zinc-500">
                 Créneaux prévus{d.reglages.actif ? "" : " si la publication automatique est réactivée"} : {d.reglages.creneaux.join(" et ")} chaque jour (heure de Paris), dans l’ordre de la file. Un créneau manqué n’est pas rattrapé.
               </p>
+            </section>
+
+            <section className="grid gap-6 sm:grid-cols-2">
+              <div className="flex flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-4 text-sm">
+                <h2 className="text-lg font-semibold">Stock</h2>
+                {d.stock ? (
+                  <>
+                    <p>
+                      <strong>
+                        {d.stock.nombre} fiche{d.stock.nombre > 1 ? "s" : ""}
+                      </strong>
+                      , soit environ {d.stock.jours} jour{d.stock.jours > 1 ? "s" : ""} à {d.stock.parJour} par jour.
+                    </p>
+                    <p className="text-xs text-zinc-500">Fiches publiées sur le site, jamais publiées sur Instagram, ni dans la file ni ignorées.</p>
+                    {d.stock.niveau ? (
+                      <p role="alert" className={`rounded-lg border-2 p-2 font-semibold ${BANDEAUX_STOCK[d.stock.niveau]}`}>
+                        {d.stock.niveau === "rouge" ? "Stock presque vide (moins de 6 fiches) : publiez de nouvelles fiches sur le site." : "Stock sous 20 fiches : pensez à publier de nouvelles fiches."}
+                      </p>
+                    ) : null}
+                  </>
+                ) : (
+                  <p className="text-zinc-500">Stock indisponible.</p>
+                )}
+                <p className="mt-2 border-t border-zinc-200 pt-2">
+                  Générations aujourd’hui :{" "}
+                  <strong className={d.generations.aujourdhui >= d.generations.max ? "text-red-700" : ""}>
+                    {d.generations.aujourdhui} / {d.generations.max}
+                  </strong>{" "}
+                  · coût du jour : <strong>{dollars(d.generations.cout)}</strong>
+                </p>
+                <p className="text-xs text-zinc-500">Appels à Claude du remplissage automatique (relances comprises), jour de Paris. Au-delà du plafond, le robot attend le lendemain.</p>
+              </div>
+              <div className="flex flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-4 text-sm">
+                <h2 className="text-lg font-semibold">Fiches ignorées</h2>
+                {d.ignorees.length ? (
+                  <ul className="flex flex-col divide-y divide-zinc-200">
+                    {d.ignorees.map((f) => (
+                      <li key={f.ficheId} className="flex flex-wrap items-center gap-2 py-2">
+                        <Link href={`/test/reseaux/${f.ficheId}`} className="font-semibold underline underline-offset-2">
+                          {[f.candidat, f.titre].filter(Boolean).join(" · ") || `Fiche ${f.ficheId}`}
+                        </Link>
+                        <span className="text-xs text-zinc-500">{dateCourte(f.creeLe)}</span>
+                        <span className="basis-full text-xs text-zinc-700">{f.raison}</span>
+                        <RemettreDansLeStock ficheId={f.ficheId} />
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-zinc-500">Aucune : toutes les fiches publiées peuvent être tirées.</p>
+                )}
+              </div>
             </section>
 
             <section className="grid gap-6 sm:grid-cols-2">

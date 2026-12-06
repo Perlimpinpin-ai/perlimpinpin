@@ -1,5 +1,6 @@
 import { additionnerUsage, CARACTERES_PAR_TOKEN, coutClaude, MODELE_REEL } from "./reel-generation.js";
 import { valeursReseaux } from "./reseaux.js";
+import { empreinte } from "./carte.js";
 import { consigneRaccourcir, consigneRemarques, controlerRecit, fusionnerRecit, recitPourStockage } from "./recit.js";
 
 // Génération du carrousel détaillé (ex-« récit ») et du tweet long d'une
@@ -40,6 +41,16 @@ export function fichePourRecit(ficheFinale) {
     ...fiche
   } = ficheFinale ?? {};
   return fiche;
+}
+
+// Empreinte du texte de la fiche dont part le carrousel détaillé : la fiche
+// finale sans aucun ajout des étapes suivantes (clés reseaux*, réel, version
+// basique, révision). Rangée avec le carrousel (empreinteFiche) : le
+// remplissage automatique de la file Instagram reprend un carrousel existant
+// seulement si la fiche n'a pas changé depuis (src/lib/instagram-remplissage.js).
+export function empreinteFiche(ficheFinale) {
+  const fiche = Object.fromEntries(Object.entries(fichePourRecit(ficheFinale)).filter(([cle]) => !cle.startsWith("reseaux")));
+  return empreinte(JSON.stringify(fiche));
 }
 
 // Message du premier essai : le prompt (data/prompt-recit.md), puis la fiche.
@@ -150,7 +161,7 @@ ${JSON.stringify(derniere, null, 2)}`;
         const accepte = await raccourcirSiBesoin({ controle, base, contexte, appeler, analyser, debordements, journal });
         usage = additionnerUsage(usage, accepte.usage);
         return {
-          recit: recitPourStockage(accepte.recit, { modele: MODELE_RECIT }),
+          recit: { ...recitPourStockage(accepte.recit, { modele: MODELE_RECIT }), empreinteFiche: empreinteFiche(ficheFinale) },
           usage,
           cout: coutClaude(usage),
           errors: [],

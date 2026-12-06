@@ -1,20 +1,14 @@
 "use server";
 
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import { prisma } from "@/lib/prisma";
 import { isEditor } from "@/lib/test-auth";
-import { cleanContenu } from "../../../../scripts/lib/clean-text.js";
-import { appelerClaude, cleApiConfiguree, lirePromptRecit } from "@/lib/claude-reel";
-import { jsonDepuisTexte } from "@/lib/reel-generation";
-import { genererRecitCore, requeteRecit } from "@/lib/recit-generation";
+import { cleApiConfiguree, lirePromptRecit } from "@/lib/claude-reel";
+import { genererRecitReel, imagesRecentes, sauvegarder } from "@/lib/recit-serveur";
 import { changerPhotoCore, estimerRecitCore, genererRecitPourFicheCore, regenererAvecRemarquesCore, revenirAuPrecedentCore } from "@/lib/recit-action-core";
 import { photosTirage } from "@/lib/photos-candidats-serveur";
-import { historiqueImages } from "@/lib/banque-images";
 import { DEMO_ACTIVE, genererDemo, genererTweetLongDemo, ID_DEMO, prismaDemo } from "@/lib/carrousel-demo";
 import { genererTweetLongReel, introPrecedente, lirePromptTweetLong } from "@/lib/tweet-long-serveur";
 import { estimerTweetLongCore, genererTweetLongPourFicheCore } from "@/lib/tweet-long-action-core";
-import { debordementsDuRecit } from "@/lib/carrousel-serveur";
 
 // Actions du carrousel détaillé de /test/reseaux/[id] : « Générer le
 // carrousel détaillé » / « Générer à nouveau », « Régénérer avec ces
@@ -24,54 +18,6 @@ import { debordementsDuRecit } from "@/lib/carrousel-serveur";
 // aucun appel payant. Durée maximale (300 s) réglée sur la page (maxDuration).
 // Identifiant « demo » (hors production) : démonstration locale sur un
 // fichier, modèle simulé, jamais la base (src/lib/carrousel-demo.js).
-
-// Sauvegarde de la ligne actuelle dans logs/sauvegardes/, comme
-// scripts/reseaux.js. Sur un serveur sans disque inscriptible (Vercel), elle
-// échoue : l'action le signale et l'ancienne version reste gardée sous `precedent`.
-async function sauvegarder({ analyse, contenu }, quoi = "carrousel-detaille") {
-  const dossier = join(process.cwd(), "logs", "sauvegardes");
-  await mkdir(dossier, { recursive: true });
-  const horodatage = new Date().toISOString().replace(/[:.]/g, "-");
-  const cible = join(dossier, `analyse-${analyse.id}-avant-${quoi}-${horodatage}.json`);
-  await writeFile(cible, `${JSON.stringify({ analyseId: analyse.id, statut: analyse.statut, contenuComplet: contenu }, null, 2)}\n`, "utf-8");
-  return cible;
-}
-
-// Images des carrousels détaillés déjà générés (src/lib/banque-images.js) :
-// fichiers d'image de thème des carrousels du même thème et numéros de photo
-// des carrousels du même candidat, le plus récent d'abord. Lecture seule, par
-// Postgres, sans charger les fiches.
-async function imagesRecentes({ theme, slug }) {
-  const lignes = await prisma.$queryRaw`
-    SELECT p.theme, c.nom AS "candidatNom", c."photoUrl",
-      a."contenuComplet"->'reseaux_recit'->>'illustration' AS illustration,
-      a."contenuComplet"->'reseaux_recit'->>'photo' AS photo,
-      a."contenuComplet"->'reseaux_recit'->>'genereLe' AS "genereLe",
-      a."updatedAt"
-    FROM "Analyse" a JOIN "Proposition" p ON p.id = a."propositionId" JOIN "Candidat" c ON c.id = p."candidatId"
-    WHERE jsonb_exists(a."contenuComplet", 'reseaux_recit')
-    ORDER BY a."updatedAt" DESC
-    LIMIT 200
-  `;
-  return historiqueImages(lignes.map((l) => ({ ...l, updatedAt: l.updatedAt?.toISOString?.() ?? l.updatedAt })), { theme, slug });
-}
-
-function genererReel(contenu, { candidatNom, score, propositionId, motsClesIllustration, remarques, proposition }) {
-  return lirePromptRecit().then((prompt) =>
-    genererRecitCore({
-      ficheFinale: contenu,
-      candidatNom,
-      score,
-      propositionId,
-      prompt,
-      motsClesIllustration,
-      remarques,
-      debordements: proposition ? (recit) => debordementsDuRecit(recit, { proposition, contenu, score }) : null,
-      appeler: (message) => appelerClaude(requeteRecit(message)),
-      analyser: (reponse) => cleanContenu(jsonDepuisTexte(reponse.texte)),
-    }),
-  );
-}
 
 // Dépendances de la vraie fiche, ou de la démonstration locale.
 function dependances(propositionId, brouillon) {
@@ -85,7 +31,7 @@ function dependances(propositionId, brouillon) {
     prisma,
     dryRun: process.env.TEST_DRY_RUN === "1",
     cleConfiguree: cleApiConfiguree(),
-    generer: genererReel,
+    generer: genererRecitReel(),
     sauvegarder,
     imagesRecentes,
     // Tirage des photos : les dossiers préparés présents sur le disque, moins les écartées.

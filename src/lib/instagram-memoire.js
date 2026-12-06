@@ -1,4 +1,4 @@
-// Base en mémoire, au format du client Prisma, limitée aux deux tables
+// Base en mémoire, au format du client Prisma, limitée aux trois tables
 // Instagram et aux requêtes qu'utilise le code (src/lib/instagram-robot.js,
 // src/lib/instagram-programmation.js, page /test/instagram). Sert aux tests
 // (scripts/instagram.test.js) et à la démonstration locale de /test/instagram
@@ -124,13 +124,33 @@ export function table(lignes, { defauts = () => ({}), cleId = "id", majAuto = nu
 
 let compteur = 0;
 
-export function creerBaseMemoire({ publications = [], reglages = null } = {}) {
+const REGLAGES_MEMOIRE = () => ({
+  id: 1,
+  actif: false,
+  activeLe: null,
+  creneaux: ["10:00", "18:00"],
+  seuilAlerte: 6,
+  alerteFileLe: null,
+  remplissageAuto: false,
+  reserveCible: 4,
+  generationsMaxParJour: 6,
+  generationsJour: null,
+  generationsCompte: 0,
+  coutJour: 0,
+  vetoEnvoyeLe: null,
+  alerteStockLe: null,
+  alerteStockBasLe: null,
+  alertePlafondLe: null,
+});
+
+export function creerBaseMemoire({ publications = [], reglages = null, ignorees = [] } = {}) {
   return {
     instagramPublication: table(publications, {
-      defauts: () => ({ id: `pub${++compteur}`, ficheId: null, candidat: null, titre: null, slides: [], statut: "en_attente", jourParis: null, creneau: null, simulation: false, mediaId: null, permalink: null, erreur: null, creeLe: new Date(), tenteLe: null, publieLe: null, slidesSupprimeesLe: null }),
+      defauts: () => ({ id: `pub${++compteur}`, ficheId: null, candidat: null, titre: null, slides: [], statut: "en_attente", jourParis: null, creneau: null, simulation: false, mediaId: null, permalink: null, erreur: null, creeLe: new Date(), tenteLe: null, publieLe: null, slidesSupprimeesLe: null, origine: "manuel", cout: 0, nbGenerations: 0 }),
       uniques: [["jourParis", "creneau"]],
     }),
-    instagramReglages: table(reglages ? [reglages] : [], { defauts: () => ({ id: 1, actif: false, activeLe: null, creneaux: ["10:00", "18:00"], seuilAlerte: 6, alerteFileLe: null }), majAuto: "majLe" }),
+    instagramReglages: table(reglages ? [{ ...REGLAGES_MEMOIRE(), ...reglages }] : [], { defauts: REGLAGES_MEMOIRE, majAuto: "majLe" }),
+    instagramFicheIgnoree: table(ignorees, { defauts: () => ({ id: `ign${++compteur}`, candidat: null, titre: null, creeLe: new Date() }), uniques: [["ficheId"]] }),
     async $transaction(operations) {
       return Promise.all(operations);
     },
