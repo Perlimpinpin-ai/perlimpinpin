@@ -67,7 +67,7 @@ export function carrouselAJour(contenu, { publieLe = null } = {}) {
 }
 
 // Alerte bloquante d'un carrousel détaillé (recitDe, src/lib/carrousel-serveur.js) :
-// celle qui bloque le zip (texte trop long, crédit manquant), un
+// celle qui bloque le zip (texte trop long), un
 // avertissement fort (papier ou grain absent), une couverture sans photo
 // détourée (sans transparence : vignette à la place), puis les limites de
 // l'API Instagram. → texte, ou null.
@@ -285,6 +285,7 @@ export async function remplirFile(deps) {
     candidat: quoi.candidat,
     titre: quoi.titre,
     legende: fiche.carrousel.legende,
+    credits: fiche.carrousel.credits ?? null,
     slides,
     origine: "auto",
     cout,

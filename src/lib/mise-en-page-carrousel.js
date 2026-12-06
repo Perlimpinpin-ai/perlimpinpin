@@ -1,3 +1,4 @@
+import { MENTION_CREDITS } from "./credits-photos.js";
 import { motsGras } from "./texte-gras.js";
 import { morceauxSurlignes } from "./recit.js";
 import { APPROCHE_COUVERTURE, TAILLES } from "./charte-rs.js";
@@ -359,8 +360,8 @@ function miseEnPageCouverture(slide, m) {
   ];
   controleZones(boites, ZONES_COUVERTURE, ["couverture.question"], debordements);
   // Crédit photo en petit, en bas : une seule ligne.
-  const credits = slide.credits?.length ? bloc(slide.credits.join(" · "), STYLES.creditsCouverture, COUVERTURE.largeurCredits - 20, m, { gras: false }) : null;
-  if (credits && credits.lignes.length > COUVERTURE.lignesCredits) debordements.push({ bloc: "crédits photo", raison: `${credits.lignes.length} lignes (${COUVERTURE.lignesCredits} au plus) : auteur trop long, à abréger dans src/lib/photos-candidats.js ou src/lib/illustrations.js` });
+  // Plus aucun crédit sur la couverture (src/lib/credits-photos.js).
+  const credits = null;
   return { titre, sousTitre, credits, hauteur, boites, debordements };
 }
 
@@ -483,6 +484,8 @@ export const TEXTES_FIN = {
   lien: "sur notre site · lien en bio",
   association: "Perlimpinpin est une association citoyenne et indépendante. **Rejoignez-nous !**",
   enregistrer: "Enregistrez ce post",
+  // En tout petit, sous les sources : seul rappel des crédits sur le post.
+  credits: MENTION_CREDITS,
 };
 
 // Fin au pluriel (programme, thématique) : « Lire et améliorer les analyses ».
@@ -497,7 +500,8 @@ export function miseEnPageFin(slide, m) {
   const texte = bloc(slide.pluriel ? TEXTES_FIN_PLURIEL.texte : TEXTES_FIN.texte, STYLES.courant, LARGEUR_UTILE, m);
   const association = bloc(TEXTES_FIN.association, STYLES.courant, LARGEUR_UTILE, m);
   const sources = slide.sources?.length ? bloc(`Sources : ${slide.sources.join(" · ")}`, STYLES.sources, LARGEUR_UTILE, m, { gras: false }) : null;
-  const credits = slide.credits?.length ? bloc(slide.credits.join(" · "), STYLES.sources, LARGEUR_UTILE, m, { gras: false }) : null;
+  // Toujours la même mention (plus aucun crédit d'auteur sur les slides).
+  const credits = bloc(TEXTES_FIN.credits, STYLES.sources, LARGEUR_UTILE, m, { gras: false });
   const { hauteur, boites } = empiler([
     ["titre", hTexte(titre)],
     ["texte", hTexte(texte), 30],
@@ -506,7 +510,7 @@ export function miseEnPageFin(slide, m) {
     ["association", hTexte(association), 40],
     ["enregistrer", 40, 32],
     ["Sources : …", sources ? hTexte(sources) : 0, 28],
-    ["crédits photo", credits ? hTexte(credits) : 0, 10],
+    ["crédits photo", hTexte(credits), 10],
   ]);
   controleZones(boites, [ZONE_PIED], [], d);
   return { titre, texte, association, sources, credits, bouton: slide.pluriel ? TEXTES_FIN_PLURIEL.bouton : TEXTES_FIN.bouton, hauteur, boites, debordements: d };

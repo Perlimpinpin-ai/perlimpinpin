@@ -5,7 +5,8 @@ import { nombreDeMots, pastille, remplirTweet } from "./reseaux.js";
 import { handleInstagram, hashtagCandidat, hashtagTheme } from "./handles-instagram.js";
 import { themeCandidat } from "./couleurs-candidats.js";
 import { resolveTheme } from "./themes.js";
-import { aleaFiche, choisirIllustration, creditLegende, creditVisible, ILLUSTRATIONS } from "./illustrations.js";
+import { aleaFiche, choisirIllustration, creditVisible, ILLUSTRATIONS } from "./illustrations.js";
+import { MENTION_CREDITS } from "./credits-photos.js";
 
 // Carrousel Instagram d'une fiche (6 slides 1080 × 1350 et leur légende),
 // assemblé par le code à partir des textes déjà présents dans la fiche :
@@ -259,14 +260,13 @@ export function hashtagsLegende({ candidatNom, theme }) {
     .slice(0, HASHTAGS_MAX);
 }
 
-function legendeInstagram({ titre, candidatNom, score, theme, mention, accroche, tient, credit }) {
+function legendeInstagram({ titre, candidatNom, score, theme, mention, accroche, tient }) {
   const blocs = [
     [`${pastille(score)} ${titre}${accroche ? ` : ${accroche}` : ""}`, sousTitreCarte(mention)].join("\n"),
     `Note Perlimpinpin : ${scoreAffiche(score)}/100, ${getScoreBadge(Number(score)).label}.`,
     tient ? [`✅ ${tient.oui}`, `❌ ${tient.non}`].join("\n") : null,
     "Analyse complète, sources et méthode : lien en bio.\nEt vous, ça tient ? Dites-le en commentaire.",
     hashtagsLegende({ candidatNom, theme }).join(" "),
-    credit ?? null,
   ];
   return blocs.filter(Boolean).join("\n\n");
 }
@@ -275,7 +275,7 @@ function legendeInstagram({ titre, candidatNom, score, theme, mention, accroche,
 // récit), avec leurs avertissements : compte Instagram, hashtag du thème,
 // longueur, couleur absente. Renvoie { legende, couleur }.
 export function legendeEtCouleur(
-  { titre, candidatNom, score, theme, accroche, tient, credit, handlesInstagram, couleursCandidats },
+  { titre, candidatNom, score, theme, accroche, tient, handlesInstagram, couleursCandidats },
   avertissements,
 ) {
   const compte = handleInstagram(candidatNom, handlesInstagram);
@@ -288,7 +288,7 @@ export function legendeEtCouleur(
   if (!hashtagTheme(theme)) {
     avertissements.push({ cle: "légende", message: `Thème « ${theme ?? ""} » sans hashtag (src/lib/handles-instagram.js) : hashtag thème omis.` });
   }
-  const legende = legendeInstagram({ titre, candidatNom, score, theme, mention: compte ?? candidatNom, accroche, tient, credit });
+  const legende = legendeInstagram({ titre, candidatNom, score, theme, mention: compte ?? candidatNom, accroche, tient });
   if (legende.length > LEGENDE_MAX) {
     avertissements.push({
       cle: "légende",
@@ -322,7 +322,10 @@ export function illustrationCouverture({ theme, contenu, propositionId, demandee
     ? { illustration: deja, avertissement: null }
     : choisirIllustration({ theme, motsCles: contenu?.reseaux_recit?.illustration_mots_cles ?? [], sujet: contenu?.reseaux_recit?.illustration_sujet ?? "", alea: aleaFiche(`illustration-${propositionId}`), liste });
   if (avertissement) avertissements.push({ cle: "image de thème", message: avertissement });
-  if (retenue && !deja) avertissements.push({ cle: "image de thème", message: `L’image retenue à la génération (${retenue}) n’est plus dans la bibliothèque : nouveau tirage.` });
+  if (retenue && !deja) {
+    const ecartee = liste !== ILLUSTRATIONS && ILLUSTRATIONS.some((ill) => ill.fichier === retenue);
+    avertissements.push({ cle: "image de thème", message: ecartee ? `L’image retenue à la génération (${retenue}) a une licence inconnue : écartée, nouveau tirage parmi les images à licence connue.` : `L’image retenue à la génération (${retenue}) n’est plus dans la bibliothèque : nouveau tirage.` });
+  }
   return illustration ? { ...illustration, creditVisible: creditVisible(illustration) } : null;
 }
 
@@ -358,7 +361,7 @@ export function controlerCarrousel(donnees) {
       return { ...tient, condition: conditionPrincipale(contenu?.ce_qui_la_ferait_tenir, avertissements) };
     })(),
     // Fin commune aux deux carrousels (même slide que la 8 du récit).
-    { type: "fin", sources: sourcesPrincipales(contenu), credit: illustration?.creditVisible ?? null },
+    { type: "fin", sources: sourcesPrincipales(contenu), credit: MENTION_CREDITS },
   ].filter(Boolean);
 
   const total = brutes.length;
@@ -394,7 +397,7 @@ export function controlerCarrousel(donnees) {
   }
   const slideTientRetenue = slides.find((slide) => slide.type === "tient");
   const tient = slideTientRetenue ? { oui: slideTientRetenue.tient[0], non: slideTientRetenue.tientPas[0] } : null;
-  const { legende, couleur } = legendeEtCouleur({ ...donnees, titre, accroche, tient, credit: creditLegende(illustration) }, avertissements);
+  const { legende, couleur } = legendeEtCouleur({ ...donnees, titre, accroche, tient }, avertissements);
 
   // Version des images, dans l'URL (comme les cartes X) : identifiant de
   // l'analyse + empreinte de tout ce que les slides affichent.

@@ -11,9 +11,10 @@ import { couleurCarrousel } from "./couleurs-carrousel.js";
 import { controleRegistre } from "./charte-rs.js";
 import { listeVerifications } from "./verifications-charte.js";
 import { nomDeFamille } from "./ecriture-charte.js";
-import { creditLegende, creditVisible, illustrationsProposees } from "./illustrations.js";
+import { illustrationsProposees } from "./illustrations.js";
 import { limiterMotsGras } from "./texte-gras.js";
-import { choisirPhoto, creditACompleter, creditsPhoto, fichierPhoto, PHOTOS_CANDIDATS, PHOTOS_MIN, photosDuCandidat } from "./photos-candidats.js";
+import { choisirPhoto, fichierPhoto, PHOTOS_CANDIDATS, PHOTOS_MIN, photosDuCandidat } from "./photos-candidats.js";
+import { creditImageTheme, creditPhotoCandidat, MENTION_CREDITS, SOURCE_INCONNUE, texteCredits } from "./credits-photos.js";
 
 // Carrousel détaillé en 8 slides (7 sans mesure comparable), sa légende, ses
 // crédits et le tweet long, assemblés à partir de contenuComplet.reseaux_recit
@@ -51,8 +52,8 @@ export function controleHashtags(legende) {
 
 // Légende Instagram (section 5 du prompt) : 3 courts paragraphes, l'appel à
 // lire et améliorer l'analyse, la mention @ si le compte est vérifié, 3 à 5
-// hashtags et les crédits photo.
-export function legendeRecit({ legende, candidatNom, theme, mention, credits }) {
+// hashtags. Aucun crédit photo (page /credits-photos, src/lib/credits-photos.js).
+export function legendeRecit({ legende, candidatNom, theme, mention }) {
   const nom = (t) => remplirTweet(t, { NOM: candidatNom, CANDIDAT: candidatNom });
   return [
     nom(legende.question),
@@ -61,33 +62,18 @@ export function legendeRecit({ legende, candidatNom, theme, mention, credits }) 
     "Lisez l’analyse complète et aidez-nous à l’améliorer sur notre site : lien en bio.",
     mention ? `La proposition de ${mention}.` : null,
     hashtagsLegende({ candidatNom, theme }).join(" "),
-    credits.length ? credits.join("\n") : null,
   ]
     .filter(Boolean)
     .join("\n\n");
 }
 
-// Crédits photo.
-//  - courts : la photo du candidat, plus l'image de thème si sa licence
-//    exige un crédit visible (CC BY, CC BY-SA) ; jamais pour CC0, domaine
-//    public ou Pexels ;
-//  - fin : ces lignes, en petit sur la slide de fin (plus rien sur la
-//    couverture) ;
-//  - complets : tous les crédits avec leurs liens (credits.txt, fin de la
-//    légende Instagram).
-// `photo` : photo Commons du candidat (src/lib/photos-candidats.js) ou null.
+// Crédits photo : seulement dans credits.txt (et la base, puis la page
+// /credits-photos). Rien sur le post : la slide de fin porte MENTION_CREDITS.
+// `photo` : photo du candidat (src/lib/photos-candidats.js) ou null.
+// → { entrees, inconnues } (inconnues : rôles des images sans source connue).
 export function creditsPhotos({ illustration, photo }) {
-  const courts = [];
-  const complets = [];
-  const credit = creditsPhoto(photo);
-  if (credit) {
-    courts.push(credit.court);
-    complets.push(credit.complet);
-  }
-  const visible = creditVisible(illustration);
-  if (visible) courts.push(visible);
-  if (illustration) complets.push(creditLegende(illustration));
-  return { courts, fin: courts, complets };
+  const entrees = [creditPhotoCandidat(photo), creditImageTheme(illustration)].filter(Boolean);
+  return { entrees, inconnues: entrees.filter((e) => !e.connue).map((e) => e.role) };
 }
 
 // Nom du candidat sur la couverture (charte RS, page 4) : seulement le nom de
@@ -164,11 +150,14 @@ export function carrouselRecit(donnees) {
   } else if (photosCandidat.length < PHOTOS_MIN) {
     avertissements.push({ cle: "photo", message: `Seulement ${photosCandidat.length} photo(s) de ${candidatNom} (${PHOTOS_MIN} au moins) : la couverture changera peu d’un carrousel à l’autre.` });
   }
-  if (creditACompleter(photo)) avertissements.push({ cle: "crédits", message: `Crédit photo à compléter (photo n° ${photo.n} de ${candidatNom}, ${photo.origine}) : à saisir sur /test/photos-candidats.` });
+  // Source inconnue (photo déposée « à compléter », auteur ou licence absents) :
+  // avertissement orange, jamais bloquant (aucun crédit sur le post).
   const credits = creditsPhotos({ illustration, photo });
-  // Contrôle bloquant : pas d'archive sans le crédit de chaque photo utilisée.
-  const blocageArchive = photo && !creditsPhoto(photo) ? `Crédit manquant pour la photo ${photo.n} de ${candidatNom} (auteur ou licence) : pas d’archive.` : illustration && !illustration.auteur ? "Crédit manquant pour l’image de thème : pas d’archive." : null;
-  if (blocageArchive) avertissements.push({ cle: "crédits", fort: true, message: blocageArchive });
+  for (const role of credits.inconnues) {
+    const quoi = role === "Photo du candidat" && photo ? `photo n° ${photo.n} de ${candidatNom}${photo.origine ? `, ${photo.origine}` : ""} : à compléter sur /test/photos-candidats` : `image de thème ${illustration?.fichier ?? ""}`.trim();
+    avertissements.push({ cle: "crédits", message: `${SOURCE_INCONNUE} (${quoi}).` });
+  }
+  const blocageArchive = null;
 
   // Critères : nom, barre et sous-note, tous écrits par le code
   // (notation_detaillee) ; plus de phrase d'explication sous chaque critère.
@@ -213,7 +202,7 @@ export function carrouselRecit(donnees) {
     { type: "effetsLong", onglet: "long", ...long },
     ailleursLimite ? { type: "ailleurs", ...ailleursLimite, sources: recit.ailleurs.sources } : null,
     { type: "avis", avis: avisTexte, tient: pointsAvis.slice(0, nbTient), coince: pointsAvis.slice(nbTient) },
-    { type: "fin", sources: sourcesPrincipales(contenu), credits: credits.fin },
+    { type: "fin", sources: sourcesPrincipales(contenu), credits: [MENTION_CREDITS] },
   ].filter(Boolean);
   if (!recit.ailleurs) {
     avertissements.push({ cle: "slide « Ailleurs ou avant »", message: `Slide sautée : la fiche ne cite aucune mesure comparable. Le carrousel passe à ${brutes.length} slides.` });
@@ -229,11 +218,11 @@ export function carrouselRecit(donnees) {
   // Légende (section 5) et contrôle des hashtags.
   const mention = handleInstagramVerifie(candidatNom, donnees.handlesInstagram);
   if (!mention) avertissements.push({ cle: "légende", message: `Pas de compte Instagram vérifié pour ${candidatNom} (src/lib/handles-instagram.js, verifie: true) : pas de mention @.` });
-  const legende = legendeRecit({ legende: recit.legende, candidatNom, theme, mention, credits: credits.complets });
+  const legende = legendeRecit({ legende: recit.legende, candidatNom, theme, mention });
   const alerteHashtags = controleHashtags(legende);
   if (alerteHashtags) avertissements.push({ cle: "légende", message: alerteHashtags });
   if (legende.length > LEGENDE_MAX) avertissements.push({ cle: "légende", fort: true, message: `${legende.length} caractères (${LEGENDE_MAX} au plus sur Instagram) : à raccourcir avant de publier.` });
-  const creditsTexte = [`Carrousel Perlimpinpin · ${candidatNom} · ${titre}`, "", ...(credits.complets.length ? credits.complets : ["Aucune photo créditée."])].join("\n");
+  const creditsTexte = texteCredits({ entete: `Carrousel Perlimpinpin · ${candidatNom} · ${titre}`, entrees: credits.entrees });
 
   // Ce que la check-list « À relire avant de publier » vérifie d'elle-même.
   const erreurSur = (motif) => controle.erreurs.some((e) => motif.test(e));
@@ -247,8 +236,8 @@ export function carrouselRecit(donnees) {
     titresInformatifs: !erreurSur(/intertitre de rubrique/),
     insecables: true, // appliqués par le code avant le rendu (src/lib/ecriture-charte.js)
     couleurRegistre: true,
-    creditsPresents: !blocageArchive && (!photo || Boolean(creditsPhoto(photo))),
-    creditPhotoACompleter: creditACompleter(photo),
+    creditsPresents: credits.inconnues.length === 0,
+    creditPhotoACompleter: credits.inconnues.length > 0,
     sansResteMaquette: !erreurSur(/reste de maquette/),
     finConforme: true, // fin écrite par le code (TEXTES_FIN, formules fixes)
   };

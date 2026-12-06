@@ -24,7 +24,7 @@ function telechargerBlob(blob, nom) {
 }
 
 // `fichiersSupplementaires` : [{ nom, donnees }] ajoutés à l'archive (credits.txt) ;
-// `blocage` : raison qui interdit l'archive (crédit photo manquant) ;
+// `blocage` : raison qui interdit l'archive (texte trop long…) ;
 // `memoire` : { cle, valeur } écrit dans le navigateur une fois l'archive
 // téléchargée (photo du dernier carrousel du candidat) ;
 // `instagram` : { format, ficheId, reference, candidat, titre } affiche le
@@ -94,7 +94,7 @@ export default function CarrouselPartage({ vignettes, legendeInitiale, archive, 
         >
           {etat === "preparation" ? `Préparation de l’archive… ${progression}` : "Tout télécharger (.zip)"}
         </button>
-        {instagram ? <BoutonProgrammerInstagram instagram={instagram} vignettes={vignettes} legende={legende} blocage={blocage} /> : null}
+        {instagram ? <BoutonProgrammerInstagram instagram={instagram} vignettes={vignettes} legende={legende} credits={fichiersSupplementaires.find((x) => x.nom === "credits.txt")?.donnees ?? null} blocage={blocage} /> : null}
         <span className="text-xs text-zinc-500">
           {vignettes.length} slides + legende.txt{fichiersSupplementaires.map((x) => ` + ${x.nom}`).join("")}, dans {archive}
         </span>
