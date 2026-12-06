@@ -846,12 +846,22 @@ model TweetLongPublication {
   // Repris pour l'affichage
   candidat       String?
   titre          String?
-  // Corps écrit par le modèle (ou corrigé par Arno), sans la fin fixe
+  // Format de la publication (branche x-quatre-formats) : "tweet_long" |
+  // "carte" (fil de 4 tweets) | "chiffre" | "tient". Les lignes antérieures
+  // reçoivent "tweet_long" par la valeur par défaut.
+  format         String    @default("tweet_long")
+  // Corps écrit par le modèle (ou corrigé par Arno), sans la fin fixe.
+  // Formats carte, chiffre, tient : premier tweet AVEC ses marqueurs
+  // ({CANDIDAT}, {SCORE}…), repris de contenuComplet.reseaux
   corps          String    @default("")
   // Texte complet publié : corps + fin fixe écrite par le code (lien,
   // signature), figé à la validation
   texte          String    @default("")
-  // Carte score jointe : https://perlimpinpin.ai/api/carte/<id>?format=score
+  // Format carte : tweets 2 à 4 du fil, [{ corps (avec marqueurs), texte }] ;
+  // null pour les autres formats
+  tweetsFil      Json?
+  // Image prévue (https://perlimpinpin.ai/api/carte/<id>?format=…) ; à la
+  // publication, l'image réellement jointe (null : texte seul)
   imageUrl       String?
   // "propose" | "valide" | "en_cours" | "publie" | "simule" | "echec" | "rejete" | "non_servi"
   statut         String    @default("propose")
@@ -881,6 +891,7 @@ model TweetLongPublication {
   @@unique([jourParis, creneau])
   @@index([statut, ordre])
   @@index([ficheId])
+  @@index([ficheId, format])
 }
 
 // Fiches que le robot ne propose plus (deux refus des contrôles, ou rejet par
@@ -902,11 +913,16 @@ model TweetLongReglages {
   // Dernière mise en route : un créneau antérieur n'est pas noté « non servi »
   activeLe               DateTime?
   // Heures de Paris, "HH:MM", triées
-  creneaux               String[]  @default(["10:00", "18:00"])
+  creneaux               String[]  @default(["08:30", "12:30", "18:00", "21:00"])
   // Tweets proposés + validés que le robot de préparation garde d'avance
-  reserveCible           Int       @default(6)
-  // Alerte quand la file validée passe sous ce nombre (6 = 3 jours à 2 par jour)
-  seuilAlerte            Int       @default(6)
+  // (12 = 3 jours à 4 par jour)
+  reserveCible           Int       @default(12)
+  // Alerte quand la file validée passe sous ce nombre (8 = 2 jours à 4 par jour)
+  seuilAlerte            Int       @default(8)
+  // Poids du tirage des formats, en % : { tweet_long, carte, chiffre, tient }
+  poidsFormats           Json      @default("{\"tweet_long\": 25, \"carte\": 25, \"chiffre\": 25, \"tient\": 25}")
+  // Case « avec image » de chaque format
+  imagesFormats          Json      @default("{\"tweet_long\": false, \"carte\": true, \"chiffre\": true, \"tient\": true}")
   // Appels à Claude au plus par jour de Paris
   plafondGenerationsJour Int       @default(8)
   // Compteur du plafond : jour de Paris ("AAAA-MM-JJ") et nombre d'appels

@@ -14,14 +14,41 @@ export const maxDuration = 300;
 
 // Page de travail, pas une page du site public.
 export const metadata = {
-  title: "Tweets longs X — Perlimpinpin",
+  title: "Publications X — Perlimpinpin",
   robots: { index: false, follow: false },
 };
 
-// Tweet long automatique sur @PerlimpinpinAI : propositions du robot à
-// relire, file validée (deux tweets par jour par défaut, 10:00 et 18:00 heure
-// de Paris), réglages, état Buffer et historique. Réservée aux personnes
-// déverrouillées sur /test (même code d'édition).
+// Publications X automatiques sur @PerlimpinpinAI, en quatre formats (tweet
+// long, carte + fil, chiffre, tient / tient pas) : propositions du robot à
+// relire, file validée (quatre posts par jour par défaut, 08:30, 12:30, 18:00
+// et 21:00 heure de Paris), réglages, état Buffer et historique. Réservée aux
+// personnes déverrouillées sur /test (même code d'édition).
+// ?format=<format> filtre l'historique ; ?buffer=1 vérifie la connexion Buffer
+// (2 requêtes comptées dans les limites de l'API : plus à chaque affichage).
+
+const FORMATS = [
+  ["tweet_long", "Tweet long"],
+  ["carte", "Carte"],
+  ["chiffre", "Chiffre"],
+  ["tient", "Tient / tient pas"],
+];
+
+// Étiquette de format : jaune (couleur d'accent de la charte) pour tous, le
+// libellé fait la différence.
+function Etiquette({ libelle }) {
+  return <span className="rounded-full border border-yellow-400 bg-yellow-100 px-2 py-0.5 text-xs font-semibold text-zinc-900">{libelle}</span>;
+}
+
+function Apercu({ image, petit = false }) {
+  const taille = petit ? "h-16 w-16" : "h-48 w-48";
+  if (!image) return <span className={`flex ${taille} shrink-0 items-center justify-center rounded-md border border-dashed border-zinc-300 bg-zinc-50 text-center text-xs text-zinc-500`}>sans image</span>;
+  return (
+    <span className="flex flex-col gap-1">
+      <img src={image.url} alt={`Image prévue : ${image.nom}`} width={petit ? 64 : 192} height={petit ? 64 : 192} className={`${taille} shrink-0 rounded-md border border-zinc-200 object-cover`} />
+      {petit ? null : <span className="text-xs text-zinc-500">Image prévue : {image.nom}</span>}
+    </span>
+  );
+}
 
 const PASTILLES = {
   publie: { texte: "Publié", classe: "bg-emerald-100 text-emerald-900" },
@@ -32,17 +59,18 @@ const PASTILLES = {
 const dateCourte = (d) => (d ? new Date(d).toLocaleString("fr-FR", { timeZone: "Europe/Paris", dateStyle: "medium", timeStyle: "short" }) : "—");
 const nombreFr = (n) => n.toLocaleString("fr-FR");
 
-export default async function TweetsPage() {
+export default async function TweetsPage({ searchParams }) {
   const configuree = editionConfiguree();
   const editeur = configuree && (await isEditor());
+  const { format: filtreFormat, buffer } = (await searchParams) ?? {};
   let d = null;
   let erreur = null;
   if (editeur) {
     try {
-      d = await donneesPage({ prisma, fiches: fichesServeur });
+      d = await donneesPage({ prisma, fiches: fichesServeur, filtreFormat: typeof filtreFormat === "string" ? filtreFormat : null, verifierBuffer: buffer === "1" });
     } catch (error) {
       console.error("[tweet-long] page :", error?.code ?? error?.message);
-      erreur = error?.code === "P2021" ? "Les tables du tweet long n’existent pas encore en base (migration à appliquer)." : "Base indisponible.";
+      erreur = error?.code === "P2021" || error?.code === "P2022" ? "Les tables ou colonnes des publications X n’existent pas encore en base (migration à appliquer)." : "Base indisponible.";
     }
   }
 
@@ -57,9 +85,9 @@ export default async function TweetsPage() {
         </div>
 
         <header className="flex flex-col gap-2">
-          <h1 className="text-2xl font-bold tracking-tight">Tweets longs X</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Publications X</h1>
           <p className="text-sm text-zinc-600">
-            Le robot propose des tweets longs à partir des fiches publiées ; rien ne part sur @PerlimpinpinAI sans votre validation. Les tweets validés sont publiés par Buffer aux créneaux réglés (heure de Paris), dans l’ordre de la file.
+            Le robot propose des posts en quatre formats (tweet long, carte avec son fil de 4 tweets, chiffre, tient / tient pas) à partir des fiches publiées ; rien ne part sur @PerlimpinpinAI sans votre validation. Les posts validés sont publiés par Buffer aux créneaux réglés (heure de Paris), dans l’ordre de la file, jamais deux fois de suite sur le même candidat.
           </p>
         </header>
 
@@ -102,15 +130,24 @@ export default async function TweetsPage() {
                   {d.aRelire.map((t) => (
                     <li key={t.id} className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 sm:flex-row">
                       <div className="flex shrink-0 flex-col gap-2 sm:w-48">
-                        {t.imageUrl ? <img src={t.imageUrl} alt={`Carte score : ${t.titre ?? ""}`} width={192} height={192} className="h-48 w-48 rounded-md border border-zinc-200 object-cover" /> : null}
+                        <Etiquette libelle={t.libelleFormat} />
+                        <Apercu image={t.image} />
                         <span className="text-sm font-semibold">{t.candidat ?? "—"}</span>
                         <span className="text-sm text-zinc-700">{t.titre ?? `Fiche ${t.ficheId}`}</span>
-                        <span className="text-xs text-zinc-500">
-                          {nombreFr(t.caracteres)} caractères (corps : {nombreFr(t.caracteresCorps)})
-                        </span>
-                        <span className="text-xs text-zinc-500">
-                          {t.nbGenerations} génération{t.nbGenerations > 1 ? "s" : ""} · {Number(t.cout ?? 0).toFixed(3).replace(".", ",")} $
-                        </span>
+                        {t.format === "tweet_long" ? (
+                          <>
+                            <span className="text-xs text-zinc-500">
+                              {nombreFr(t.caracteres)} caractères (corps : {nombreFr(t.caracteresCorps)})
+                            </span>
+                            <span className="text-xs text-zinc-500">
+                              {t.nbGenerations} génération{t.nbGenerations > 1 ? "s" : ""} · {Number(t.cout ?? 0).toFixed(3).replace(".", ",")} $
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-xs text-zinc-500">
+                            {t.format === "carte" ? "Fil de 4 tweets" : `${nombreFr(t.caracteres)} / 280 caractères`} · repris de la fiche, sans appel à Claude
+                          </span>
+                        )}
                         <Link href={`/test/reseaux/${t.ficheId}`} className="text-xs underline underline-offset-2">
                           Fiche dans /test/reseaux
                         </Link>
@@ -142,24 +179,35 @@ export default async function TweetsPage() {
                 <PublierMaintenant desactive={!d.file.length} />
               </div>
               <p className="text-sm text-zinc-700">
-                Réserve : <strong>{d.reserve.nombre} tweet{d.reserve.nombre > 1 ? "s" : ""} validé{d.reserve.nombre > 1 ? "s" : ""}</strong>
-                {d.reserve.jours !== null ? `, soit ${String(d.reserve.jours).replace(".", ",")} jour${d.reserve.jours > 1 ? "s" : ""}` : ""} ({d.reserve.parJour} par jour, seuil d’alerte : {d.reglages.seuilAlerte}). Stock :{" "}
-                <strong>
-                  {d.stock} fiche{d.stock > 1 ? "s" : ""} publiée{d.stock > 1 ? "s" : ""}
-                </strong>{" "}
-                pas encore tweetée{d.stock > 1 ? "s" : ""} ni ignorée{d.stock > 1 ? "s" : ""}.
+                Réserve : <strong>{d.reserve.nombre} post{d.reserve.nombre > 1 ? "s" : ""} validé{d.reserve.nombre > 1 ? "s" : ""}</strong>
+                {d.reserve.jours !== null ? `, soit ${String(d.reserve.jours).replace(".", ",")} jour${d.reserve.jours > 1 ? "s" : ""}` : ""} ({d.reserve.parJour} par jour, seuil d’alerte : {d.reglages.seuilAlerte}).
               </p>
+              <ul className="flex flex-wrap gap-2 text-xs">
+                {FORMATS.map(([f, libelle]) => (
+                  <li key={f} className="rounded-full border border-zinc-200 bg-white px-3 py-1">
+                    <strong>{libelle}</strong> : {d.reserve.repartition[f]} validé{d.reserve.repartition[f] > 1 ? "s" : ""} · stock {d.stock[f]} fiche{d.stock[f] > 1 ? "s" : ""}
+                  </li>
+                ))}
+              </ul>
               {d.file.length ? (
                 <ol className="flex flex-col divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white">
                   {d.file.map((t, i) => (
                     <li key={t.id} className="flex flex-wrap items-center gap-4 p-3">
                       <span className="w-5 text-right text-sm font-semibold text-zinc-400">{i + 1}</span>
-                      <div className="flex min-w-48 flex-1 flex-col">
-                        <span className="text-sm font-semibold">{t.candidat ?? "—"}</span>
+                      <Apercu image={t.image} petit />
+                      <div className="flex min-w-48 flex-1 flex-col gap-0.5">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <Etiquette libelle={t.libelleFormat} />
+                          <span className="text-sm font-semibold">{t.candidat ?? "—"}</span>
+                        </span>
                         <span className="text-sm text-zinc-700">{t.titre ?? `Fiche ${t.ficheId}`}</span>
                         <span className="text-xs text-zinc-500">{t.extrait}</span>
                       </div>
-                      <span className="rounded-full bg-zinc-100 px-3 py-1 text-sm font-semibold text-zinc-800">{t.prevu ?? "—"}</span>
+                      <span className="flex flex-col items-end gap-1">
+                        <span className="rounded-full bg-zinc-100 px-3 py-1 text-sm font-semibold text-zinc-800">{t.prevu ?? "—"}</span>
+                        {t.passeraApres ? <span className="rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-semibold text-zinc-900">passera après {t.passeraApres}</span> : null}
+                        {t.avertissementRegles ? <span className="max-w-64 text-right text-xs text-red-700">{t.avertissementRegles}</span> : null}
+                      </span>
                       <BoutonsFile id={t.id} premier={i === 0} dernier={i === d.file.length - 1} />
                     </li>
                   ))}
@@ -168,7 +216,7 @@ export default async function TweetsPage() {
                 <p className="rounded-xl border border-zinc-200 bg-white p-4 text-sm text-zinc-600">File validée vide.</p>
               )}
               <p className="text-xs text-zinc-500">
-                Créneaux prévus{d.reglages.actif ? "" : " si la publication automatique est réactivée"} : {d.reglages.creneaux.join(" et ")} chaque jour (heure de Paris), dans l’ordre de la file. Un créneau manqué n’est pas rattrapé.
+                Créneaux prévus{d.reglages.actif ? "" : " si la publication automatique est réactivée"} : {d.reglages.creneaux.join(", ")} chaque jour (heure de Paris), dans l’ordre de la file, sauf si le post suivant est sur le même candidat que le précédent ou sur une fiche publiée sur X il y a moins de 3 jours : il passe alors après le premier post qui respecte ces règles. Un créneau manqué n’est pas rattrapé.
               </p>
             </section>
 
@@ -181,15 +229,32 @@ export default async function TweetsPage() {
                 <h2 className="text-lg font-semibold">État Buffer</h2>
                 <p>
                   Buffer :{" "}
-                  {d.etatX.etat === "connecte" ? <strong className="text-emerald-700">connecté</strong> : d.etatX.etat === "absent" ? <strong className="text-zinc-700">non configuré</strong> : <strong className="text-red-700">problème</strong>}
+                  {d.etatX.etat === "connecte" ? <strong className="text-emerald-700">connecté</strong> : d.etatX.etat === "absent" ? <strong className="text-zinc-700">non configuré</strong> : d.etatX.etat === "non_verifie" ? <strong className="text-zinc-700">non vérifié</strong> : <strong className="text-red-700">problème</strong>}
                 </p>
                 {d.etatX.detail ? <p className="text-xs text-zinc-500">{d.etatX.detail}</p> : null}
-                <p className="text-xs text-zinc-500">Vérifié à l’ouverture de la page par une lecture légère (liste des canaux), sans afficher la clé.</p>
+                <Link href="/test/tweets?buffer=1" className="self-start rounded-full border border-zinc-300 px-3 py-1 text-xs font-semibold hover:bg-zinc-100">
+                  Vérifier la connexion Buffer
+                </Link>
+                <p className="text-xs text-zinc-500">Lecture légère (liste des canaux), sans afficher la clé. Faite seulement à la demande : chaque vérification compte 2 requêtes dans la limite de Buffer (1 000 par mois en plan gratuit).</p>
               </div>
             </section>
 
             <section className="flex flex-col gap-3">
-              <h2 className="text-lg font-semibold">Historique</h2>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-lg font-semibold">Historique</h2>
+                <nav aria-label="Filtrer l’historique par format" className="flex flex-wrap gap-1.5 text-xs">
+                  {[[null, "Tous"], ...FORMATS].map(([f, libelle]) => (
+                    <Link
+                      key={libelle}
+                      href={f ? `/test/tweets?format=${f}` : "/test/tweets"}
+                      aria-current={d.filtreFormat === f ? "page" : undefined}
+                      className={`rounded-full border px-2.5 py-1 font-semibold ${d.filtreFormat === f ? "border-yellow-400 bg-yellow-100 text-zinc-900" : "border-zinc-300 text-zinc-700 hover:bg-zinc-100"}`}
+                    >
+                      {libelle}
+                    </Link>
+                  ))}
+                </nav>
+              </div>
               {d.historique.length ? (
                 <ul className="flex flex-col divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white">
                   {d.historique.map((t) => (
@@ -198,13 +263,14 @@ export default async function TweetsPage() {
                       <span className="font-semibold">{t.creneauLibelle ?? dateCourte(t.publieLe ?? t.tenteLe)}</span>
                       {t.statut !== "non_servi" ? (
                         <>
+                          <Etiquette libelle={t.libelleFormat} />
                           <span>{t.candidat ?? "—"}</span>
                           <span className="text-zinc-700">{t.titre ?? `Fiche ${t.ficheId}`}</span>
                         </>
                       ) : null}
                       {t.lienX ? (
                         <a href={t.lienX} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
-                          Voir sur X
+                          {t.format === "carte" ? "Voir le fil sur X" : "Voir sur X"}
                         </a>
                       ) : null}
                       {t.statut === "simule" ? <span className="text-xs text-zinc-500">simulé, sans Buffer</span> : null}
@@ -214,7 +280,7 @@ export default async function TweetsPage() {
                   ))}
                 </ul>
               ) : (
-                <p className="rounded-xl border border-zinc-200 bg-white p-4 text-sm text-zinc-600">Rien de publié pour l’instant.</p>
+                <p className="rounded-xl border border-zinc-200 bg-white p-4 text-sm text-zinc-600">{d.filtreFormat ? "Rien de publié dans ce format pour l’instant." : "Rien de publié pour l’instant."}</p>
               )}
 
               <h3 className="text-base font-semibold">Fiches ignorées ({d.ignorees.length})</h3>

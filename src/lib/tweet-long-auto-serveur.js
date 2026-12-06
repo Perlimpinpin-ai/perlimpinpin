@@ -2,7 +2,7 @@ import { prisma } from "./prisma.js";
 import { appelerClaude, cleApiConfiguree } from "./claude-reel.js";
 import { requeteTweetLong } from "./tweet-long.js";
 import { introPrecedente, lirePromptTweetLong } from "./tweet-long-serveur.js";
-import { publierTweet } from "./publication-x.js";
+import { publierFil, publierTweet } from "./publication-x.js";
 import { envoyerAlerteTweetLong } from "./tweet-long-auto-alertes.js";
 
 // Dépendances réelles du tweet long automatique (robots et /test/tweets) :
@@ -11,17 +11,23 @@ import { envoyerAlerteTweetLong } from "./tweet-long-auto-alertes.js";
 // Lecture seule des fiches : le robot n'écrit jamais dans Analyse.
 
 // Fiches publiées sur le site (jamais un brouillon), sans leur contenu.
-// → [{ ficheId, candidat, titre, publieLe }]
+// `aReseaux` : la dernière analyse publiée a des textes réseaux (étape 3 ter),
+// lu par Postgres sans rapatrier le contenu (formats carte, chiffre, tient).
+// → [{ ficheId, candidat, titre, publieLe, aReseaux }]
 async function listeFiches() {
-  const analyses = await prisma.analyse.findMany({
-    where: { statut: "publie" },
-    orderBy: { createdAt: "desc" },
-    select: { propositionId: true, publieLe: true, createdAt: true, proposition: { select: { titre: true, candidat: { select: { nom: true } } } } },
-  });
+  const [analyses, avecReseaux] = await Promise.all([
+    prisma.analyse.findMany({
+      where: { statut: "publie" },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, propositionId: true, publieLe: true, createdAt: true, proposition: { select: { titre: true, candidat: { select: { nom: true } } } } },
+    }),
+    prisma.$queryRaw`SELECT id FROM "Analyse" WHERE statut = 'publie' AND jsonb_exists("contenuComplet", 'reseaux')`,
+  ]);
+  const ids = new Set(avecReseaux.map((l) => l.id));
   const vues = new Map();
   for (const a of analyses) {
     if (vues.has(a.propositionId)) continue;
-    vues.set(a.propositionId, { ficheId: a.propositionId, candidat: a.proposition?.candidat?.nom ?? null, titre: a.proposition?.titre ?? null, publieLe: a.publieLe ?? a.createdAt ?? null });
+    vues.set(a.propositionId, { ficheId: a.propositionId, candidat: a.proposition?.candidat?.nom ?? null, titre: a.proposition?.titre ?? null, publieLe: a.publieLe ?? a.createdAt ?? null, aReseaux: ids.has(a.id) });
   }
   return [...vues.values()];
 }
@@ -56,6 +62,7 @@ export function dependancesServeur(extra = {}) {
     introPrecedente,
     cleConfiguree: cleApiConfiguree(),
     publier: (donnees) => publierTweet(donnees),
+    publierFil: (donnees) => publierFil(donnees),
     alerter: (d) => envoyerAlerteTweetLong(d),
     ...extra,
   };

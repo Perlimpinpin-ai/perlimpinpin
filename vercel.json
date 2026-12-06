@@ -4,6 +4,6 @@
     { "path": "/api/helloasso/sync", "schedule": "0 4 * * *" },
     { "path": "/api/cron/instagram", "schedule": "0 * * * *" },
     { "path": "/api/cron/tweet-long-preparation", "schedule": "0 * * * *" },
-    { "path": "/api/cron/tweet-long", "schedule": "0 * * * *" }
+    { "path": "/api/cron/tweet-long", "schedule": "0,30 * * * *" }
   ]
 }
