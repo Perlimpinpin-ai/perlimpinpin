@@ -59,7 +59,8 @@ async function ecrire({ prisma, analyse, contenu, contenuNouveau, sauvegarder })
 // `imagesRecentes({ theme, slug })` → { illustrations, photos } (le plus
 // récent d'abord). Renvoie { illustration (fichier), photo (numéro) }, null
 // pour ce qui manque à la bibliothèque.
-async function imagesRetenues({ proposition, recit, imagesRecentes, photos = PHOTOS_CANDIDATS }) {
+// `illustrations` : banque permise (remplissage automatique : licence connue), sinon toute la banque.
+async function imagesRetenues({ proposition, recit, imagesRecentes, photos = PHOTOS_CANDIDATS, illustrations = null }) {
   const slug = slugCandidat({ nom: proposition.candidat?.nom, photoUrl: proposition.candidat?.photoUrl });
   const recentes = imagesRecentes ? await imagesRecentes({ theme: proposition.theme, slug }) : null;
   const graine = `${proposition.id}-${recit.genereLe ?? ""}`;
@@ -69,6 +70,7 @@ async function imagesRetenues({ proposition, recit, imagesRecentes, photos = PHO
     sujet: recit.illustration_sujet ?? "",
     recentes: recentes?.illustrations ?? [],
     alea: aleaFiche(graine),
+    ...(illustrations ? { liste: illustrations } : {}),
   });
   const photo = choisirPhoto({ slug, recentes: recentes?.photos ?? [], graine, liste: photos });
   return { illustration: illustration?.fichier ?? null, photo: photo?.n ?? null };
@@ -103,7 +105,7 @@ export async function estimerRecitCore(propositionId, { brouillon, isEditor, pri
 //  - l'ancien carrousel gardé sous `precedent`, le journal `retours` conservé.
 // Renvoie { ok: true, simulation?, message, cout?, avertissements?, sauvegarde? }
 // ou { ok: false, erreur, cout? }.
-export async function genererRecitPourFicheCore(propositionId, { brouillon, isEditor, prisma, dryRun, cleConfiguree, generer, sauvegarder, imagesRecentes = null, photos = PHOTOS_CANDIDATS }) {
+export async function genererRecitPourFicheCore(propositionId, { brouillon, isEditor, prisma, dryRun, cleConfiguree, generer, sauvegarder, imagesRecentes = null, photos = PHOTOS_CANDIDATS, illustrations = null }) {
   const fiche = await cibleFiche(propositionId, { brouillon, isEditor, prisma });
   if (fiche.erreur) return fiche.erreur;
   const { proposition, analyse } = fiche;
@@ -132,7 +134,7 @@ export async function genererRecitPourFicheCore(propositionId, { brouillon, isEd
     return { ok: false, erreur: `Carrousel détaillé refusé après deux essais, rien n’est écrit. ${raisons}`, cout };
   }
 
-  const recit = avecImages(resultat.recit, await imagesRetenues({ proposition, recit: resultat.recit, imagesRecentes, photos }));
+  const recit = avecImages(resultat.recit, await imagesRetenues({ proposition, recit: resultat.recit, imagesRecentes, photos, illustrations }));
   const { ecrit, sauvegarde } = await ecrire({ prisma, analyse, contenu, contenuNouveau: contenuAvecRecit(contenu, recit), sauvegarder });
   if (!ecrit) {
     return { ok: false, erreur: "La fiche a été modifiée pendant la génération : rien n’est écrit. Recommencez.", cout };

@@ -59,8 +59,8 @@ function couverture(slide, m) {
   const titre = blocCouverture(slide.titre, m, { largeur: GEO.couvTitreLargeur });
   const sousTitre = bloc(slide.sousTitre, STYLES.sousTitre, GEO.couvTitreLargeur, m, { equilibre: true, gras: false });
   controleTitre(titre, "titre de couverture", d, 3);
-  const credits = slide.credits?.length ? bloc(slide.credits.join(" · "), STYLES.creditsCouverture, LARGEUR - 2 * 84, m, { gras: false }) : null;
-  return { titre, sousTitre, credits, hauteur: 0, debordements: d };
+  // Plus aucun crédit sur la couverture (src/lib/credits-photos.js).
+  return { titre, sousTitre, credits: null, hauteur: 0, debordements: d };
 }
 
 // --- Programme ------------------------------------------------------------------------

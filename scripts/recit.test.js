@@ -292,14 +292,14 @@ test("image de thème : thème de la fiche, mots-clés du modèle, dernière ima
   assert.equal(creditLegende(BIBLIO[0]), "Photo : A, Licence Pexels, Pexels https://pexels.com/1");
 });
 
-test("image de thème : bibliothèque vide → couverture sans illustration et avertissement ; sinon image et crédit dans la légende", () => {
+test("image de thème : bibliothèque vide → couverture sans illustration et avertissement ; sinon image, crédit dans credits.txt (jamais dans la légende)", () => {
   const vide = carrouselRecit(donneesRecit({ illustrations: [] }));
   assert.equal(vide.slides[0].illustration, null);
   assert.ok(vide.avertissements.some((a) => a.cle === "image de thème" && /ni dans le dossier de secours/.test(a.message)));
   const plein = carrouselRecit(donneesRecit({ illustrations: BIBLIO }));
   assert.ok(plein.slides[0].illustration.fichier.startsWith("illustrations/"));
-  assert.match(plein.legende, /Photo : [A-D], /);
-  assert.match(plein.credits, /Photo : [A-D], /);
+  assert.ok(!/Photo\s*:|Auteur/.test(plein.legende));
+  assert.match(plein.credits, /Image de thème\n  Auteur : [A-D]\n/);
   // Carrousel 6 slides : même image (même tirage stable pour la fiche).
   const six = controlerCarrousel({ ...donneesRecit({ illustrations: BIBLIO }), contenu: { ...FICHE, reseaux_recit: undefined } });
   assert.equal(six.slides[0].illustration.fichier, choisirIllustration({ theme: "economie", alea: aleaFiche("illustration-42"), liste: BIBLIO }).illustration.fichier);

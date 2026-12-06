@@ -5,6 +5,8 @@ import { prisma } from "./prisma.js";
 import { appelerClaude, cleApiConfiguree } from "./claude-reel.js";
 import { reponseDepuisRecit } from "./recit.js";
 import { recitDe } from "./carrousel-serveur.js";
+import { ILLUSTRATIONS } from "./illustrations.js";
+import { licenceConnue } from "./credits-photos.js";
 import { genererRecitPourFicheCore } from "./recit-action-core.js";
 import { genererRecitReel, imagesRecentes, sauvegarder } from "./recit-serveur.js";
 import { photosTirage } from "./photos-candidats-serveur.js";
@@ -28,6 +30,12 @@ import { imageSlideDetaillee } from "../app/api/carrousel/[id]/rendu-detaille.js
 // la fiche, et rien n'est écrit dans Analyse.
 
 export const nouvelId = () => `ig${randomBytes(12).toString("hex")}`;
+
+// Images de thème que le robot peut utiliser : licence connue (et auteur
+// connu si elle impose une attribution). Une image retenue à la génération
+// qui n'y est pas est remplacée par une autre de la banque, ou la couverture
+// part sans image de thème (papier jaune seul).
+export const illustrationsRobot = (liste = ILLUSTRATIONS) => liste.filter(licenceConnue);
 export const appelReel = (env = process.env) => env.VERCEL_ENV === "production";
 
 async function lireFicheEtAnalyse(ficheId) {
@@ -82,7 +90,7 @@ export function dependancesRemplissage({ env = process.env, alerter = (d) => env
     const contenu = contenusSimules.get(analyse.id) ?? analyse.contenuComplet ?? {};
     const a = { ...analyse, contenuComplet: contenu };
     recitsLus.set(ficheId, contenu.reseaux_recit ?? null);
-    return { ficheId, candidat: proposition.candidat?.nom ?? null, titre: proposition.titre ?? contenu.titre_fiche ?? null, contenu, publieLe: analyse.publieLe, proposition, analyse: a, carrousel: recitDe(proposition, a) };
+    return { ficheId, candidat: proposition.candidat?.nom ?? null, titre: proposition.titre ?? contenu.titre_fiche ?? null, contenu, publieLe: analyse.publieLe, proposition, analyse: a, carrousel: recitDe(proposition, a, { illustrations: illustrationsRobot() }) };
   }
 
   // Simulation : la « réponse du modèle » rejoue le carrousel déjà rangé.
@@ -114,6 +122,7 @@ export function dependancesRemplissage({ env = process.env, alerter = (d) => env
           sauvegarder,
           imagesRecentes,
           photos: photosTirage("mesure"),
+          illustrations: illustrationsRobot(),
         }),
       // Rendu, JPEG et dépôt de chaque slide → [{ url, largeur, hauteur }].
       async deposer(fiche, id) {

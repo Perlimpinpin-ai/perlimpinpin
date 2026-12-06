@@ -11,8 +11,9 @@ import { programmerPublication, verifierAvantProgrammation } from "./instagram/a
 // (src/lib/instagram-controles.js). Au clic : doublons → une requête par
 // slide vers /test/instagram/slide (JPEG sur Vercel Blob) → ligne en fin de
 // file avec la légende telle qu'elle est dans la zone de texte (figée).
-// `instagram` : { format, ficheId, reference, candidat, titre }.
-export default function BoutonProgrammerInstagram({ instagram, vignettes, legende, blocage }) {
+// `instagram` : { format, ficheId, reference, candidat, titre } ; `credits` :
+// contenu de credits.txt, gardé avec la publication (page /credits-photos).
+export default function BoutonProgrammerInstagram({ instagram, vignettes, legende, credits = null, blocage }) {
   const [etat, setEtat] = useState("repos"); // repos | envoi | fait | erreur
   const [message, setMessage] = useState("");
   const raison = blocageProgrammation({ blocage, legende, nombreSlides: vignettes.length });
@@ -40,7 +41,7 @@ export default function BoutonProgrammerInstagram({ instagram, vignettes, legend
         slides.push({ url: r.url, largeur: r.largeur, hauteur: r.hauteur });
       }
       setMessage("Ajout à la file…");
-      const p = await programmerPublication({ id: v.id, ...instagram, legende, slides });
+      const p = await programmerPublication({ id: v.id, ...instagram, legende, credits: typeof credits === "string" ? credits : null, slides });
       if (!p.ok) throw new Error(p.erreur);
       setEtat("fait");
       setMessage("");

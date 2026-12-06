@@ -97,10 +97,12 @@ function avertissementsImagesRecit(candidat, illustration, photo) {
 // contenuComplet.reseaux_recit ; `precedent` : sa version précédente ;
 // `photo` : numéro de la photo du candidat demandée (« Changer de photo ») ;
 // `image` : fichier de l'image de thème demandée (« Changer d'image »).
+// `illustrations` : bibliothèque d'images de thème permise (remplissage
+// automatique : seulement les images à licence connue), sinon toute la banque.
 // Chaque slide est mesurée (src/lib/mise-en-page-carrousel.js) : un texte
 // qui déborde ou un titre mal coupé devient un avertissement fort.
-export function recitDe(proposition, analyse, { precedent = false, photo = null, image = null } = {}) {
-  const recit = carrouselRecit({ ...donnees(proposition, analyse), precedent, photoDemandee: photo, illustrationDemandee: image, photos: photosTirage("mesure") });
+export function recitDe(proposition, analyse, { precedent = false, photo = null, image = null, illustrations = null } = {}) {
+  const recit = carrouselRecit({ ...donnees(proposition, analyse), precedent, photoDemandee: photo, illustrationDemandee: image, photos: photosTirage("mesure"), ...(illustrations ? { illustrations } : {}) });
   if (!recit) return recit;
   recit.avertissements.push(...avertissementsImagesRecit(proposition.candidat, recit.illustration, recit.photo));
   // Grain obligatoire sur tous les fonds (charte RS, page 10).

@@ -1,4 +1,5 @@
 import { del } from "@vercel/blob";
+import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { secretsEgaux } from "@/lib/helloasso-core";
 import { envoyerAlerteInstagram } from "@/lib/instagram-alertes";
@@ -35,6 +36,8 @@ export async function GET(request) {
   try {
     const r = await passageRobot({ prisma, alerter });
     const aPublie = r.resultat === "publie" || r.resultat === "echec";
+    // Nouveau carrousel publié : ses crédits apparaissent aussitôt sur /credits-photos.
+    if (r.resultat === "publie") revalidatePath("/credits-photos");
     const deps = dependancesRemplissage({ alerter });
     const remplissage = aPublie ? { resultat: "ignore", raison: "passage de publication" } : await remplirFile(deps).catch(enErreur("remplissage", { resultat: "erreur" }));
     const veto = await envoyerVeto({ prisma, alerter }).catch(enErreur("e-mail de 20h", null));

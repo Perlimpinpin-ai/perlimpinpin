@@ -206,13 +206,12 @@ test("bibliothèque de photos : entrées numérotées, liste réécrite, tirage 
 
 // --- Légende, crédits, mention @ ---------------------------------------------------------
 
-test("légende : 3 paragraphes, appel lien en bio, @ seulement si compte vérifié, hashtags 3 à 5, crédits", () => {
+test("légende : 3 paragraphes, appel lien en bio, @ seulement si compte vérifié, hashtags 3 à 5, aucun crédit photo", () => {
   const legende = legendeRecit({
     legende: { question: "Q {NOM} ?", avis: "Notre avis : A.", effet: "E." },
     candidatNom: "Fabien Roussel",
     theme: "economie",
     mention: "@fabien",
-    credits: ["Photo d’illustration : X / Pexels (Licence Pexels)"],
   });
   const blocs = legende.split("\n\n");
   assert.deepEqual(blocs.slice(0, 3), ["Q Fabien Roussel ?", "Notre avis : A.", "E."]);
@@ -222,7 +221,8 @@ test("légende : 3 paragraphes, appel lien en bio, @ seulement si compte vérifi
   assert.equal(controleHashtags(legende), null);
   assert.match(controleHashtags("#a #b"), /2 hashtag\(s\)/);
   assert.match(controleHashtags("#a #b #c #d #e #f"), /6 hashtag\(s\)/);
-  assert.match(blocs.at(-1), /^Photo d’illustration/);
+  assert.match(blocs.at(-1), /^#/, "la légende finit par les hashtags");
+  assert.ok(!/Photo\s*:/.test(legende));
   // Table : ancienne écriture lue par le carrousel 6 slides ; @ du détaillé seulement si verifie: true.
   const table = { A: "@a", B: { compte: "@b", verifie: false }, C: { compte: "c_c", verifie: true } };
   assert.equal(handleInstagram("A", table), "@a");
@@ -253,21 +253,23 @@ function donnees(modifs = {}) {
   };
 }
 
-test("carrousel : photo Commons tirée ou demandée, crédit sur la fin, credits.txt et la légende (pas sur la couverture) ; zip bloqué sans crédit ; candidat hors registre → refus", () => {
+test("carrousel : photo Commons tirée ou demandée ; crédits dans credits.txt seulement (fin : « Crédits photos : perlimpinpin.ai/credits-photos ») ; source inconnue = avertissement orange ; candidat hors registre → refus", () => {
   const c = carrouselRecit(donnees({ photoDemandee: 2 }));
   assert.equal(c.couleur.fond, "#B33A2B");
   assert.equal(c.couleur.bloc, "#1C2A5E");
   assert.ok(c.couleurAttribuee);
   assert.deepEqual(c.slides[0].photo, { n: 2, fichier: "carrousel/candidats/fabien-roussel/2.png" });
   assert.equal(c.slides[0].credits, undefined, "plus de crédit sur la couverture");
-  assert.deepEqual(c.slides.at(-1).credits, ["Photo : Anne Photo, CC BY 2.0, Wikimedia Commons"]);
-  assert.ok(c.credits.includes("Photo : A, Licence Pexels, Pexels https://pexels.com/1"));
-  assert.match(c.credits, /Photo : Anne Photo, CC BY 2\.0, Wikimedia Commons \(photo modifiée : détourage, noir et blanc\) https:\/\/commons\.wikimedia\.org\/wiki\/File:2/);
-  assert.match(c.legende, /Photo : Anne Photo, CC BY 2\.0, Wikimedia Commons/);
-  // Image de thème sous CC BY : crédit aussi sur la fin (2e ligne).
+  assert.deepEqual(c.slides.at(-1).credits, ["Crédits photos : perlimpinpin.ai/credits-photos"]);
+  assert.ok(!/Photo\s*:|Anne Photo|Pexels/.test(c.legende), "aucun crédit dans la légende");
+  assert.match(c.credits, /Photo du candidat\n  Auteur : Anne Photo\n  Licence : CC BY 2\.0\n  Texte de la licence : https:\/\/creativecommons\.org\/licenses\/by\/2\.0\/deed\.fr/);
+  assert.match(c.credits, /Lien : https:\/\/commons\.wikimedia\.org\/wiki\/File:2\n  Modifiée : détourage, noir et blanc/);
+  assert.match(c.credits, /Image de thème\n  Auteur : A\n  Licence : Licence Pexels\n  Source : Pexels\n  Lien : https:\/\/pexels\.com\/1/);
+  // Image de thème sous CC BY : rien de plus sur le post, crédit dans credits.txt.
   const ccby = carrouselRecit(donnees({ photoDemandee: 2, illustrations: [{ fichier: "illustrations/economie/caisse.jpg", theme: "economie", motsCles: ["caisse"], source: "Wikimedia Commons", auteur: "Zoé Photo", licence: "CC BY-SA 4.0", lien: "https://commons.wikimedia.org/wiki/File:Caisse.jpg" }] }));
-  assert.deepEqual(ccby.slides.at(-1).credits, ["Photo : Anne Photo, CC BY 2.0, Wikimedia Commons", "Photo : Zoé Photo, CC BY-SA 4.0, Wikimedia Commons"]);
-  assert.match(ccby.legende, /Photo : Zoé Photo, CC BY-SA 4\.0, Wikimedia Commons https:\/\/commons\.wikimedia\.org\/wiki\/File:Caisse\.jpg/);
+  assert.deepEqual(ccby.slides.at(-1).credits, ["Crédits photos : perlimpinpin.ai/credits-photos"]);
+  assert.ok(!/Zoé Photo/.test(ccby.legende));
+  assert.match(ccby.credits, /Auteur : Zoé Photo\n  Licence : CC BY-SA 4\.0\n  Texte de la licence : https:\/\/creativecommons\.org\/licenses\/by-sa\/4\.0\/deed\.fr/);
   // Photo retenue à la génération (reseaux_recit.photo) : reprise tant qu'aucune autre n'est demandée.
   const retenue = carrouselRecit(donnees({ contenu: { ...FICHE, reseaux_recit: { ...donnees().contenu.reseaux_recit, photo: 1 } } }));
   assert.equal(retenue.photo.n, 1);
@@ -278,10 +280,12 @@ test("carrousel : photo Commons tirée ou demandée, crédit sur la fin, credits
   assert.ok(c.avertissements.some((a) => a.cle === "photo" && /Seulement 2 photo\(s\)/.test(a.message)));
   assert.notEqual(carrouselRecit(donnees({ photoDemandee: 1 })).version, c.version);
   assert.equal(carrouselRecit(donnees()).photo.n, carrouselRecit(donnees()).photo.n);
-  // Photo sans auteur : archive bloquée.
+  // Photo sans auteur : avertissement orange « Source de la photo inconnue », plus de blocage.
   const sansCredit = carrouselRecit(donnees({ photos: [{ id: "c3", slug: "fabien-roussel", n: 1, fichier: "f.png", auteur: "", licence: "CC BY 2.0" }] }));
-  assert.match(sansCredit.blocageArchive, /Crédit manquant pour la photo 1/);
+  assert.equal(sansCredit.blocageArchive, null);
   assert.equal(sansCredit.controles.creditsPresents, false);
+  assert.ok(sansCredit.avertissements.some((a) => a.cle === "crédits" && !a.fort && /^Source de la photo inconnue/.test(a.message)));
+  assert.match(sansCredit.credits, /Source de la photo inconnue/);
   // Aucune photo gardée : silhouette grise, avertissement rouge, pas de blocage.
   const sans = carrouselRecit(donnees({ photos: [], handlesInstagram: {} }));
   assert.equal(sans.slides[0].photo, null);

@@ -58,7 +58,7 @@ export function urlSlideValide(url, id, n) {
 // → { publication } ou { erreurs }
 // `origine` : "manuel" (bouton) ou "auto" (remplissage automatique, avec le
 // coût et le nombre d'appels à Claude de sa génération).
-export async function programmerCore({ prisma, id, format, ficheId = null, reference, candidat = null, titre = null, legende, slides, verifierUrl = urlSlideValide, origine = "manuel", cout = 0, nbGenerations = 0 }) {
+export async function programmerCore({ prisma, id, format, ficheId = null, reference, candidat = null, titre = null, legende, credits = null, slides, verifierUrl = urlSlideValide, origine = "manuel", cout = 0, nbGenerations = 0 }) {
   const erreurs = [];
   if (!ID_PUBLICATION.test(String(id ?? ""))) erreurs.push("Identifiant de publication invalide.");
   if (!FORMATS_IG.includes(format)) erreurs.push(`Format inconnu : ${format}.`);
@@ -79,6 +79,7 @@ export async function programmerCore({ prisma, id, format, ficheId = null, refer
       titre: titre ? String(titre).slice(0, 300) : null,
       slides: slides.map((s) => s.url),
       legende: String(legende),
+      credits: credits ? String(credits).slice(0, 10000) : null,
       ordre: await ordreFinDeFile(prisma),
       statut: "en_attente",
       origine: origine === "auto" ? "auto" : "manuel",

@@ -35,7 +35,7 @@ test("crédits : « Photo : <credit> », « à compléter » avertit sans bloque
   assert.equal(creditACompleter(credite), false);
   const item = listeVerifications({ controles: { creditsPresents: true, creditPhotoACompleter: true } }).find((i) => i.cle === "credits");
   assert.equal(item.auto, true);
-  assert.equal(item.alerte, "Crédit photo à compléter");
+  assert.equal(item.alerte, "Source de la photo inconnue");
 });
 
 test("validation : choix appliqués au seul candidat, liste réécrite entre les repères", () => {

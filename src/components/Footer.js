@@ -22,6 +22,7 @@ const socialLinks = [
 const legalLinks = [
   { label: "Mentions légales", href: "/mentions-legales" },
   { label: "Confidentialité", href: "/confidentialite" },
+  { label: "Crédits photos", href: "/credits-photos" },
 ];
 
 function XIcon() {

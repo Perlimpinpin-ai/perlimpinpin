@@ -20,6 +20,8 @@ const STATIC_ROUTES = [
   "/dossiers",
   "/methode",
   "/a-propos",
+  // Crédits des images des carrousels Instagram (lien de la slide de fin).
+  "/credits-photos",
   // Pages des dossiers du registre (les dossiers non visibles en sont absents).
   ...getHorsSeries().map((hs) => `/dossiers/${hs.slug}`),
 ];

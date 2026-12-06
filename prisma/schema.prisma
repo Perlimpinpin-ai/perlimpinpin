@@ -753,6 +753,9 @@ model InstagramPublication {
   slides             String[]
   // Légende figée au moment de la programmation
   legende            String
+  // credits.txt figé au moment de la programmation (src/lib/credits-photos.js) :
+  // source, auteur, licence et lien de chaque image ; page /credits-photos
+  credits            String?
   // Position dans la file (le plus petit part en premier)
   ordre              Int
   // "en_attente" | "en_cours" | "publie" | "echec" | "retire" | "non_servi"

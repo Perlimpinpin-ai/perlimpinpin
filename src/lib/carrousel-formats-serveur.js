@@ -8,7 +8,8 @@ import { couleursCandidat } from "./charte-rs.js";
 import { assemblerProgramme, assemblerThematique, controlerProgramme, controlerThematique, messageProgramme, messageThematique, selectionProgramme, selectionThematique } from "./carrousel-formats.js";
 import { debordementsFormat } from "./mise-en-page-formats.js";
 import { mesureurCarrousel } from "./metriques-polices.js";
-import { choisirPhoto, creditACompleter, creditsPhoto, fichierPhoto } from "./photos-candidats.js";
+import { choisirPhoto, fichierPhoto } from "./photos-candidats.js";
+import { creditPhotoCandidat, SOURCE_INCONNUE } from "./credits-photos.js";
 import { photosTirage } from "./photos-candidats-serveur.js";
 import { existe, imagePrete, CHEMIN_GRAIN, SILHOUETTE_GRISE, taillePngPublic } from "./images-carrousel.js";
 
@@ -110,30 +111,29 @@ export function photoCandidat(candidat, { variante = "programme", graine = "" } 
   const photo = choisirPhoto({ slug, graine: `${graine}-${slug}`, liste: photosTirage(variante) });
   const chemin = fichierPhoto(photo, variante);
   if (photo && existe(chemin)) {
-    const credit = creditsPhoto(photo);
-    return { chemin, n: photo.n, detoure: variante === "programme" && Boolean(photo.deposee), credit: credit?.court ?? null, complet: credit?.complet ?? null, sansCredit: !credit, aCompleter: creditACompleter(photo) };
+    const credit = creditPhotoCandidat(photo);
+    return { chemin, n: photo.n, detoure: variante === "programme" && Boolean(photo.deposee), credit, inconnue: !credit.connue };
   }
-  return { chemin: null, silhouette: true, credit: null, complet: null, sansCredit: false, aCompleter: false };
+  return { chemin: null, silhouette: true, credit: null, inconnue: false };
 }
 
 function credits(candidats, options) {
   const photos = candidats.map((c) => ({ nom: c.nom, ...photoCandidat(c, options) }));
-  const sans = photos.filter((p) => p.sansCredit).map((p) => p.nom);
   const avertissements = [
     ...photos.filter((p) => p.silhouette).map((p) => ({ cle: "photo", fort: true, message: `Aucune photo préparée (non écartée) de ${p.nom} : silhouette grise. Déposez des photos dans photos-sources/ et lancez scripts/preparer-photos-candidats.py.` })),
-    ...photos.filter((p) => p.aCompleter).map((p) => ({ cle: "crédits", message: `Crédit photo à compléter (${p.nom}) : à saisir sur /test/photos-candidats.` })),
+    ...photos.filter((p) => p.inconnue).map((p) => ({ cle: "crédits", message: `${SOURCE_INCONNUE} (${p.nom} : à compléter sur /test/photos-candidats).` })),
   ];
+  // Crédits : credits.txt seulement (src/lib/credits-photos.js), jamais bloquants.
   return {
-    courts: [...new Set(photos.map((p) => p.credit).filter(Boolean))],
-    blocage: sans.length ? `Crédit manquant pour la photo de ${sans.join(", ")} (auteur ou licence) : pas d’archive.` : null,
+    entrees: photos.filter((p) => p.credit).map((p) => ({ ...p.credit, role: `Photo de ${p.nom}` })),
     avertissements,
-    aCompleter: photos.some((p) => p.aCompleter),
+    aCompleter: photos.some((p) => p.inconnue),
   };
 }
 
 function avecPhotos(resultat, c) {
   if (!resultat.slides?.length) return resultat;
-  return { ...resultat, avertissements: [...c.avertissements, ...resultat.avertissements], controles: { ...resultat.controles, creditPhotoACompleter: c.aCompleter } };
+  return { ...resultat, avertissements: [...c.avertissements, ...resultat.avertissements], controles: { ...resultat.controles, creditsPresents: !c.aCompleter, creditPhotoACompleter: c.aCompleter } };
 }
 
 // --- Assemblage ------------------------------------------------------------------------
@@ -145,7 +145,7 @@ export function carrouselProgramme({ candidat, fiches, ordres, reponse, pictos, 
   const controle = controlerProgramme(reponse, { candidatNom: candidat.nom, fiches: selection.fiches });
   if (!controle.valide) return { erreurs: controle.erreurs, slides: [] };
   const c = credits([candidat], { variante: "programme", graine });
-  const resultat = assemblerProgramme({ candidatNom: candidat.nom, photoUrl: candidat.photoUrl, fiches: selection.fiches, programme: controle.programme, credits: c.courts, blocageCredits: c.blocage, ...(pictos ? { pictos } : {}) });
+  const resultat = assemblerProgramme({ candidatNom: candidat.nom, photoUrl: candidat.photoUrl, fiches: selection.fiches, programme: controle.programme, credits: c.entrees, ...(pictos ? { pictos } : {}) });
   return avecPhotos(finaliser(resultat, controle.avertissements), c);
 }
 
@@ -155,7 +155,7 @@ export function carrouselThematique({ theme, candidats, reponse, couleursThemes,
   const controle = controlerThematique(reponse, { theme, candidats: selection.candidats });
   if (!controle.valide) return { erreurs: controle.erreurs, slides: [] };
   const c = credits(selection.candidats, { variante: "thematique", graine });
-  const resultat = assemblerThematique({ theme, candidats: selection.candidats, thematique: controle.thematique, credits: c.courts, blocageCredits: c.blocage, ...(couleursThemes ? { couleursThemes } : {}), ...(pictos ? { pictos } : {}) });
+  const resultat = assemblerThematique({ theme, candidats: selection.candidats, thematique: controle.thematique, credits: c.entrees, ...(couleursThemes ? { couleursThemes } : {}), ...(pictos ? { pictos } : {}) });
   return avecPhotos(finaliser(resultat, controle.avertissements), c);
 }
 

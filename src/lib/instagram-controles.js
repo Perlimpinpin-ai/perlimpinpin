@@ -61,7 +61,7 @@ export function controlerProgrammation({ legende, dimensions }) {
 
 // Raison qui grise le bouton « Programmer sur Instagram », ou null.
 // `blocage` : exactement la même alerte que celle qui bloque « Tout
-// télécharger (.zip) » (crédit photo manquant, texte trop long sur une
+// télécharger (.zip) » (texte trop long sur une
 // slide…), calculée côté serveur et passée telle quelle à CarrouselPartage :
 // on la reprend, on ne refait pas ces contrôles. S'y ajoutent les limites
 // propres à Instagram connues avant l'envoi (nombre de slides, légende).

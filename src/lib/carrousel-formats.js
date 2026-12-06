@@ -1,3 +1,4 @@
+import { MENTION_CREDITS, texteCredits } from "./credits-photos.js";
 import { criteresPrincipaux } from "./criteresScore.js";
 import { formatScore } from "./score.js";
 import { nombresHorsFiche } from "./nombres-fiche.js";
@@ -262,12 +263,21 @@ function sourceFiche(f) {
   return sourcesPrincipales(f.contenu)[0] ?? "";
 }
 
+// credits.txt d'un format : entrées de src/lib/credits-photos.js (ou, pour les
+// anciens appels, lignes de texte gardées telles quelles).
+function creditsTexte(entete, credits) {
+  if (credits.every((c) => typeof c === "string")) return [entete, "", ...(credits.length ? credits : ["Aucune photo."])].join("\n");
+  return texteCredits({ entete, entrees: credits.filter((c) => typeof c === "object") });
+}
+
 // Carrousel « analyse de programme ». Renvoie { slides, couleur, legende,
 // credits, moyenne, avertissements, blocage, controles } ou { blocage } si le
 // candidat n'est pas au registre. `programme` : réponse contrôlée.
-// `credits` : crédits des photos Commons utilisées ; `blocageCredits` : photo
-// utilisée sans auteur ni licence (contrôle bloquant), sinon null.
-export function assemblerProgramme({ candidatNom, photoUrl = null, fiches, programme, pictos = PICTOS_THEMES, credits = [], blocageCredits = null }) {
+// `credits` : crédits des photos des candidats (entrées de
+// src/lib/credits-photos.js, ou lignes de texte), écrits dans credits.txt
+// seulement : rien sur les slides ni dans la légende (la fin porte
+// MENTION_CREDITS). Une source inconnue n'est qu'un avertissement (orange).
+export function assemblerProgramme({ candidatNom, photoUrl = null, fiches, programme, pictos = PICTOS_THEMES, credits = [] }) {
   const couleur = couleursCandidat(candidatNom);
   if (!couleur) return { slides: [], blocage: controleRegistre(candidatNom), avertissements: [] };
   const avertissements = [];
@@ -284,11 +294,11 @@ export function assemblerProgramme({ candidatNom, photoUrl = null, fiches, progr
   const famille = nomDeFamille(candidatNom);
   const piedTexte = `${candidatNom} · Programme`;
   const brutes = [
-    { type: "couverture", titre: `On a noté ==${NB_MESURES_PROGRAMME} mesures== de ${famille.replace(/\s+/g, " ")}.`, sousTitre: SOUS_TITRE_PROGRAMME, cartes: mesures.map((m) => ({ theme: m.theme, themeNom: m.themeNom, picto: m.picto })), credits },
+    { type: "couverture", titre: `On a noté ==${NB_MESURES_PROGRAMME} mesures== de ${famille.replace(/\s+/g, " ")}.`, sousTitre: SOUS_TITRE_PROGRAMME, cartes: mesures.map((m) => ({ theme: m.theme, themeNom: m.themeNom, picto: m.picto })) },
     { type: "ensemble", moyenne, verdict: verdictDe(moyenne), titre: programme.ensemble.titre, mesures: mesures.map(({ rang, theme, themeNom, picto, note, verdict, titre }) => ({ rang, theme, themeNom, picto, note, verdict, titre })) },
     ...mesures.map((m) => ({ type: "mesure", suffixe: `mesure-${m.rang}`, ...m, total6: NB_MESURES_PROGRAMME })),
     { type: "avisProgramme", avis: programme.avis.avis, solide: { ...solide, phrase: programme.avis.solide }, fragile: { ...fragile, phrase: programme.avis.fragile } },
-    { type: "fin", pluriel: true, sources: [...new Set(fiches.flatMap((f) => sourcesPrincipales(f.contenu).slice(0, 1)))].slice(0, 3), credits },
+    { type: "fin", pluriel: true, sources: [...new Set(fiches.flatMap((f) => sourcesPrincipales(f.contenu).slice(0, 1)))].slice(0, 3), credits: [MENTION_CREDITS] },
   ];
   const slides = numeroter(brutes).map((s) => ({ ...s, pied: piedTexte }));
   const sommes = fiches.map((f) => {
@@ -304,16 +314,15 @@ export function assemblerProgramme({ candidatNom, photoUrl = null, fiches, progr
     nomFamilleCouverture: !contientPrenom(brutes[0].titre, candidatNom),
     insecables: true,
     couleurRegistre: true,
-    creditsPresents: !blocageCredits,
+    creditsPresents: true,
     notesReelles: fiches.every((f) => aUneNote(f.score)),
     moyenneExacte: moyenne === moyenneNotes(slides.filter((s) => s.type === "mesure").map((s) => s.note)),
     sansResteMaquette: true,
     finConforme: true,
   };
   if (!controles.sommeSousNotes) avertissements.push({ cle: "notes", fort: true, message: "La somme des sous-notes d’une fiche n’égale pas sa note." });
-  if (blocageCredits) avertissements.push({ cle: "crédits", fort: true, message: blocageCredits });
-  else if (!credits.length) avertissements.push({ cle: "photo", message: "Aucune photo Commons validée : vignettes du site sur les slides (photos à cocher sur /test/photos-candidats)." });
-  const legende = [programme.legende.question, programme.legende.avis, programme.legende.effet, "Lisez les analyses complètes et aidez-nous à les améliorer sur notre site : lien en bio.", `#Présidentielle2027 #${famille.replace(/[^\p{L}]/gu, "")} #Perlimpinpin`, credits.join("\n")]
+  if (!credits.length) avertissements.push({ cle: "photo", message: "Aucune photo Commons validée : vignettes du site sur les slides (photos à cocher sur /test/photos-candidats)." });
+  const legende = [programme.legende.question, programme.legende.avis, programme.legende.effet, "Lisez les analyses complètes et aidez-nous à les améliorer sur notre site : lien en bio.", `#Présidentielle2027 #${famille.replace(/[^\p{L}]/gu, "")} #Perlimpinpin`]
     .filter(Boolean)
     .join("\n\n");
   return {
@@ -321,9 +330,9 @@ export function assemblerProgramme({ candidatNom, photoUrl = null, fiches, progr
     couleur,
     moyenne,
     legende,
-    credits: [`Carrousel Perlimpinpin · ${candidatNom} · 6 mesures`, "", ...(credits.length ? credits : ["Aucune photo créditée."])].join("\n"),
+    credits: creditsTexte(`Carrousel Perlimpinpin · ${candidatNom} · 6 mesures`, credits),
     avertissements,
-    blocage: blocageCredits,
+    blocage: null,
     controles,
     archive: `programme-${slugCandidat({ nom: candidatNom, photoUrl })}.zip`,
   };
@@ -331,7 +340,7 @@ export function assemblerProgramme({ candidatNom, photoUrl = null, fiches, progr
 
 // Carrousel « thématique ». `candidats` : sélection en ordre alphabétique
 // ({ nom, photoUrl, fiche | null }) ; `thematique` : réponse contrôlée.
-export function assemblerThematique({ theme, candidats, thematique, couleursThemes, pictos = PICTOS_THEMES, credits = [], blocageCredits = null }) {
+export function assemblerThematique({ theme, candidats, thematique, couleursThemes, pictos = PICTOS_THEMES, credits = [] }) {
   const slug = resolveTheme(theme);
   const couleur = couleursTheme(slug, couleursThemes);
   const nomTheme = nomCourtTheme(slug);
@@ -351,11 +360,11 @@ export function assemblerThematique({ theme, candidats, thematique, couleursThem
   const classement = fichesCandidats.filter((c) => !c.sansProposition).sort((a, b) => b.note - a.note || nomDeFamille(a.nom).localeCompare(nomDeFamille(b.nom), "fr"));
   const piedTexte = `${nomTheme} · Les candidats`;
   const brutes = [
-    { type: "couverture", titre: `${nomTheme} : ce que proposent les ==candidats.==`, sousTitre: SOUS_TITRE_THEMATIQUE, picto: pictos[slug] ?? null, medaillons: fichesCandidats.map(({ nom, photoUrl, couleur: cc }) => ({ nom, famille: nomDeFamille(nom), photoUrl, couleur: cc })), credits },
+    { type: "couverture", titre: `${nomTheme} : ce que proposent les ==candidats.==`, sousTitre: SOUS_TITRE_THEMATIQUE, picto: pictos[slug] ?? null, medaillons: fichesCandidats.map(({ nom, photoUrl, couleur: cc }) => ({ nom, famille: nomDeFamille(nom), photoUrl, couleur: cc })) },
     { type: "constatTheme", ...thematique.constat },
     ...fichesCandidats.map((c, i) => ({ type: "candidat", suffixe: `candidat-${i + 1}`, ...c })),
     { type: "comparatif", avis: thematique.avis.avis, classement: classement.map(({ nom, note, verdict, couleur: cc }) => ({ nom, note, verdict, couleur: cc })) },
-    { type: "fin", pluriel: true, sources: [...new Set(ordonnes.filter((c) => c.fiche).flatMap((c) => sourcesPrincipales(c.fiche.contenu).slice(0, 1)))].slice(0, 3), credits },
+    { type: "fin", pluriel: true, sources: [...new Set(ordonnes.filter((c) => c.fiche).flatMap((c) => sourcesPrincipales(c.fiche.contenu).slice(0, 1)))].slice(0, 3), credits: [MENTION_CREDITS] },
   ];
   const slides = numeroter(brutes).map((s) => ({ ...s, pied: piedTexte }));
   const ordreSlides = slides.filter((s) => s.type === "candidat").map((s) => s.nom);
@@ -368,24 +377,23 @@ export function assemblerThematique({ theme, candidats, thematique, couleursThem
     nomFamilleCouverture: true,
     insecables: true,
     couleurRegistre: true,
-    creditsPresents: !blocageCredits,
+    creditsPresents: true,
     notesReelles: fichesCandidats.every((c) => c.sansProposition || Number.isFinite(c.note)),
     ordreAlphabetique: ordreSlides.join("|") === ordreAlphabetique(ordreSlides, (n) => n).join("|"),
     sansResteMaquette: true,
     finConforme: true,
   };
-  if (blocageCredits) avertissements.push({ cle: "crédits", fort: true, message: blocageCredits });
-  else if (!credits.length) avertissements.push({ cle: "photo", message: "Aucune photo Commons validée : vignettes du site sur les slides (photos à cocher sur /test/photos-candidats)." });
-  const legende = [thematique.legende.question, thematique.legende.avis, thematique.legende.effet, "Lisez les analyses complètes et aidez-nous à les améliorer sur notre site : lien en bio.", `#Présidentielle2027 #${nomTheme.normalize("NFD").replace(/[^\p{L}]/gu, "")} #Perlimpinpin`, credits.join("\n")]
+  if (!credits.length) avertissements.push({ cle: "photo", message: "Aucune photo Commons validée : vignettes du site sur les slides (photos à cocher sur /test/photos-candidats)." });
+  const legende = [thematique.legende.question, thematique.legende.avis, thematique.legende.effet, "Lisez les analyses complètes et aidez-nous à les améliorer sur notre site : lien en bio.", `#Présidentielle2027 #${nomTheme.normalize("NFD").replace(/[^\p{L}]/gu, "")} #Perlimpinpin`]
     .filter(Boolean)
     .join("\n\n");
   return {
     slides,
     couleur,
     legende,
-    credits: [`Carrousel Perlimpinpin · ${nomTheme} · ${ordonnes.length} candidats`, "", ...(credits.length ? credits : ["Aucune photo créditée."])].join("\n"),
+    credits: creditsTexte(`Carrousel Perlimpinpin · ${nomTheme} · ${ordonnes.length} candidats`, credits),
     avertissements,
-    blocage: blocageCredits,
+    blocage: null,
     controles,
     archive: `thematique-${slug}.zip`,
   };
