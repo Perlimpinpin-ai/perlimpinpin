@@ -22,7 +22,7 @@ import { CRENEAUX_DEFAUT, creneauCourant, dateDuJour, instantParis, jourDeDate, 
 export const STATUTS = ["en_attente", "en_cours", "publie", "echec", "retire", "non_servi"];
 export const EN_COURS_MAX_MS = 10 * 60 * 1000;
 export const JOURS_AVANT_MENAGE = 30;
-export const REGLAGES_DEFAUT = { actif: false, creneaux: CRENEAUX_DEFAUT, seuilAlerte: 6 };
+export const REGLAGES_DEFAUT = { actif: false, creneaux: CRENEAUX_DEFAUT, seuilAlerte: 6, remplissageAuto: false, reserveCible: 4, generationsMaxParJour: 6 };
 export const CRENEAUX_MAX = 6;
 
 export const publicationAutorisee = (env = process.env) => env.VERCEL_ENV === "production";
@@ -46,7 +46,7 @@ export async function lireReglages(prisma) {
 // Le robot passe une fois par heure (à l'heure pile) : un créneau à 10:30 est
 // servi au passage de 11:00, et deux créneaux dans la même heure se
 // gêneraient (le premier serait noté « non servi »). 23:00 au plus.
-export function validerReglages({ actif, creneaux, seuilAlerte }) {
+export function validerReglages({ actif, creneaux, seuilAlerte, remplissageAuto, reserveCible, generationsMaxParJour }) {
   const bruts = (Array.isArray(creneaux) ? creneaux : []).map((c) => String(c ?? "").trim()).filter(Boolean);
   if (!bruts.length) return { erreur: "Au moins un créneau." };
   const illisible = bruts.find((c) => minutesDepuisHeure(c) === null);
@@ -58,7 +58,29 @@ export function validerReglages({ actif, creneaux, seuilAlerte }) {
   if (new Set(heures).size !== heures.length) return { erreur: "Un seul créneau par heure : le robot passe une fois par heure." };
   const seuil = Number(seuilAlerte);
   if (!Number.isInteger(seuil) || seuil < 0 || seuil > 100) return { erreur: "Seuil d’alerte : un nombre entier entre 0 et 100." };
-  return { donnees: { actif: Boolean(actif), creneaux: liste, seuilAlerte: seuil } };
+  const donnees = { actif: Boolean(actif), creneaux: liste, seuilAlerte: seuil };
+  // Remplissage automatique de la file (src/lib/instagram-remplissage.js),
+  // quand le formulaire l'envoie.
+  if (reserveCible !== undefined || generationsMaxParJour !== undefined || remplissageAuto !== undefined) {
+    const r = validerReglagesRemplissage({ remplissageAuto, reserveCible, generationsMaxParJour });
+    if (r.erreur) return r;
+    Object.assign(donnees, r.donnees);
+  }
+  return { donnees };
+}
+
+const entier = (v, min, max) => {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= min && n <= max ? n : null;
+};
+
+// Réglages du remplissage automatique (src/lib/instagram-remplissage.js) → { donnees } ou { erreur }.
+export function validerReglagesRemplissage({ remplissageAuto, reserveCible, generationsMaxParJour }) {
+  const reserve = entier(reserveCible, 0, 30);
+  if (reserve === null) return { erreur: "Réserve cible : un nombre entier entre 0 et 30." };
+  const plafond = entier(generationsMaxParJour, 0, 30);
+  if (plafond === null) return { erreur: "Générations par jour : un nombre entier entre 0 et 30." };
+  return { donnees: { remplissageAuto: Boolean(remplissageAuto), reserveCible: reserve, generationsMaxParJour: plafond } };
 }
 
 // Enregistre les réglages ; note l'heure de mise en route quand on (ré)active.
@@ -122,8 +144,8 @@ export async function reessayer(prisma, id, nouvelId) {
   if (deja) return { ok: false };
   const tete = await prisma.instagramPublication.aggregate({ where: { statut: "en_attente" }, _min: { ordre: true } });
   const ordre = (tete?._min?.ordre ?? (await ordreFinDeFile(prisma))) - 1;
-  const { ficheId, format, reference, candidat, titre, slides, legende } = p;
-  const copie = await prisma.instagramPublication.create({ data: { id: nouvelId, ficheId, format, reference, candidat, titre, slides, legende, ordre, statut: "en_attente" } });
+  const { ficheId, format, reference, candidat, titre, slides, legende, origine = "manuel" } = p;
+  const copie = await prisma.instagramPublication.create({ data: { id: nouvelId, ficheId, format, reference, candidat, titre, slides, legende, ordre, statut: "en_attente", origine } });
   return { ok: true, id: copie.id };
 }
 
@@ -181,6 +203,8 @@ async function publierVerrouillee({ prisma, client, publication, env, attente, a
       data: { statut: "publie", mediaId: r.mediaId, permalink: r.permalink, publieLe: new Date(), simulation: r.simulation, erreur: null },
     });
     log.log(`[instagram] ${r.simulation ? "simulation (sans media_publish)" : "publié"} : ${publication.id} (${publication.creneau})`);
+    // E-mail après chaque publication : lien du post, fiche, origine.
+    await alerter({ type: "publie", publication: p });
     return { resultat: "publie", publication: p };
   } catch (error) {
     const erreur = masquer(error?.message ?? "erreur inconnue").slice(0, 1000);

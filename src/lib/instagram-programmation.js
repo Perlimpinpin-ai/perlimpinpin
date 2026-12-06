@@ -56,7 +56,9 @@ export function urlSlideValide(url, id, n) {
 
 // Crée la ligne en fin de file. `slides` : [{ url, largeur, hauteur }] dans l'ordre.
 // → { publication } ou { erreurs }
-export async function programmerCore({ prisma, id, format, ficheId = null, reference, candidat = null, titre = null, legende, slides, verifierUrl = urlSlideValide }) {
+// `origine` : "manuel" (bouton) ou "auto" (remplissage automatique, avec le
+// coût et le nombre d'appels à Claude de sa génération).
+export async function programmerCore({ prisma, id, format, ficheId = null, reference, candidat = null, titre = null, legende, slides, verifierUrl = urlSlideValide, origine = "manuel", cout = 0, nbGenerations = 0 }) {
   const erreurs = [];
   if (!ID_PUBLICATION.test(String(id ?? ""))) erreurs.push("Identifiant de publication invalide.");
   if (!FORMATS_IG.includes(format)) erreurs.push(`Format inconnu : ${format}.`);
@@ -79,6 +81,9 @@ export async function programmerCore({ prisma, id, format, ficheId = null, refer
       legende: String(legende),
       ordre: await ordreFinDeFile(prisma),
       statut: "en_attente",
+      origine: origine === "auto" ? "auto" : "manuel",
+      cout: Number(cout) || 0,
+      nbGenerations: Number.isInteger(nbGenerations) ? nbGenerations : 0,
     },
   });
   return { publication };

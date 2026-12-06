@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { descendre, enregistrerReglages, monter, publierMaintenant, reessayerPublication, retirerDeLaFile } from "./actions";
+import { descendre, enregistrerReglages, monter, publierMaintenant, reessayerPublication, remettreDansLeStock, retirerDeLaFile } from "./actions";
 
 // Commandes de /test/instagram (chaque action revérifie le mode édition).
 
@@ -103,6 +103,21 @@ export function FormulaireReglages({ reglages }) {
         Seuil d’alerte (carrousels en attente)
         <input type="number" min={0} max={100} value={valeurs.seuilAlerte} onChange={(e) => setValeurs({ ...valeurs, seuilAlerte: e.target.value })} className="w-20 rounded-md border border-zinc-300 px-2 py-1" />
       </label>
+      <fieldset className="flex flex-col gap-2 border-t border-zinc-200 pt-3">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={valeurs.remplissageAuto} onChange={(e) => setValeurs({ ...valeurs, remplissageAuto: e.target.checked })} className="h-4 w-4" />
+          <span className="font-semibold">Remplissage automatique de la file</span>
+        </label>
+        <span className="text-xs text-zinc-500">Le robot ajoute lui-même une fiche publiée tirée au hasard à chaque passage, tant que la file est sous la réserve. E-mail à 20h avec les carrousels du lendemain.</span>
+        <label className="flex items-center justify-between gap-2">
+          Réserve cible (carrousels en attente)
+          <input type="number" min={0} max={30} value={valeurs.reserveCible} onChange={(e) => setValeurs({ ...valeurs, reserveCible: e.target.value })} className="w-20 rounded-md border border-zinc-300 px-2 py-1" />
+        </label>
+        <label className="flex items-center justify-between gap-2">
+          Générations au plus par jour (appels à Claude)
+          <input type="number" min={0} max={30} value={valeurs.generationsMaxParJour} onChange={(e) => setValeurs({ ...valeurs, generationsMaxParJour: e.target.value })} className="w-20 rounded-md border border-zinc-300 px-2 py-1" />
+        </label>
+      </fieldset>
       <div className="flex items-center gap-2">
         <button type="submit" disabled={enCours || !modifie} className="rounded-full bg-zinc-900 px-4 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-40">
           Enregistrer
@@ -158,5 +173,38 @@ export function PublierMaintenant({ desactive }) {
       {message ? <span className="text-emerald-700">{message}</span> : null}
       {erreur ? <span className="basis-full text-red-700">{erreur}</span> : null}
     </form>
+  );
+}
+
+// « Remettre dans le stock » : la fiche ignorée peut de nouveau être tirée.
+export function RemettreDansLeStock({ ficheId }) {
+  const { enCours, erreur, lancer } = useAction();
+  return (
+    <>
+      <button type="button" className={petit} disabled={enCours} onClick={() => lancer(() => remettreDansLeStock(ficheId))}>
+        Remettre dans le stock
+      </button>
+      {erreur ? <span className="text-xs text-red-700">{erreur}</span> : null}
+    </>
+  );
+}
+
+// « Aperçu » : les slides du carrousel (JPEG déposés sur Vercel Blob), dans l'ordre.
+export function Apercu({ slides, ouvertAuDepart = false }) {
+  const [ouvert, setOuvert] = useState(ouvertAuDepart);
+  return (
+    <>
+      <button type="button" className={petit} onClick={() => setOuvert(!ouvert)} aria-expanded={ouvert}>
+        {ouvert ? "Masquer l’aperçu" : "Aperçu"}
+      </button>
+      {ouvert ? (
+        <div className="flex basis-full gap-2 overflow-x-auto pb-1">
+          {slides.map((url, i) => (
+            // eslint-disable-next-line @next/next/no-img-element -- JPEG déjà au format, servis par Vercel Blob.
+            <img key={`${url}-${i}`} src={url} alt={`Slide ${i + 1}`} width={216} height={270} className="h-[270px] w-[216px] shrink-0 rounded-md border border-zinc-200 object-cover" />
+          ))}
+        </div>
+      ) : null}
+    </>
   );
 }

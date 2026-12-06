@@ -2,10 +2,12 @@ import { configInstagram, creerClientInstagram, erreurDeJeton } from "./instagra
 import { creneauCourant, dateDuJour, instantParis, jourParis, jourSuivant, libelleCreneau, minutesDepuisHeure, normaliserCreneaux } from "./instagram-horaire.js";
 import { fileAttente, lireReglages, modeSimulation, planning, publicationAutorisee } from "./instagram-robot.js";
 import { creerBaseMemoire } from "./instagram-memoire.js";
+import { coutDuJour, generationsDuJour, SEUIL_STOCK, SEUIL_STOCK_BAS, stockFiches } from "./instagram-remplissage.js";
 
 // Données de la page /test/instagram. Source : la base (prisma), ou, pour la
 // démonstration locale (INSTAGRAM_DEMO=1, jamais sur Vercel), une base en
-// mémoire de quatre carrousels qui n'écrit nulle part.
+// mémoire de quatre carrousels qui n'écrit nulle part (ajoutés par le
+// remplissage automatique, simulé), avec un stock fictif de 17 fiches.
 
 export const demoActive = (env = process.env) => env.INSTAGRAM_DEMO === "1" && !env.VERCEL;
 
@@ -15,14 +17,18 @@ export function baseDemonstration(maintenant = new Date()) {
   const heure = 3600 * 1000;
   const hier = jourSuivant(jourParis(maintenant), -1);
   const slides = (photo) => [`/photos/${photo}.jpg`, `/photos/${photo}.jpg`];
-  const attente = (id, ordre, candidat, titre, photo, extra = {}) => ({ id, ficheId: ordre, format: "une mesure", reference: `fiche-${ordre}`, candidat, titre, slides: slides(photo), legende: "…", ordre, statut: "en_attente", jourParis: null, creneau: null, simulation: false, creeLe: maintenant, ...extra });
+  const attente = (id, ordre, candidat, titre, photo, extra = {}) => ({ id, ficheId: ordre, format: "une mesure", reference: `fiche-${ordre}`, candidat, titre, slides: slides(photo), legende: "…", ordre, statut: "en_attente", jourParis: null, creneau: null, simulation: false, creeLe: maintenant, origine: "auto", cout: 0.06, nbGenerations: 1, ...extra });
   baseDemo = creerBaseMemoire({
-    reglages: { id: 1, actif: true, activeLe: new Date(maintenant.getTime() - 72 * heure), creneaux: ["10:00", "18:00"], seuilAlerte: 6, alerteFileLe: null, majLe: maintenant },
+    reglages: { id: 1, actif: true, activeLe: new Date(maintenant.getTime() - 72 * heure), creneaux: ["10:00", "18:00"], seuilAlerte: 6, alerteFileLe: null, majLe: maintenant, remplissageAuto: true, reserveCible: 4, generationsMaxParJour: 6, generationsJour: jourParis(maintenant), generationsCompte: 3, coutJour: 0.1842 },
+    ignorees: [
+      { id: "ign-demo1", ficheId: 27, candidat: "Jordan Bardella", titre: "Priorité nationale au logement social", raison: "Texte trop long sur la slide 4 : pas d’archive. Régénérez ces slides (ou toutes) pour que le modèle raccourcisse les textes.", creeLe: new Date(maintenant.getTime() - 30 * heure) },
+      { id: "ign-demo2", ficheId: 33, candidat: "Jean-Luc Mélenchon", titre: "Retraite à 60 ans", raison: "retirée par Arno", creeLe: new Date(maintenant.getTime() - 50 * heure) },
+    ],
     publications: [
       attente("demo1", 12, "Raphaël Glucksmann", "Profs augmentés de 10 %", "raphael-glucksmann"),
-      attente("demo2", 31, "Édouard Philippe", "Retraite à 67 ans", "edouard-philippe"),
-      attente("demo3", 40, null, "Thématique : Sécurité", "bruno-retailleau", { ficheId: null, format: "thématique", reference: "thematique/securite" }),
-      attente("demo4", 44, "Marine Tondelier", "Taxe sur les jets privés", "marine-tondelier"),
+      attente("demo2", 31, "Édouard Philippe", "Retraite à 67 ans", "edouard-philippe", { cout: 0, nbGenerations: 0 }),
+      attente("demo3", 40, "Bruno Retailleau", "Expulsion des étrangers délinquants", "bruno-retailleau"),
+      attente("demo4", 44, "Marine Tondelier", "Taxe sur les jets privés", "marine-tondelier", { cout: 0.1242, nbGenerations: 2 }),
       { id: "demo5", ficheId: 8, format: "une mesure", reference: "fiche-8", candidat: "Marine Le Pen", titre: "TVA à 0 % sur 100 produits", slides: slides("marine-le-pen"), legende: "…", ordre: 2, statut: "publie", jourParis: dateDuJour(hier), creneau: "18:00", simulation: true, publieLe: new Date(maintenant.getTime() - 20 * heure), tenteLe: new Date(maintenant.getTime() - 20 * heure), creeLe: maintenant },
       { id: "demo6", ficheId: 5, format: "une mesure", reference: "fiche-5", candidat: "Gabriel Attal", titre: "Service national universel", slides: slides("gabriel-attal"), legende: "…", ordre: 1, statut: "echec", jourParis: dateDuJour(hier), creneau: "10:00", erreur: "conteneur carrousel : Only photo or video can be accepted as media type. (code 9004/2207052)", tenteLe: new Date(maintenant.getTime() - 28 * heure), creeLe: maintenant },
     ],
@@ -61,14 +67,19 @@ async function etatCompte(env, fetchFn) {
   return { jeton, quota: quota.status === "fulfilled" ? quota.value : { erreur: String(quota.reason?.message ?? "quota illisible").slice(0, 300) } };
 }
 
-export async function donneesPage({ prisma, env = process.env, maintenant = new Date(), fetch: fetchFn = globalThis.fetch }) {
+// `fiches` : { liste() } des fiches publiées sur le site (stock du remplissage automatique).
+export async function donneesPage({ prisma, fiches = null, env = process.env, maintenant = new Date(), fetch: fetchFn = globalThis.fetch }) {
   const demo = demoActive(env);
   const base = demo ? baseDemonstration(maintenant) : prisma;
-  const [reglages, file, historique] = await Promise.all([
+  const sourceFiches = demo ? fichesDemonstration : fiches;
+  const [reglages, file, historique, ignorees] = await Promise.all([
     lireReglages(base),
     fileAttente(base),
     base.instagramPublication.findMany({ where: { statut: { in: ["publie", "echec", "non_servi"] } }, orderBy: { creeLe: "desc" }, take: 60 }),
+    base.instagramFicheIgnoree.findMany({ orderBy: { creeLe: "desc" } }),
   ]);
+  const stock = sourceFiches ? await stockFiches(base, await sourceFiches.liste(), { creneaux: reglages.creneaux }) : null;
+  const jour = jourParis(maintenant);
   const prevus = await planning({ prisma: base, reglages, file, maintenant });
   historique.sort((a, b) => new Date(b.tenteLe ?? b.publieLe ?? b.creeLe) - new Date(a.tenteLe ?? a.publieLe ?? a.creeLe));
   // « Réessayer » seulement si aucune copie n'attend déjà.
@@ -82,7 +93,10 @@ export async function donneesPage({ prisma, env = process.env, maintenant = new 
 
   return {
     demo,
-    reglages: { actif: reglages.actif, creneaux: normaliserCreneaux(reglages.creneaux), seuilAlerte: reglages.seuilAlerte },
+    reglages: { actif: reglages.actif, creneaux: normaliserCreneaux(reglages.creneaux), seuilAlerte: reglages.seuilAlerte, remplissageAuto: Boolean(reglages.remplissageAuto), reserveCible: reglages.reserveCible ?? 4, generationsMaxParJour: reglages.generationsMaxParJour ?? 6 },
+    stock: stock ? { ...stock, niveau: niveauStock(stock.nombre) } : null,
+    ignorees,
+    generations: { aujourdhui: generationsDuJour(reglages, jour), max: reglages.generationsMaxParJour ?? 6, cout: coutDuJour(reglages, jour) },
     file: file.map((p, i) => ({ ...p, prevu: libellePrevu(prevus[i], maintenant) })),
     reserve: r,
     historique: historique.map((p) => ({ ...p, creneauLibelle: p.jourParis && p.creneau ? libelleCreneau({ jour: new Date(p.jourParis).toISOString().slice(0, 10), creneau: p.creneau }) : null, peutReessayer: p.statut === "echec" && !enFile.has(p.reference) })),
@@ -93,6 +107,16 @@ export async function donneesPage({ prisma, env = process.env, maintenant = new 
     simulation: demo || modeSimulation(env),
   };
 }
+
+// Stock fictif de la démonstration : 17 fiches publiées jamais passées sur Instagram.
+export const fichesDemonstration = {
+  async liste() {
+    return Array.from({ length: 17 }, (_, i) => ({ ficheId: 100 + i, candidat: `Candidat ${i % 5}`, titre: `Fiche ${100 + i}`, publieLe: null }));
+  },
+};
+
+// Bandeau du stock : rouge sous 6 fiches, orange sous 20.
+export const niveauStock = (nombre) => (nombre < SEUIL_STOCK_BAS ? "rouge" : nombre < SEUIL_STOCK ? "orange" : null);
 
 // Base à utiliser par les actions de la page : la démonstration en mémoire
 // si elle est active, sinon la vraie base.
