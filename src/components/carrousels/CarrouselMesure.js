@@ -366,7 +366,7 @@ function Avis({ mise, couleur, images }) {
       </div>
       {points.map((p, i) => (
         <div key={i} style={{ display: "flex", marginTop: 12 }}>
-          <div style={{ display: "flex", width: 36, height: STYLES.courant.taille * STYLES.courant.interligne, alignItems: "center", fontFamily: FAMILLES.titre, fontSize: 38, color: couleur.accentCreme }}>•</div>
+          <div style={{ display: "flex", width: 36, height: p.style.taille * p.style.interligne, alignItems: "center", fontFamily: FAMILLES.titre, fontSize: p.style.taille, color: couleur.accentCreme }}>•</div>
           <Lignes b={p} couleurGras={MARQUE.encre} />
         </div>
       ))}

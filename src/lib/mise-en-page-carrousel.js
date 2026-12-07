@@ -12,8 +12,9 @@ import { FORMULES, insecables } from "./ecriture-charte.js";
 //    lignes : ce qui est mesuré est ce qui est dessiné ;
 //  - les titres sont répartis sur des lignes équilibrées, jamais un mot seul
 //    en bout de ligne ;
-//  - tailles FIXES (texte courant 38 px, 24 px au moins pour les plus petits) :
-//    on ne réduit jamais la police ;
+//  - tailles de la charte (texte courant 38 px, 24 px au moins pour les plus
+//    petits) ; seul l'ajustement de dernier recours (src/lib/ajustement-carrousel.js)
+//    réduit la police d'un champ, jusqu'à 90 % au plus (slide.echelles) ;
 //  - chaque bloc est empilé à sa position réelle (y, hauteur), avec les mêmes
 //    écarts que le rendu. Zones RÉSERVÉES : le pied de page et la bande de
 //    hachures (slides 2 à 8), le collage de la couverture (bloc foncé, photo
@@ -91,6 +92,7 @@ export const ECARTS = {
 // zone de contenu. Aucun texte ne doit y entrer.
 export const ZONE_PIED = { nom: "le pied de page", x: 0, y: BAS_ZONE, largeur: LARGEUR, hauteur: HAUTEUR - BAS_ZONE };
 export const TITRES_LIGNES_MAX = 3;
+export const AVIS_LIGNES_MAX = 4; // « Notre avis : … » (slide 7)
 export const PICTO = 132; // picto pixel art (src/lib/pictos-charte.js, pixel de 6 px)
 
 // Couverture, calée sur le modèle Teddy Riner (docs/prompt-carrousel.md, section 4).
@@ -168,6 +170,30 @@ export function placementCandidat({ largeur, hauteur, cadrage = null }, boites =
 }
 
 const PLACE_PICTO = PICTO + 40;
+
+// Largeurs de texte (px) des champs écrits par le modèle, partagées par la
+// mise en page ci-dessous et par les budgets en caractères
+// (src/lib/budgets-carrousel.js) : une seule source.
+export const LARGEURS_TEXTE = {
+  couverture: COUVERTURE.largeurTitre - 2 * COUVERTURE.paddingSurlignage, // colonne de la question
+  couvertureLarge: LARGEUR - 2 * COUVERTURE.marge - 2 * COUVERTURE.paddingSurlignage, // question de plus de 3 lignes
+  pleine: LARGEUR_UTILE, // titres, explications, sources
+  tuile: (LARGEUR_UTILE - ECARTS.tuileGap) / 2 - 2 * 24, // détail d'un chiffre clé
+  carteProposition: LARGEUR_UTILE - 2 * ECARTS.paddingCarteX - 8,
+  carte: LARGEUR_UTILE - 2 * ECARTS.paddingCarteX, // effets, mesures d'ailleurs
+  point: LARGEUR_UTILE - 2 * ECARTS.paddingCarteX - 36, // points « ce qui tient / coince » (puce de 36 px)
+};
+
+// Style réduit d'un champ (ajustement de dernier recours) : taille et
+// espacement à l'échelle, jamais en dessous de ECHELLE_MIN (90 % de la charte).
+export const ECHELLE_MIN = 0.9;
+export function styleA(style, echelle = 1) {
+  const e = Math.max(ECHELLE_MIN, Math.min(1, Number(echelle) || 1));
+  if (e === 1) return style;
+  return { ...style, taille: Math.round(style.taille * e * 10) / 10, espacement: Math.round(style.espacement * e * 100) / 100, echelle: e };
+}
+// Échelle d'un champ d'une slide (clé du modèle : « avis.coince.1 »).
+const echelleDe = (slide, champ) => slide?.echelles?.[champ] ?? 1;
 
 // --- Coupure des lignes ------------------------------------------------------------
 
@@ -273,8 +299,8 @@ export function bloc(texte, style, largeur, mesurer, { equilibre = false, gras =
 }
 
 // Titre de couverture : mots avec surlignage jaune (==…==), lignes équilibrées.
-export function blocCouverture(question, mesurer, { largeur = null } = {}) {
-  const style = STYLES.couverture;
+export function blocCouverture(question, mesurer, { largeur = null, echelle = 1 } = {}) {
+  const style = styleA(STYLES.couverture, echelle);
   const mots = [];
   for (const { texte, jaune } of morceauxSurlignes(apostrophes(question))) {
     for (const mot of texte.split(/[ \t\n]+/).filter(Boolean)) {
@@ -288,7 +314,7 @@ export function blocCouverture(question, mesurer, { largeur = null } = {}) {
   // la couverture) si le titre dépasserait 3 lignes : au-delà, le sous-titre
   // descendrait sur le collage. La taille ne change jamais.
   let coupe = couperEquilibre(mots, (largeur ?? COUVERTURE.largeurTitre) - 2 * COUVERTURE.paddingSurlignage, e);
-  if (!largeur && coupe.lignes.length > 3) coupe = couperEquilibre(mots, LARGEUR - 2 * COUVERTURE.marge - 2 * COUVERTURE.paddingSurlignage, e);
+  if (!largeur && coupe.lignes.length > 3) coupe = couperEquilibre(mots, LARGEURS_TEXTE.couvertureLarge, e);
   const { lignes, malCoupe } = coupe;
   return { lignes, style, espace: e, hauteur: lignes.length * style.taille * style.interligne, malCoupe };
 }
@@ -338,20 +364,22 @@ export function controleZones(boites, zones, champs, debordements) {
   debordements.push({ bloc: noms.join(" ; "), raison: `${manque} px de trop`, champs, manque });
 }
 
-export function controleTitre(b, nom, debordements, max = TITRES_LIGNES_MAX) {
-  if (b.malCoupe) debordements.push({ bloc: nom, raison: "titre mal coupé (mot seul en bout de ligne ou mot trop long)" });
-  if (b.lignes.length > max) debordements.push({ bloc: nom, raison: `${b.lignes.length} lignes (${max} au plus)` });
+// `champ` : clé du modèle à raccourcir (relance ciblée).
+export function controleTitre(b, nom, debordements, max = TITRES_LIGNES_MAX, champ = null) {
+  const champs = champ ? { champs: [champ] } : {};
+  if (b.malCoupe) debordements.push({ bloc: nom, raison: "titre mal coupé (mot seul en bout de ligne ou mot trop long)", ...champs });
+  if (b.lignes.length > max) debordements.push({ bloc: nom, raison: `${b.lignes.length} lignes (${max} au plus)`, ...champs });
 }
 
 function miseEnPageCouverture(slide, m) {
   const debordements = [];
-  const titre = blocCouverture(slide.question, m);
+  const titre = blocCouverture(slide.question, m, { echelle: echelleDe(slide, "couverture.question") });
   const sousTitre = bloc(slide.sousTitre, STYLES.sousTitre, COUVERTURE.largeurSousTitre, m, { equilibre: true, gras: false });
-  controleTitre(titre, "question de couverture", debordements, 5);
+  controleTitre(titre, "question de couverture", debordements, 5, "couverture.question");
   // Chaque ligne du titre et du sous-titre, à sa place réelle, ne doit pas
   // toucher le collage (photo du candidat, bloc foncé, papier jaune).
   const hauteur = titre.hauteur + COUVERTURE.ecartSousTitre + sousTitre.hauteur;
-  const hTitre = STYLES.couverture.taille * STYLES.couverture.interligne;
+  const hTitre = titre.style.taille * titre.style.interligne;
   const hSous = STYLES.sousTitre.taille * STYLES.sousTitre.interligne;
   const pad = COUVERTURE.paddingSurlignage;
   const boites = [
@@ -367,23 +395,23 @@ function miseEnPageCouverture(slide, m) {
 
 function miseEnPageConstat(slide, m) {
   const d = [];
-  const titre = bloc(slide.titre, STYLES.titre, LARGEUR_UTILE, m, { equilibre: true });
-  controleTitre(titre, "titre du constat", d);
-  const explication = bloc(slide.explication, STYLES.courant, LARGEUR_UTILE, m);
-  const largeurTuile = (LARGEUR_UTILE - ECARTS.tuileGap) / 2;
-  const interieurTuile = largeurTuile - 2 * 24;
+  const s = (style, champ) => styleA(style, echelleDe(slide, champ));
+  const titre = bloc(slide.titre, s(STYLES.titre, "constat.titre"), LARGEURS_TEXTE.pleine, m, { equilibre: true });
+  controleTitre(titre, "titre du constat", d, TITRES_LIGNES_MAX, "constat.titre");
+  const explication = bloc(slide.explication, s(STYLES.courant, "constat.explication"), LARGEURS_TEXTE.pleine, m);
+  const interieurTuile = LARGEURS_TEXTE.tuile;
   const tuiles = slide.chiffres.map((chiffre, i) => {
     const valeur = m(chiffre.valeur, STYLES.valeur.taille, STYLES.valeur.police, STYLES.valeur.espacement);
-    const detail = bloc(chiffre.detail, STYLES.petit, interieurTuile, m, { gras: false });
-    if (valeur > interieurTuile) d.push({ bloc: `chiffre ${i + 1} (« ${chiffre.valeur} »)`, raison: "valeur plus large que la tuile" });
-    if (detail.lignes.length > 2) d.push({ bloc: `chiffre ${i + 1} (détail)`, raison: `${detail.lignes.length} lignes (2 au plus)` });
+    const detail = bloc(chiffre.detail, s(STYLES.petit, `constat.chiffres.${i}.detail`), interieurTuile, m, { gras: false });
+    if (valeur > interieurTuile) d.push({ bloc: `chiffre ${i + 1} (« ${chiffre.valeur} »)`, raison: "valeur plus large que la tuile", champs: [`constat.chiffres.${i}.valeur`] });
+    if (detail.lignes.length > 2) d.push({ bloc: `chiffre ${i + 1} (détail)`, raison: `${detail.lignes.length} lignes (2 au plus)`, champs: [`constat.chiffres.${i}.detail`] });
     return { ...chiffre, detail };
   });
   const rangees = Math.ceil(tuiles.length / 2);
-  const interieurCarte = LARGEUR_UTILE - 2 * ECARTS.paddingCarteX - 8;
-  const proposition = bloc(slide.proposition, STYLES.courant, interieurCarte, m);
-  const imprecisions = slide.imprecisions ? bloc(slide.imprecisions, STYLES.secondaire, interieurCarte, m) : null;
-  const sources = slide.sources ? bloc(`Source : ${slide.sources}`, STYLES.sources, LARGEUR_UTILE, m, { gras: false }) : null;
+  const interieurCarte = LARGEURS_TEXTE.carteProposition;
+  const proposition = bloc(slide.proposition, s(STYLES.courant, "constat.proposition"), interieurCarte, m);
+  const imprecisions = slide.imprecisions ? bloc(slide.imprecisions, s(STYLES.secondaire, "constat.imprecisions"), interieurCarte, m) : null;
+  const sources = slide.sources ? bloc(`Source : ${slide.sources}`, s(STYLES.sources, "constat.sources"), LARGEURS_TEXTE.pleine, m, { gras: false }) : null;
   const hauteurCarte = 2 * ECARTS.paddingCarte + ECARTS.bordCarte + hTexte(proposition) + (imprecisions ? 12 + hTexte(imprecisions) : 0);
   const { hauteur, boites } = empiler([
     ["étiquette « Le constat »", ECARTS.etiquette],
@@ -402,9 +430,9 @@ function miseEnPageConstat(slide, m) {
 export const HAUTEUR_CRITERE = ECARTS.critereLigne + ECARTS.critereBarreEcart + ECARTS.critereBarre;
 function miseEnPageNote(slide, m) {
   const d = [];
-  const titre = bloc(slide.titre, STYLES.titreNote, LARGEUR_UTILE, m, { equilibre: true });
-  controleTitre(titre, "titre d’avis", d);
-  const explication = bloc(slide.explication, STYLES.courant, LARGEUR_UTILE, m);
+  const titre = bloc(slide.titre, styleA(STYLES.titreNote, echelleDe(slide, "note.titre")), LARGEURS_TEXTE.pleine, m, { equilibre: true });
+  controleTitre(titre, "titre d’avis", d, TITRES_LIGNES_MAX, "note.titre");
+  const explication = bloc(slide.explication, styleA(STYLES.courant, echelleDe(slide, "note.explication")), LARGEURS_TEXTE.pleine, m);
   const criteres = slide.criteres.map((c) => ({ label: c.label, note: c.note, max: c.max }));
   const { hauteur, boites } = empiler([
     ["étiquette « La note »", ECARTS.etiquette],
@@ -419,12 +447,12 @@ function miseEnPageNote(slide, m) {
 
 function miseEnPageEffets(slide, m) {
   const d = [];
-  const titre = bloc(slide.titre, STYLES.titre, LARGEUR_UTILE, m, { equilibre: true });
-  controleTitre(titre, "titre", d);
-  const interieur = LARGEUR_UTILE - 2 * ECARTS.paddingCarteX;
-  const effets = slide.effets.map((effet) => ({ ...effet, corps: bloc(effet.texte, STYLES.courant, interieur, m) }));
-  const hEffet = (e) => 2 * 22 + ECARTS.bordCarte + ECARTS.enteteCarte + 8 + hTexte(e.corps);
   const partie = slide.onglet === "long" ? "long_terme" : "court_terme";
+  const titre = bloc(slide.titre, styleA(STYLES.titre, echelleDe(slide, `${partie}.titre`)), LARGEURS_TEXTE.pleine, m, { equilibre: true });
+  controleTitre(titre, "titre", d, TITRES_LIGNES_MAX, `${partie}.titre`);
+  const interieur = LARGEURS_TEXTE.carte;
+  const effets = slide.effets.map((effet, i) => ({ ...effet, corps: bloc(effet.texte, styleA(STYLES.courant, echelleDe(slide, `${partie}.effets.${i}.texte`)), interieur, m) }));
+  const hEffet = (e) => 2 * 22 + ECARTS.bordCarte + ECARTS.enteteCarte + 8 + hTexte(e.corps);
   const { hauteur, boites } = empiler([
     ["onglets", ECARTS.onglets],
     ["titre", hTexte(titre), ECARTS.bloc],
@@ -436,16 +464,17 @@ function miseEnPageEffets(slide, m) {
 
 function miseEnPageAilleurs(slide, m) {
   const d = [];
-  const titre = bloc(slide.titre, STYLES.titre, LARGEUR_UTILE, m, { equilibre: true });
-  controleTitre(titre, "titre", d);
-  const interieur = LARGEUR_UTILE - 2 * ECARTS.paddingCarteX;
-  const mesures = slide.mesures.map((mesure) => ({
+  const s = (style, champ) => styleA(style, echelleDe(slide, champ));
+  const titre = bloc(slide.titre, s(STYLES.titre, "ailleurs.titre"), LARGEURS_TEXTE.pleine, m, { equilibre: true });
+  controleTitre(titre, "titre", d, TITRES_LIGNES_MAX, "ailleurs.titre");
+  const interieur = LARGEURS_TEXTE.carte;
+  const mesures = slide.mesures.map((mesure, i) => ({
     ...mesure,
-    faitBloc: bloc(mesure.fait, STYLES.courant, interieur, m),
-    resultatBloc: mesure.resultat ? bloc(mesure.resultat, STYLES.courant, interieur, m) : null,
+    faitBloc: bloc(mesure.fait, s(STYLES.courant, `ailleurs.mesures.${i}.fait`), interieur, m),
+    resultatBloc: mesure.resultat ? bloc(mesure.resultat, s(STYLES.courant, `ailleurs.mesures.${i}.resultat`), interieur, m) : null,
   }));
   const hMesure = (x) => 2 * ECARTS.paddingCarte + ECARTS.bordCarte + 48 + 10 + hTexte(x.faitBloc) + (x.resultatBloc ? 8 + hTexte(x.resultatBloc) : 0);
-  const sources = slide.sources ? bloc(`Source : ${slide.sources}`, STYLES.sources, LARGEUR_UTILE, m, { gras: false }) : null;
+  const sources = slide.sources ? bloc(`Source : ${slide.sources}`, s(STYLES.sources, "ailleurs.sources"), LARGEURS_TEXTE.pleine, m, { gras: false }) : null;
   const { hauteur, boites } = empiler([
     ["étiquette « Ailleurs ou avant »", ECARTS.etiquette],
     ["titre", hTexte(titre), ECARTS.apresEtiquette],
@@ -459,13 +488,13 @@ function miseEnPageAilleurs(slide, m) {
 function miseEnPageAvis(slide, m) {
   const d = [];
   // Titre « Notre avis : … », puis la formule fixe « Ce qui tient… et ce qui coince. »
-  const avis = bloc(`Notre avis : ${avisMinuscule(slide.avis)}`, STYLES.titreAvis, LARGEUR_UTILE, m, { equilibre: true });
-  controleTitre(avis, "notre avis", d, 4);
+  const avis = bloc(`Notre avis : ${avisMinuscule(slide.avis)}`, styleA(STYLES.titreAvis, echelleDe(slide, "avis.avis")), LARGEURS_TEXTE.pleine, m, { equilibre: true });
+  controleTitre(avis, "notre avis", d, AVIS_LIGNES_MAX, "avis.avis");
   const bilan = bloc(FORMULES.bilan, STYLES.bilan, LARGEUR_UTILE, m, { gras: false });
-  const interieur = LARGEUR_UTILE - 2 * ECARTS.paddingCarteX - 36;
-  const points = (liste) => liste.map((p) => bloc(p, STYLES.courant, interieur, m));
-  const tient = points(slide.tient);
-  const coince = points(slide.coince);
+  const interieur = LARGEURS_TEXTE.point;
+  const points = (liste, cle) => liste.map((p, i) => bloc(p, styleA(STYLES.courant, echelleDe(slide, `avis.${cle}.${i}`)), interieur, m));
+  const tient = points(slide.tient, "tient");
+  const coince = points(slide.coince, "coince");
   const hCarte = (liste) => 2 * ECARTS.paddingCarte + ECARTS.bordCarte + ECARTS.enteteCarte + liste.reduce((t, p) => t + 12 + hTexte(p), 0);
   const { hauteur, boites } = empiler([
     ["notre avis", hTexte(avis)],
@@ -545,5 +574,5 @@ export function debordementsCarrousel(slides, mesurer) {
 
 // Avertissement lisible d'un débordement.
 export function messageDebordement(d) {
-  return `Texte trop long, slide ${d.numero} (${d.libelle}) : ${d.bloc}, ${d.raison}. On ne réduit pas la police : raccourcir ce texte.`;
+  return `Texte trop long, slide ${d.numero} (${d.libelle}) : ${d.bloc}, ${d.raison}. Raccourcir ce texte.`;
 }

@@ -57,6 +57,25 @@ const nextConfig = {
     // l'exécution) : robot de préparation et boutons « Régénérer » /
     // « Préparer » de /test/tweets.
     "/api/cron/tweet-long-preparation": ["./data/prompt-tweet-long.md"],
+    // Remplissage automatique Instagram : génération (prompt lu à l'exécution),
+    // mesure des textes et budgets par champ (polices lues explicitement par
+    // src/lib/metriques-polices.js), rendu des slides (mêmes fichiers que
+    // /api/carrousel/[id]).
+    "/api/cron/instagram": [
+      "./data/prompt-recit.md",
+      "./public/fonts/reel/*",
+      "./public/fonts/carrousel/*",
+      "./public/fonts/*.ttf",
+      "./public/fonts/*.otf",
+      "./public/carrousel/*.png",
+      "./public/carrousel/vignettes-nb/*.jpg",
+      "./public/carrousel/themes/*",
+      "./public/portraits-bleus/*.png",
+      "./public/portraits-nb/*.png",
+      "./public/photos/*.jpg",
+      "./public/photos/vignettes/*.webp",
+      "./public/carrousel/candidats/*/*/detoure-liser*-blanc.png", "./public/carrousel/candidats/*/*/cadrage.json",
+    ],
     "/test/tweets": ["./data/prompt-tweet-long.md"],
     // Carrousels « analyse de programme » et « thématique » (charte RS) :
     // prompts lus par les Server Actions, polices et images par les routes.

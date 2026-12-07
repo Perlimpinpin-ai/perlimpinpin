@@ -387,42 +387,50 @@ test("génération avec remarques : mêmes refus (chiffre absent de la fiche), f
   assert.equal(resultat.recit.note.titre, precedent.note.titre);
 });
 
-test("génération : texte qui déborde → une relance pour raccourcir, version qui déborde le moins gardée", async () => {
+test("génération : texte qui déborde → relance CIBLÉE sur ce seul champ, puis contrôle du récit complet", async () => {
   const messages = [];
   const longue = reponse();
   longue.constat.explication = "Le Smic brut est de 1 830 euros. Trois millions de salariés en dépendent, dans tous les secteurs.";
-  const reponses = [longue, reponse()];
-  const trop = (recit) => (recit.constat.explication.length > 80 ? [{ numero: 2, libelle: "Le constat", bloc: "contenu", raison: "40 px de trop" }] : []);
+  const trop = (recit) => (recit.constat.explication.length > 80 ? [{ numero: 2, libelle: "Le constat", bloc: "contenu", raison: "40 px de trop", champs: ["constat.explication"] }] : []);
   const resultat = await genererRecitCore({
     ficheFinale: FICHE,
     candidatNom: "Fabien Roussel",
     score: 51,
     prompt: "PROMPT",
-    appeler: async (message) => {
-      messages.push(message);
-      return { donnees: reponses[messages.length - 1], usage: { input_tokens: 1000, output_tokens: 100 } };
+    appeler: async (message, options = {}) => {
+      messages.push({ message, options });
+      return { donnees: options.relance ? { "constat.explication": reponse().constat.explication } : longue, usage: { input_tokens: 1000, output_tokens: 100 } };
     },
     analyser: (r) => r.donnees,
     debordements: trop,
     journal: { error() {} },
   });
   assert.equal(messages.length, 2);
-  assert.match(messages[1], /TEXTE TROP LONG POUR LA SLIDE/);
-  assert.match(messages[1], /slide 2 \(Le constat\) : contenu/);
+  assert.equal(messages[1].options.relance, true);
+  assert.match(messages[1].message, /RELANCE CIBLÉE : TEXTES TROP LONGS/);
+  assert.match(messages[1].message, /- constat\.explication .* : 97 caractères, 82 au plus/);
+  assert.doesNotMatch(messages[1].message, /PROMPT|FICHE FINALE/);
   assert.equal(resultat.recit.constat.explication, reponse().constat.explication);
+  assert.equal(resultat.relances, 1);
   assert.deepEqual(resultat.debordements, []);
-  // Relance qui déborde encore : la première version est gardée, avec l'avertissement.
+  // Relances qui débordent encore : 2 au plus, puis l'ajustement ; ce qui déborde reste un avertissement.
+  let relances = 0;
   const toujours = await genererRecitCore({
     ficheFinale: FICHE,
     candidatNom: "Fabien Roussel",
     score: 51,
     prompt: "PROMPT",
-    appeler: async () => ({ donnees: longue, usage: {} }),
+    appeler: async (_message, options = {}) => {
+      if (options.relance) relances += 1;
+      return { donnees: options.relance ? { "constat.explication": longue.constat.explication } : longue, usage: {} };
+    },
     analyser: (r) => r.donnees,
     debordements: trop,
     journal: { error() {} },
   });
+  assert.equal(relances, 2);
   assert.ok(toujours.recit);
+  assert.equal(toujours.recit.constat.explication, longue.constat.explication);
   assert.match(toujours.avertissements.join("\n"), /Texte trop long, slide 2 \(Le constat\)/);
 });
 

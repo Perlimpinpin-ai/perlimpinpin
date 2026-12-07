@@ -212,7 +212,9 @@ export function carrouselRecit(donnees) {
   const slides = brutes.map((slide, index) => {
     const numero = index + 1;
     const { fichier, libelle } = TYPES_SLIDES_RECIT[slide.type];
-    return { ...slide, numero, total, fichier: `${String(numero).padStart(2, "0")}-${fichier}.png`, libelle };
+    // Police réduite par champ (ajustement de dernier recours, src/lib/ajustement-carrousel.js).
+    const echelles = stocke.ajustements?.echelles;
+    return { ...slide, numero, total, fichier: `${String(numero).padStart(2, "0")}-${fichier}.png`, libelle, ...(echelles && Object.keys(echelles).length ? { echelles } : {}) };
   });
 
   // Légende (section 5) et contrôle des hashtags.

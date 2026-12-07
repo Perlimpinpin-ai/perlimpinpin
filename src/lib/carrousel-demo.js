@@ -62,7 +62,7 @@ export async function genererDemo(contenu, { candidatNom, score, propositionId, 
   const demo = await lireDemo();
   const simulation = demo?.simulation ?? {};
   // Import dynamique : carrousel-serveur lit les polices et le disque (serveur seulement).
-  const { debordementsDuRecit } = await import("./carrousel-serveur.js");
+  const { budgetsServeur, debordementsDuRecit } = await import("./carrousel-serveur.js");
   return genererRecitCore({
     ficheFinale: contenu,
     candidatNom,
@@ -72,6 +72,7 @@ export async function genererDemo(contenu, { candidatNom, score, propositionId, 
     motsClesIllustration,
     remarques,
     debordements: proposition ? (recit) => debordementsDuRecit(recit, { proposition, contenu, score }) : null,
+    budgets: budgetsServeur(),
     appeler: async (message) => {
       let reponse = simulation.reponse ?? {};
       if (remarques) {
