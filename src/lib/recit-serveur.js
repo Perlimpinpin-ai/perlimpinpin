@@ -6,7 +6,7 @@ import { appelerClaude, lirePromptRecit } from "./claude-reel.js";
 import { jsonDepuisTexte } from "./reel-generation.js";
 import { genererRecitCore, requeteRecit } from "./recit-generation.js";
 import { historiqueImages } from "./banque-images.js";
-import { debordementsDuRecit } from "./carrousel-serveur.js";
+import { budgetsServeur, debordementsDuRecit } from "./carrousel-serveur.js";
 
 // Dépendances réelles de la génération du carrousel détaillé, partagées par
 // le bouton « Générer le carrousel détaillé » de /test/reseaux/<id>
@@ -60,7 +60,8 @@ export function genererRecitReel({ appeler = appelerClaude } = {}) {
         motsClesIllustration,
         remarques,
         debordements: proposition ? (recit) => debordementsDuRecit(recit, { proposition, contenu, score }) : null,
-        appeler: (message) => appeler(requeteRecit(message)),
+        budgets: budgetsServeur(),
+        appeler: (message, options) => appeler(requeteRecit(message), options),
         analyser: (reponse) => cleanContenu(jsonDepuisTexte(reponse.texte)),
       }),
     );

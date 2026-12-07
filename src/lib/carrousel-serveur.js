@@ -7,6 +7,7 @@ import { cheminIllustration, cheminPortraitCadre, cheminPortraitNoirBlanc } from
 import { lireVersionBasique } from "./version-basique.js";
 import { debordementsCarrousel, messageDebordement } from "./mise-en-page-carrousel.js";
 import { mesureurCarrousel } from "./metriques-polices.js";
+import { budgetsCarrousel } from "./budgets-carrousel.js";
 import { CHEMIN_GRAIN, CHEMIN_PAPIER, cheminIllustrationTraitee } from "./images-carrousel.js";
 import { photosTirage } from "./photos-candidats-serveur.js";
 
@@ -118,8 +119,16 @@ export function recitDe(proposition, analyse, { precedent = false, photo = null,
   return recit;
 }
 
+// Budgets de longueur par champ (src/lib/budgets-carrousel.js), calculés une
+// fois avec les polices réelles.
+let budgetsMemo = null;
+export function budgetsServeur() {
+  budgetsMemo ??= budgetsCarrousel(mesureurCarrousel());
+  return budgetsMemo;
+}
+
 // Débordements d'un récit tout juste généré (avant écriture), pour la relance
-// « raccourcir » de genererRecitCore.
+// ciblée et de l'ajustement de genererRecitCore.
 export function debordementsDuRecit(recit, { proposition, contenu, score }) {
   const essai = carrouselRecit({
     ...donnees(proposition, { id: 0, scoreFaisabilite: score, contenuComplet: { ...contenu, reseaux_recit: recit } }),

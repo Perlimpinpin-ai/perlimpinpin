@@ -50,7 +50,7 @@ import { jsonDepuisTexte } from "../src/lib/reel-generation.js";
 import { construireMessageRecit, estimationCoutRecit, fichePourRecit, genererRecitCore, MODELE_RECIT, requeteRecit } from "../src/lib/recit-generation.js";
 import { contenuAvecRecit, controlerRecit, recitPourStockage } from "../src/lib/recit.js";
 import { motsClesDisponibles } from "../src/lib/illustrations.js";
-import { debordementsDuRecit } from "../src/lib/carrousel-serveur.js";
+import { budgetsServeur, debordementsDuRecit } from "../src/lib/carrousel-serveur.js";
 import { remplirTweet, valeursReseaux, longueurX } from "../src/lib/reseaux.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -197,6 +197,7 @@ async function generer(contenu, { candidatNom, score, propositionId: id, theme =
     motsClesIllustration: motsClesDisponibles(theme),
     // Texte qui déborde de sa slide au rendu : une relance pour le raccourcir.
     debordements: proposition ? (recit) => debordementsDuRecit(recit, { proposition, contenu, score }) : null,
+    budgets: budgetsServeur(),
     appeler: (message) => appelerClaude(requeteRecit(message)),
     analyser: (reponse) => cleanContenu(jsonDepuisTexte(reponse.texte)),
   });

@@ -163,7 +163,15 @@ export default async function InstagramPage({ searchParams }) {
                   </strong>{" "}
                   · coût du jour : <strong>{dollars(d.generations.cout)}</strong>
                 </p>
-                <p className="text-xs text-zinc-500">Appels à Claude du remplissage automatique (relances comprises), jour de Paris. Au-delà du plafond, le robot attend le lendemain.</p>
+                <p>
+                  Relances ciblées aujourd’hui :{" "}
+                  <strong className={d.relances?.aujourdhui >= d.relances?.max ? "text-red-700" : ""}>
+                    {d.relances?.aujourdhui ?? 0} / {d.relances?.max ?? 12}
+                  </strong>
+                </p>
+                <p className="text-xs text-zinc-500">
+                  Générations : carrousels générés en entier par Claude (fiche jointe) pour le remplissage automatique, jour de Paris ; au-delà du plafond, le robot attend le lendemain. Relances ciblées : seulement les textes trop longs renvoyés au modèle (2 au plus par carrousel), comptées à part ; au-delà, la police est réduite (90 % au plus) ou le dernier point d’une liste retiré.
+                </p>
               </div>
               <div className="flex flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-4 text-sm">
                 <h2 className="text-lg font-semibold">Fiches ignorées</h2>

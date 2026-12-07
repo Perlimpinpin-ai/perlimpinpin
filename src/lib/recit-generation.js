@@ -1,7 +1,9 @@
 import { additionnerUsage, CARACTERES_PAR_TOKEN, coutClaude, MODELE_REEL } from "./reel-generation.js";
 import { valeursReseaux } from "./reseaux.js";
 import { empreinte } from "./carte.js";
-import { consigneRaccourcir, consigneRemarques, controlerRecit, fusionnerRecit, recitPourStockage } from "./recit.js";
+import { consigneRemarques, controlerRecit, fusionnerRecit, recitPourStockage, reponseDepuisRecit } from "./recit.js";
+import { consigneBudgets, consigneRelanceCiblee, RELANCES_CIBLEES } from "./budgets-carrousel.js";
+import { ajusterMiseEnPage, appliquerRelance, ciblesRelance } from "./ajustement-carrousel.js";
 
 // Génération du carrousel détaillé (ex-« récit ») et du tweet long d'une
 // fiche, partagée par le bouton « Générer le carrousel détaillé » de
@@ -53,15 +55,29 @@ export function empreinteFiche(ficheFinale) {
   return empreinte(JSON.stringify(fiche));
 }
 
-// Message du premier essai : le prompt (data/prompt-recit.md), puis la fiche.
-// Avec la liste fermée des mots-clés d'illustration de toute la bibliothèque avant la fiche ;
-// en régénération, la consigne des remarques (version précédente, remarque,
-// partie à réécrire) à la fin.
-export function construireMessageRecit(prompt, ficheFinale, { motsClesIllustration = [], remarques = null } = {}) {
+// Message du premier essai : le prompt (data/prompt-recit.md), les longueurs
+// maximales champ par champ (src/lib/budgets-carrousel.js, calculées sur la
+// mise en page réelle), puis la fiche. Avec la liste fermée des mots-clés
+// d'illustration de toute la bibliothèque avant la fiche ; en régénération,
+// la consigne des remarques (version précédente, remarque, partie à
+// réécrire) à la fin.
+export function construireMessageRecit(prompt, ficheFinale, { motsClesIllustration = [], remarques = null, budgets = [], candidatNom = "" } = {}) {
   const texte = String(prompt ?? "").replace(/\r\n/g, "\n").trim();
+  const longueurs = budgets.length ? `\n\n${consigneBudgets(budgets, candidatNom)}` : "";
   const mots = `MOTS-CLÉS D'ILLUSTRATION DISPONIBLES (toute la bibliothèque) : ${motsClesIllustration.length ? motsClesIllustration.join(", ") : "(aucun : mets illustration_mots_cles à [])"}`;
-  const base = `${texte}\n\n${mots}\n\nFICHE FINALE :\n${JSON.stringify(fichePourRecit(ficheFinale), null, 2)}`;
+  const base = `${texte}${longueurs}\n\n${mots}\n\nFICHE FINALE :\n${JSON.stringify(fichePourRecit(ficheFinale), null, 2)}`;
   return remarques ? `${base}\n\n${consigneRemarques(remarques)}` : base;
+}
+
+// Message d'une relance ciblée : les règles de ton du prompt (section 1, sans
+// la fiche ni le format de la réponse complète), puis les seuls champs à
+// réécrire. Bien plus court que le premier essai.
+export function messageRelanceCiblee(prompt, cibles) {
+  const texte = String(prompt ?? "").replace(/\r\n/g, "\n");
+  const debut = texte.indexOf("1. Le ton");
+  const fin = texte.indexOf("2. Les 8 slides");
+  const regles = debut >= 0 && fin > debut ? `${texte.slice(0, texte.indexOf("\n")).trim()}\n\n${texte.slice(debut, fin).trim()}\n\n` : "";
+  return `${regles}${consigneRelanceCiblee(cibles)}`;
 }
 
 // Usage estimé du meilleur cas (premier essai accepté) et du pire cas (second
@@ -79,37 +95,58 @@ export function estimationCoutRecit(caracteresMessage) {
   return { min: coutClaude(min), max: coutClaude(max), tokens: min.input_tokens };
 }
 
-// Débordements au rendu d'une réponse acceptée : jusqu'à RELANCES_RACCOURCIR
-// relances pour raccourcir les textes visés (consigneRaccourcir : champs à
-// raccourcir et lignes à gagner ; jamais la police). Renvoie { recit,
-// avertissements, debordements, usage } ; une relance n'est gardée que si
-// elle passe les mêmes contrôles et déborde moins (en px au total). Ce qui
-// déborde encore devient un avertissement rouge et bloque l'archive
-// (src/lib/carrousel-serveur.js).
-export const RELANCES_RACCOURCIR = 2;
-const pxDeTrop = (liste) => liste.reduce((total, d) => total + (d.manque ?? 1), 0);
-
-async function raccourcirSiBesoin({ controle, base, contexte, appeler, analyser, debordements, journal }) {
-  const message = (d) => `Texte trop long, slide ${d.numero} (${d.libelle}) : ${d.bloc}, ${d.raison}. On ne réduit pas la police : raccourcir ce texte.`;
-  const avant = debordements ? debordements(controle.recit) : [];
-  let retenu = { recit: controle.recit, avertissements: controle.avertissements, debordements: avant, usage: {} };
+// Réponse acceptée mais trop longue pour ses slides (débordements au rendu) :
+//  1. jusqu'à RELANCES_CIBLEES relances CIBLÉES : seuls les champs hors budget
+//     des slides qui débordent, avec leur longueur et leur budget
+//     (ciblesRelance) ; `appeler(message, { relance: true })` : le robot
+//     Instagram les compte à part (plafond du jour) ; une relance n'est
+//     gardée que si le récit complet repasse les contrôles ;
+//  2. puis l'ajustement de dernier recours (ajusterMiseEnPage : police du
+//     champ jusqu'à 90 %, dernier point d'une liste retiré, jamais sous 2) ;
+//  3. ce qui déborde encore devient un avertissement rouge et bloque
+//     l'archive (src/lib/carrousel-serveur.js).
+// Renvoie { recit, avertissements, debordements, usage, relances }.
+async function tenirDansLesSlides({ controle, prompt, contexte, appeler, analyser, debordements, budgets, journal }) {
+  const message = (d) => `Texte trop long, slide ${d.numero} (${d.libelle}) : ${d.bloc}, ${d.raison}.`;
+  let recit = controle.recit;
+  let avertissements = controle.avertissements;
   let usage = {};
-  for (let relance = 1; relance <= RELANCES_RACCOURCIR && retenu.debordements.length > 0; relance++) {
-    journal.error(`  ⚠️  Carrousel détaillé : ${retenu.debordements.length} texte(s) trop long(s), relance ${relance} pour raccourcir.`);
+  let relances = 0;
+  if (!debordements) return { recit, avertissements, debordements: [], usage, relances };
+  let reste = debordements(recit);
+  for (let relance = 1; relance <= RELANCES_CIBLEES && reste.length > 0; relance++) {
+    const cibles = ciblesRelance(recit, { debordements: reste, budgets, candidatNom: contexte.candidatNom });
+    if (!cibles.length) break;
+    journal.error(`  ⚠️  Carrousel détaillé : ${cibles.length} texte(s) trop long(s), relance ciblée ${relance} : ${cibles.map((c) => `${c.champ} (${c.longueur} car., ${c.max} au plus)`).join(", ")}.`);
+    let reponse;
     try {
-      const reponse = await appeler(`${base}\n\n${consigneRaccourcir(retenu.recit, retenu.debordements)}`);
-      usage = additionnerUsage(usage, reponse?.usage);
-      const essai = controlerRecit(analyser(reponse), contexte);
-      if (essai.valide) {
-        const apres = debordements(essai.recit);
-        if (pxDeTrop(apres) < pxDeTrop(retenu.debordements)) retenu = { recit: essai.recit, avertissements: essai.avertissements, debordements: apres };
-      }
+      reponse = await appeler(messageRelanceCiblee(prompt, cibles), { relance: true });
     } catch (error) {
-      journal.error(`     - relance impossible : ${error.message}`);
+      journal.error(`     - relance ciblée impossible : ${error.message}`);
+      break;
+    }
+    relances += 1;
+    usage = additionnerUsage(usage, reponse?.usage);
+    try {
+      const { recit: fusion, changes } = appliquerRelance(recit, analyser(reponse), cibles);
+      if (!changes.length) throw new Error("aucun des champs demandés dans la réponse");
+      const essai = controlerRecit(reponseDepuisRecit(fusion), contexte);
+      if (!essai.valide) throw new Error(essai.erreurs.join(" ; "));
+      recit = essai.recit;
+      avertissements = essai.avertissements;
+      reste = debordements(recit);
+    } catch (error) {
+      journal.error(`     - relance ciblée refusée : ${error.message}`);
     }
   }
-  retenu.usage = usage;
-  return { ...retenu, avertissements: [...retenu.avertissements, ...retenu.debordements.map(message)] };
+  const ajuste = ajusterMiseEnPage(recit, { debordements, budgets, candidatNom: contexte.candidatNom });
+  return {
+    recit: ajuste.recit,
+    avertissements: [...avertissements, ...ajuste.notes, ...ajuste.debordements.map(message)],
+    debordements: ajuste.debordements,
+    usage,
+    relances,
+  };
 }
 
 // Génère le récit d'une fiche en deux essais au plus ; le second renvoie au
@@ -124,15 +161,17 @@ async function raccourcirSiBesoin({ controle, base, contexte, appeler, analyser,
 //     régénération avec remarques : seule la partie visée est reprise de la
 //     réponse (fusionnerRecit), le reste vient de la version précédente, puis
 //     le tout passe les mêmes contrôles ;
-//   debordements(recit) → [{ numero, libelle, bloc, raison }] : textes qui ne
-//     tiennent pas dans leur slide au rendu (src/lib/mise-en-page-carrousel.js).
-//     Réponse acceptée mais qui déborde : jusqu’à 2 relances demandent au modèle de
-//     raccourcir ces textes ; la version qui déborde le moins est gardée, et
-//     les débordements restants deviennent des avertissements.
-export async function genererRecitCore({ ficheFinale, candidatNom, score, propositionId = 0, prompt, appeler, analyser, motsClesIllustration = [], remarques = null, debordements = null, journal = console }) {
+//   debordements(recit) → [{ numero, libelle, bloc, raison, champs }] : textes
+//     qui ne tiennent pas dans leur slide au rendu (src/lib/mise-en-page-carrousel.js).
+//     Réponse acceptée mais qui déborde : relances ciblées puis ajustement
+//     (tenirDansLesSlides) ;
+//   budgets : longueurs par champ (src/lib/budgets-carrousel.js, budgetsCarrousel),
+//     écrites dans le message et utilisées par les relances ciblées.
+// `relances` (résultat) : nombre de relances ciblées faites.
+export async function genererRecitCore({ ficheFinale, candidatNom, score, propositionId = 0, prompt, appeler, analyser, motsClesIllustration = [], remarques = null, debordements = null, budgets = [], journal = console }) {
   const fiche = fichePourRecit(ficheFinale);
   const contexte = { ficheFinale: fiche, candidatNom, score, valeurs: valeursReseaux({ candidatNom, score, propositionId }), motsClesIllustration };
-  const base = construireMessageRecit(prompt, ficheFinale, { motsClesIllustration, remarques });
+  const base = construireMessageRecit(prompt, ficheFinale, { motsClesIllustration, remarques, budgets, candidatNom });
   let usage = {};
   let errors = [];
   let derniere = null;
@@ -158,7 +197,7 @@ ${JSON.stringify(derniere, null, 2)}`;
       derniere = controle.recit ?? raw;
       errors = controle.erreurs;
       if (controle.valide) {
-        const accepte = await raccourcirSiBesoin({ controle, base, contexte, appeler, analyser, debordements, journal });
+        const accepte = await tenirDansLesSlides({ controle, prompt, contexte, appeler, analyser, debordements, budgets, journal });
         usage = additionnerUsage(usage, accepte.usage);
         return {
           recit: { ...recitPourStockage(accepte.recit, { modele: MODELE_RECIT }), empreinteFiche: empreinteFiche(ficheFinale) },
@@ -167,6 +206,7 @@ ${JSON.stringify(derniere, null, 2)}`;
           errors: [],
           avertissements: accepte.avertissements,
           debordements: accepte.debordements,
+          relances: accepte.relances,
         };
       }
     } catch (error) {

@@ -807,12 +807,17 @@ model InstagramReglages {
   remplissageAuto       Boolean @default(false)
   // Carrousels en attente que le robot garde d'avance (4 = 2 jours à 2 par jour)
   reserveCible          Int     @default(4)
-  // Appels à Claude au plus par jour de Paris (relances comprises)
+  // Générations complètes (appels à Claude avec la fiche) au plus par jour de Paris
   generationsMaxParJour Int     @default(6)
   // Compteur du jour : jour de Paris ("AAAA-MM-JJ"), appels et coût (dollars)
   generationsJour       String?
   generationsCompte     Int     @default(0)
   coutJour              Float   @default(0)
+  // Relances ciblées (seulement les textes trop longs, src/lib/budgets-carrousel.js),
+  // comptées à part : plafond et compteur du jour de Paris
+  relancesMaxParJour    Int     @default(12)
+  relancesJour          String?
+  relancesCompte        Int     @default(0)
   // Jour de Paris du dernier e-mail : relecture de 20h (veto), stock sous 20
   // (une fois par semaine), stock sous 6 (une fois par jour), plafond atteint
   vetoEnvoyeLe          String?

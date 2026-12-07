@@ -6,7 +6,7 @@ import { POLICES } from "./charte-rs.js";
 // fichiers de police eux-mêmes (tables cmap, hmtx, head, hhea des .ttf/.otf) :
 // la mise en page du carrousel détaillé (src/lib/mise-en-page-carrousel.js)
 // mesure ainsi chaque bloc avant le rendu, pour signaler un texte qui déborde
-// (on ne réduit jamais la police). Le crénage est ignoré : une marge de 3 %
+// (police réduite seulement en dernier recours, 90 % au plus). Le crénage est ignoré : une marge de 3 %
 // le couvre. Côté serveur seulement (lecture de public/fonts).
 
 // Polices de la charte RS (src/lib/charte-rs.js) : texte courant et titres

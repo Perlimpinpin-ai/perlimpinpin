@@ -1,5 +1,6 @@
 import { FORMAT_RECIT } from "./recit.js";
 import { empreinteFiche } from "./recit-generation.js";
+import { RELANCES_MAX_PAR_JOUR_DEFAUT } from "./budgets-carrousel.js";
 import { blocageProgrammation } from "./instagram-controles.js";
 import { programmerCore } from "./instagram-programmation.js";
 import { fileAttente, lireReglages, planning } from "./instagram-robot.js";
@@ -21,12 +22,16 @@ import { dateDuJour, jourDeDate, jourParis, normaliserCreneaux, partiesParis } f
 //   - Carrousel : le carrousel détaillé existant s'il est à jour (même
 //     empreinte du texte de la fiche) et sans alerte bloquante ; sinon généré
 //     par la même fonction que le bouton « Générer le carrousel détaillé »
-//     (genererRecitPourFicheCore, avec ses relances « raccourcir » si un texte
-//     est trop long). Alerte bloquante restante → fiche ignorée (avec la
+//     (genererRecitPourFicheCore, avec ses relances ciblées puis l'ajustement
+//     si un texte est trop long). Alerte bloquante restante → fiche ignorée (avec la
 //     raison) et arrêt du passage. Sinon JPEG, Blob, ligne origine = "auto" en
 //     fin de file (les carrousels manuels gardent leur place).
-//   - Plafond : `generationsMaxParJour` appels à Claude par jour de Paris,
-//     relances comprises ; au-delà, on attend le lendemain.
+//   - Plafond : `generationsMaxParJour` générations complètes (appels à
+//     Claude avec la fiche, second essai compris) par jour de Paris ; au-delà,
+//     on attend le lendemain. Les relances ciblées (textes trop longs
+//     seulement, src/lib/budgets-carrousel.js) sont comptées à part,
+//     `relancesMaxParJour` (12) par jour ; au-delà, la génération passe
+//     directement à l'ajustement (police, listes).
 //
 // Toutes les dépendances (prisma, fiches, rendu et dépôt des slides, appel à
 // Claude, horloge, e-mails, hasard) sont injectées : testé sans réseau ni base
@@ -139,6 +144,8 @@ export async function contexteTirage(prisma, { reglages, maintenant = new Date()
 // ─── Plafond de générations (appels à Claude) par jour de Paris ─────────────
 
 export const generationsDuJour = (reglages, jour) => (reglages.generationsJour === jour ? reglages.generationsCompte ?? 0 : 0);
+export const relancesDuJour = (reglages, jour) => (reglages.relancesJour === jour ? reglages.relancesCompte ?? 0 : 0);
+export { RELANCES_MAX_PAR_JOUR_DEFAUT };
 export const coutDuJour = (reglages, jour) => (reglages.generationsJour === jour ? reglages.coutJour ?? 0 : 0);
 
 // Réserve un appel à Claude : true si le plafond du jour le permet. Écriture
@@ -151,6 +158,20 @@ export async function prendreGeneration(prisma, jour) {
     const where = r.generationsJour === jour ? { id: 1, generationsJour: jour, generationsCompte: n } : { id: 1, generationsJour: r.generationsJour ?? null, generationsCompte: r.generationsCompte ?? 0 };
     const nouveauJour = r.generationsJour !== jour ? { coutJour: 0 } : {};
     const maj = await R(prisma).updateMany({ where, data: { generationsJour: jour, generationsCompte: n + 1, ...nouveauJour } });
+    if (maj.count === 1) return true;
+  }
+  return false;
+}
+
+// Réserve une relance ciblée : true si le plafond du jour le permet (compteur
+// à part des générations, même écriture conditionnelle).
+export async function prendreRelance(prisma, jour) {
+  for (let essai = 0; essai < 5; essai++) {
+    const r = await lireReglages(prisma);
+    const n = relancesDuJour(r, jour);
+    if (n >= (r.relancesMaxParJour ?? RELANCES_MAX_PAR_JOUR_DEFAUT)) return false;
+    const where = r.relancesJour === jour ? { id: 1, relancesJour: jour, relancesCompte: n } : { id: 1, relancesJour: r.relancesJour ?? null, relancesCompte: r.relancesCompte ?? 0 };
+    const maj = await R(prisma).updateMany({ where, data: { relancesJour: jour, relancesCompte: n + 1 } });
     if (maj.count === 1) return true;
   }
   return false;
@@ -190,6 +211,32 @@ export async function remettreDansLeStockCore(prisma, ficheId) {
   if (!Number.isInteger(ficheId)) return { ok: false };
   const r = await prisma.instagramFicheIgnoree.deleteMany({ where: { ficheId } });
   return { ok: r.count > 0 };
+}
+
+// Fiches ignorées pour un texte trop long (avant les budgets par champ et
+// les relances ciblées) : celles que scripts/instagram-remettre-ignorees.js
+// remet dans le stock. Jamais une fiche retirée à la main (RAISON_VETO).
+export const RAISON_TEXTE_TROP_LONG = /texte trop long/i;
+export function ignoreesTexteTropLong(ignorees) {
+  return ignorees.filter((i) => i.raison !== RAISON_VETO && RAISON_TEXTE_TROP_LONG.test(String(i.raison ?? "")));
+}
+
+// Remise dans le stock des fiches ignorées pour un texte trop long :
+// simulation par défaut (rien n'est écrit) ; `appliquer` : suppression de
+// leurs lignes InstagramFicheIgnoree, une par une, raison revérifiée.
+// → { aRemettre: [lignes], gardees: [lignes], remises: n }
+export async function remettreIgnoreesCore(prisma, { appliquer = false } = {}) {
+  const ignorees = await prisma.instagramFicheIgnoree.findMany({ orderBy: { creeLe: "asc" } });
+  const aRemettre = ignoreesTexteTropLong(ignorees);
+  const gardees = ignorees.filter((i) => !aRemettre.includes(i));
+  let remises = 0;
+  if (appliquer) {
+    for (const i of aRemettre) {
+      const r = await prisma.instagramFicheIgnoree.deleteMany({ where: { ficheId: i.ficheId, raison: i.raison } });
+      remises += r.count;
+    }
+  }
+  return { aRemettre, gardees, remises };
 }
 
 // « Retirer de la file » (lien de l'e-mail de 20h) : réservé au mode
@@ -241,12 +288,20 @@ export async function remplirFile(deps) {
 
   let cout = 0;
   let appels = 0;
+  let relances = 0;
   const reutilisable = fiche.carrousel && carrouselAJour(fiche.contenu, { publieLe: fiche.publieLe }) && !blocageCarrousel(fiche.carrousel);
   if (!reutilisable) {
     if (generationsDuJour(await lireReglages(prisma), jour) >= reglages.generationsMaxParJour) return plafondAtteint();
     if (!deps.cleConfiguree) return { resultat: "stop", raison: "ANTHROPIC_API_KEY absente : génération impossible" };
     let plafond = false;
-    const appeler = async (corps) => {
+    // Relance ciblée ({ relance: true }) : compteur à part ; plafond atteint →
+    // pas d'appel, la génération passe à l'ajustement (la fiche n'est pas en cause).
+    const appeler = async (corps, { relance = false } = {}) => {
+      if (relance) {
+        if (!(await prendreRelance(prisma, jour))) throw new Error("Plafond de relances ciblées du jour atteint.");
+        relances += 1;
+        return deps.appelerClaude(corps, { ficheId: quoi.ficheId, relance: true });
+      }
       if (!(await prendreGeneration(prisma, jour))) {
         plafond = true;
         throw new Error("Plafond de générations du jour atteint.");
@@ -293,7 +348,7 @@ export async function remplirFile(deps) {
     ...(deps.verifierUrl ? { verifierUrl: deps.verifierUrl } : {}),
   });
   if (r.erreurs) return ignorer(r.erreurs.join(" "), cout);
-  log.log(`[instagram] remplissage : fiche ${quoi.ficheId} ajoutée à la file (${appels ? `${appels} appel(s), ${cout} $` : "carrousel existant repris"})`);
+  log.log(`[instagram] remplissage : fiche ${quoi.ficheId} ajoutée à la file (${appels ? `${appels} génération(s), ${relances} relance(s) ciblée(s), ${cout} $` : "carrousel existant repris"})`);
   return { resultat: "ajoute", publication: r.publication, ficheId: quoi.ficheId, reutilise: appels === 0, cout };
 }
 
