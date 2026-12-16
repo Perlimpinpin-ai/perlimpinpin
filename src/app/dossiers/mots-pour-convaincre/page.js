@@ -99,7 +99,7 @@ export default function DossierMotsPourConvaincrePage() {
 
         {/* En-tête */}
         <section className="w-full px-6 pb-12 pt-12 sm:px-8 sm:pb-14 sm:pt-20">
-          <div className={`${CONTENEUR} grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:gap-14`}>
+          <div className={`${CONTENEUR} grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14`}>
             <div className="flex flex-col gap-6">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="rounded-full bg-(--ms-jaune) px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-[0.1em] text-(--ms-noir)">
@@ -150,15 +150,15 @@ export default function DossierMotsPourConvaincrePage() {
                 ))}
               </div>
             </div>
-            {/* Emplacement de l'illustration, en attendant la photo validée par l'équipe. */}
-            <div className={`grid aspect-[4/3] place-items-center rounded-2xl border border-(--ms-gris200) bg-[repeating-linear-gradient(135deg,#fafafa_0_14px,#f4f4f5_14px_28px)] p-6 text-center text-sm text-(--ms-gris400) ${OMBRE_CARTE}`}>
-              <div>
-                <p className="mb-2 text-4xl font-black tracking-[-0.03em] text-(--ms-noir)">
-                  « <span className="bg-[linear-gradient(transparent_62%,var(--ms-jaune)_62%)]">4 min</span> de plus par jour »
-                </p>
-                Emplacement de l&apos;illustration du dossier (format 4:3)
-              </div>
-            </div>
+            {/* Illustration du dossier (`photo` du JSON), format 4:5 comme les autres dossiers. */}
+            {DOSSIER.photo?.src ? (
+              <figure className="mx-auto flex w-full max-w-md flex-col gap-2 lg:max-w-[440px]">
+                <div className={`relative aspect-[4/5] w-full overflow-hidden rounded-2xl ring-1 ring-(--ms-gris200) ${OMBRE_CARTE}`}>
+                  <img src={DOSSIER.photo.src} alt={DOSSIER.photo.alt ?? ""} className="absolute inset-0 h-full w-full object-cover" />
+                </div>
+                {DOSSIER.photo.credit ? <figcaption className="text-xs text-(--ms-gris600)">{DOSSIER.photo.credit}</figcaption> : null}
+              </figure>
+            ) : null}
           </div>
         </section>
 
