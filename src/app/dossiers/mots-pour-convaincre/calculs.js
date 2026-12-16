@@ -16,18 +16,19 @@ export function preparer(dossier) {
   const parNum = new Map(grille.procedes.map((p) => [p.num, p]));
   const familleDe = (num) => parNum.get(num)?.famille ?? null;
 
-  const toutes = mesures.items.flatMap((m) => m.pistes.map((p) => ({ ...p, candidat: m.candidat })));
+  const toutes = mesures.items.flatMap((m) => m.pistes.map((p) => ({ ...p, candidat: m.candidat, mesureId: m.id })));
   const rattachees = toutes.filter((p) => Number.isInteger(p.procede));
   for (const p of rattachees) {
     if (!parNum.has(p.procede)) throw new Error(`Piste de ${p.candidat} : procédé ${p.procede} absent de la grille`);
   }
   const horsGrille = toutes.filter((p) => !Number.isInteger(p.procede) && !p.calme);
 
-  // Candidats concernés par chaque procédé, dans l'ordre alphabétique des mesures.
+  // Candidats concernés par chaque procédé, dans l'ordre des mesures : un
+  // candidat apparaît une fois, avec l'id de sa première mesure concernée.
   const candidatsParProcede = new Map();
   for (const p of rattachees) {
     const liste = candidatsParProcede.get(p.procede) ?? [];
-    if (!liste.includes(p.candidat)) liste.push(p.candidat);
+    if (!liste.some((c) => c.candidat === p.candidat)) liste.push({ candidat: p.candidat, mesureId: p.mesureId });
     candidatsParProcede.set(p.procede, liste);
   }
 

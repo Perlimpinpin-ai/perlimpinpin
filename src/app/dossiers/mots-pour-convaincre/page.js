@@ -21,7 +21,7 @@ export const metadata = {
 
 const SECTION = "w-full scroll-mt-20 px-6 pb-16 sm:px-8 sm:pb-20";
 const CONTENEUR = "mx-auto w-full max-w-[1280px]";
-const ancreMesure = (m) => `#mesure-${m.photo}`;
+const ancreMesure = (id) => `#mesure-${id}`;
 
 function Citation({ texte, grande = false }) {
   return (
@@ -75,16 +75,15 @@ function Photo({ mesure }) {
 }
 
 export default function DossierMotsPourConvaincrePage() {
-  const { titre, titreSurligne, bandeauRelecture, etiquette, chapo, boutons, charte, plan, fondForme, grille, mesures, exemple, methode, partenaire } =
+  const { titre, titreSurligne, bandeauRelecture, etiquette, chapo, boutons, charte, plan, fondForme, grille, mesures, methode, partenaire } =
     DOSSIER;
   const { parNum, candidatsParProcede, valeurs } = preparer(DOSSIER);
-  const parCandidat = new Map(mesures.items.map((m) => [m.candidat, m]));
+  const r = (texte) => remplir(texte, valeurs);
 
   const procedes = grille.procedes.map((p) => ({
     ...p,
-    candidats: (candidatsParProcede.get(p.num) ?? []).map((c) => ({ nom: nomCourt(c), ancre: ancreMesure(parCandidat.get(c)) })),
+    candidats: (candidatsParProcede.get(p.num) ?? []).map((c) => ({ nom: nomCourt(c.candidat), ancre: ancreMesure(c.mesureId) })),
   }));
-  const mesureExemple = parCandidat.get(exemple.candidat);
   const position = titre.indexOf(titreSurligne);
 
   return (
@@ -145,7 +144,7 @@ export default function DossierMotsPourConvaincrePage() {
                         : "inline-flex min-h-12 items-center rounded-full border-2 border-(--ms-noir) bg-white px-6 py-3 text-base font-semibold text-(--ms-noir) hover:bg-(--ms-gris50)"
                     }
                   >
-                    {bouton.label}
+                    {r(bouton.label)}
                     {i === 0 ? <span aria-hidden="true" className="text-(--ms-jaune)">→</span> : null}
                   </a>
                 ))}
@@ -174,7 +173,7 @@ export default function DossierMotsPourConvaincrePage() {
                     <span className="inline-flex h-8 min-w-8 flex-none items-center justify-center rounded-md bg-(--ms-jaune) px-1 font-mono text-sm font-bold text-(--ms-noir) group-hover:bg-(--ms-noir) group-hover:text-(--ms-jaune)">
                       {item.num}
                     </span>
-                    <span className="text-base font-bold leading-snug text-(--ms-noir) group-hover:underline sm:text-lg">{item.titre}</span>
+                    <span className="text-base font-bold leading-snug text-(--ms-noir) group-hover:underline sm:text-lg">{r(item.titre)}</span>
                   </a>
                 </li>
               ))}
@@ -199,8 +198,8 @@ export default function DossierMotsPourConvaincrePage() {
                 </div>
               ))}
             </div>
-            <h3 className="pt-4 text-2xl font-extrabold tracking-[-0.02em] text-(--ms-noir)">{fondForme.criteres.titre}</h3>
-            <p className="-mt-3 text-(--ms-gris600)">{fondForme.criteres.intro}</p>
+            <h3 className="pt-4 text-2xl font-extrabold tracking-[-0.02em] text-(--ms-noir)">{r(fondForme.criteres.titre)}</h3>
+            <p className="-mt-3 text-(--ms-gris600)">{r(fondForme.criteres.intro)}</p>
             <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {fondForme.criteres.items.map((c, i) => (
                 <li key={c.titre} className="rounded-2xl border border-(--ms-gris200) bg-white p-5">
@@ -216,7 +215,7 @@ export default function DossierMotsPourConvaincrePage() {
         {/* 2. La grille */}
         <section id="grille" className={SECTION}>
           <div className={`${CONTENEUR} flex flex-col gap-5`}>
-            <TitreNumerote num={grille.num}>{grille.titre}</TitreNumerote>
+            <TitreNumerote num={grille.num}>{r(grille.titre)}</TitreNumerote>
             <p className="max-w-3xl text-lg leading-relaxed text-zinc-700">{grille.intro}</p>
             <Grille familles={grille.familles} procedes={procedes} />
             <p className="max-w-4xl rounded-2xl border border-(--ms-jauneFonce)/50 bg-(--ms-jaunePale) px-5 py-4 text-[15px] leading-relaxed text-(--ms-gris900)">
@@ -228,12 +227,12 @@ export default function DossierMotsPourConvaincrePage() {
         {/* 3. Les mesures */}
         <section id="mesures" className={SECTION}>
           <div className={`${CONTENEUR} flex flex-col gap-6`}>
-            <TitreNumerote num={mesures.num}>{mesures.titre}</TitreNumerote>
-            <p className="max-w-3xl text-lg leading-relaxed text-zinc-700">{mesures.intro}</p>
+            <TitreNumerote num={mesures.num}>{r(mesures.titre)}</TitreNumerote>
+            <p className="max-w-3xl text-lg leading-relaxed text-zinc-700">{r(mesures.intro)}</p>
 
             <div className="flex flex-col gap-5 rounded-3xl border border-(--ms-gris200) bg-white p-6 sm:p-8">
               <Etiquette>{mesures.synthese.etiquette}</Etiquette>
-              <h3 className="-mt-2 text-2xl font-extrabold tracking-[-0.02em] text-(--ms-noir)">{mesures.synthese.titre}</h3>
+              <h3 className="-mt-2 text-2xl font-extrabold tracking-[-0.02em] text-(--ms-noir)">{r(mesures.synthese.titre)}</h3>
               <div className="flex max-w-4xl flex-col gap-3 text-base leading-relaxed text-(--ms-gris900)">
                 {mesures.synthese.paragraphes.map((p) => (
                   <p key={p.gras}>
@@ -250,7 +249,7 @@ export default function DossierMotsPourConvaincrePage() {
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {mesures.items.map((m) => (
-                <article key={m.candidat} id={`mesure-${m.photo}`} className="flex scroll-mt-24 flex-col gap-3 rounded-2xl border border-(--ms-gris200) bg-white p-5 hover:border-(--ms-gris400)">
+                <article key={m.id} id={`mesure-${m.id}`} className="flex scroll-mt-24 flex-col gap-3 rounded-2xl border border-(--ms-gris200) bg-white p-5 hover:border-(--ms-gris400)">
                   <div className="flex items-center gap-3.5">
                     <Photo mesure={m} />
                     <div>
@@ -275,11 +274,7 @@ export default function DossierMotsPourConvaincrePage() {
                       </li>
                     ))}
                   </ul>
-                  {m.ficheExemple ? (
-                    <a href="#exemple" className="border-t border-(--ms-gris200) pt-3 text-sm font-semibold text-(--ms-noir) underline decoration-(--ms-jaune) decoration-2 underline-offset-4">
-                      Voir l&apos;exemple de fiche <span aria-hidden="true">↓</span>
-                    </a>
-                  ) : null}
+
                 </article>
               ))}
             </div>
@@ -287,75 +282,7 @@ export default function DossierMotsPourConvaincrePage() {
           </div>
         </section>
 
-        {/* 4. Exemple de fiche */}
-        <section id="exemple" className={SECTION}>
-          <div className={`${CONTENEUR} flex flex-col gap-5`}>
-            <TitreNumerote num={exemple.num}>{exemple.titre}</TitreNumerote>
-            <p className="max-w-3xl text-lg leading-relaxed text-zinc-700">{exemple.intro}</p>
-            <article className={`overflow-hidden rounded-3xl border border-(--ms-gris200) bg-white ${OMBRE_CARTE}`}>
-              <div className="border-b border-(--ms-gris200) px-6 py-6 sm:px-8">
-                <div className="flex items-center gap-3.5">
-                  <Photo mesure={mesureExemple} />
-                  <div>
-                    <p className="text-[17px] font-semibold text-(--ms-noir)">{mesureExemple.candidat}</p>
-                    <p className="text-sm text-(--ms-gris600)">{mesureExemple.parti}</p>
-                  </div>
-                </div>
-                <h3 className="mt-4 text-2xl font-extrabold leading-tight tracking-[-0.025em] text-(--ms-noir) sm:text-3xl">{exemple.titreFiche}</h3>
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr]">
-                <div className="flex flex-col gap-7 border-b border-(--ms-gris200) p-6 sm:p-8 lg:border-b-0 lg:border-r">
-                  <div className="flex flex-col gap-2">
-                    <Libelle>La phrase analysée</Libelle>
-                    <p className="text-sm text-(--ms-gris600)">{mesureExemple.contexte}</p>
-                    <Citation texte={mesureExemple.citation} grande />
-                    <p className="text-[13px] text-(--ms-gris600)">{mesureExemple.source}</p>
-                  </div>
-                  <div className="flex flex-col gap-2.5">
-                    <Libelle>Les procédés repérés</Libelle>
-                    {exemple.procedes.map((ep) => {
-                      const p = parNum.get(ep.procede);
-                      return (
-                        <div key={p.num} className="rounded-2xl border border-(--ms-gris200) p-4">
-                          <div className="flex items-center gap-2 font-bold text-(--ms-noir)">
-                            <span className="font-mono text-xs font-medium text-(--ms-gris400)">{numero(p.num)}</span>
-                            {p.nom}
-                            <span className="ml-auto rounded-full bg-(--ms-jaunePale) px-2.5 py-0.5 text-xs font-semibold text-(--ms-gris900)">{ep.niveau}</span>
-                          </div>
-                          <p className="mt-1.5 text-[15px] text-(--ms-gris900)">{ep.texte}</p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <Libelle>Ce qui est exact</Libelle>
-                    <p className="rounded-2xl border border-green-200 bg-(--ms-vertPale) px-4 py-3.5 text-[15px] text-green-900">{exemple.exact}</p>
-                  </div>
-                </div>
-                <div className="flex flex-col gap-7 bg-(--ms-gris50) p-6 sm:p-8">
-                  <div className="flex flex-col gap-2">
-                    <Libelle>La même idée, dite simplement</Libelle>
-                    <p className="rounded-2xl border border-(--ms-noir) bg-white p-4 text-lg font-semibold leading-snug text-(--ms-noir)">{exemple.neutre}</p>
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <Libelle>Ce que la formule ne dit pas</Libelle>
-                    <ul className="list-disc pl-5 text-[15px] text-(--ms-gris900)">
-                      {exemple.ombre.map((o) => (
-                        <li key={o} className="mb-1.5">{o}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <Libelle>Le fond de la mesure</Libelle>
-                    <p className="text-[15px] text-(--ms-gris600)">{exemple.fond}</p>
-                  </div>
-                </div>
-              </div>
-            </article>
-          </div>
-        </section>
-
-        {/* 5. Méthode */}
+        {/* 4. Méthode */}
         <section id="methode" className={SECTION}>
           <div className={`${CONTENEUR} flex flex-col gap-6`}>
             <TitreNumerote num={methode.num}>{methode.titre}</TitreNumerote>
@@ -389,8 +316,4 @@ export default function DossierMotsPourConvaincrePage() {
       </main>
     </div>
   );
-}
-
-function Libelle({ children }) {
-  return <span className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-(--ms-gris600)">{children}</span>;
 }
