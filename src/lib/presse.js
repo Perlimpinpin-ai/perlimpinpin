@@ -26,6 +26,13 @@ const presse = [
     hauteur: 52,
   },
   {
+    nom: "Commission européenne",
+    logo: "/presse/commission-europeenne.svg",
+    url: "https://epale.ec.europa.eu/en/node/428724",
+    ariaLabel: "Article sur Perlimpinpin publié sur EPALE, plateforme de la Commission européenne",
+    hauteur: 30, // logo très horizontal : 30 px de haut ≈ 120 px de large
+  },
+  {
     nom: "Bonne analyse",
     logo: "", // fichier à fournir : public/presse/bonne-analyse.png
     url: "https://www.instagram.com/bonneanalyse/",
