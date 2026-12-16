@@ -394,7 +394,7 @@
   "mesures": {
     "num": "3",
     "titre": "Les {mesures} mesures retenues",
-    "intro": "Candidats par ordre alphabétique, une ou deux mesures chacun. Chaque extrait est replacé dans son contexte, et le passage qui pose question est surligné. Dessous, deux pistes de lecture expliquées en une ligne, avec le numéro du procédé de la grille : ce sont des hypothèses, pas des conclusions. La pastille verte signale une formulation plutôt descriptive ; « hors grille » signale une piste qu'aucun des {procedes} procédés ne couvre.",
+    "intro": "Mesures dans un ordre tiré au hasard, une ou deux par candidat. Chaque extrait est replacé dans son contexte, et le passage qui pose question est surligné. Dessous, deux pistes de lecture expliquées en une ligne, avec le numéro du procédé de la grille : ce sont des hypothèses, pas des conclusions. La pastille verte signale une formulation plutôt descriptive ; « hors grille » signale une piste qu'aucun des {procedes} procédés ne couvre.",
     "synthese": {
       "etiquette": "En bref · première lecture, à confirmer après les analyses",
       "titre": "Ce qui ressort des {mesures} extraits",
@@ -442,26 +442,27 @@
     "encadre": "Avant de lancer les analyses : toutes les citations viennent de notre veille et doivent être relues mot pour mot sur la source. Les types de source ne sont pas encore homogènes (programme écrit, meeting, débat télévisé) : soit on les aligne, soit on l'indique sur chaque fiche.",
     "items": [
       {
-        "candidat": "Gabriel Attal",
-        "photo": "gabriel-attal",
-        "parti": "Renaissance",
-        "theme": "Pouvoir d'achat",
-        "titre": "Supprimer la CSG sur les salaires",
-        "contexte": "Il répond à une mère de famille qui travaille mais peine à payer ses courses, et demande aux téléspectateurs de regarder la ligne CSG de leur fiche de paie.",
-        "citation": "« Je vous propose de [[supprimer cette ligne]]. »",
-        "source": "Débat TF1-LCI, 16 novembre 2026 · gain annoncé « jusqu'à 270 € » nets par mois",
-        "veille": "V-0742",
+        "id": "eric-zemmour-2",
+        "candidat": "Éric Zemmour",
+        "photo": "eric-zemmour",
+        "parti": "Reconquête",
+        "theme": "Emploi",
+        "titre": "Indemnisation du chômage limitée à un an",
+        "contexte": "Dans l'émission Objectif Élysée 2027 (CNews et Europe 1), il détaille une réforme de l'assurance chômage :",
+        "citation": "« Nous voulons [[réduire la durée du chômage]] de 18 mois à un an d'indemnisation » […] « Au lieu que ce soit 57 % du salaire, [[on commence à 75 %]] pour finir à 50 % »",
+        "source": "Objectif Élysée 2027, 26 novembre 2026, cité par Capital (Yahoo Finance)",
+        "veille": "V-0889",
         "pistes": [
           {
-            "procede": 3,
-            "texte": "« Supprimer cette ligne » ramène une réforme d'environ 50 milliards d'euros, selon les comptes rendus du débat, à un geste sur une fiche de paie."
+            "procede": null,
+            "libelle": "Glissement de mots",
+            "texte": "« Réduire la durée du chômage » sonne comme un retour plus rapide à l'emploi. La mesure réduit en fait la durée d'indemnisation, ce que la fin de la phrase précise."
           },
           {
             "procede": 6,
-            "texte": "Le gain est chiffré (« jusqu'à 270 € » par mois), le coût et sa compensation ne le sont pas. La CSG finance pourtant une large part de la Sécurité sociale."
+            "texte": "Le taux de départ, 75 %, est cité en premier. La phrase ne dit pas combien de temps il dure, ni ce que touche en moyenne un chômeur sur toute la période."
           }
-        ],
-        "id": "gabriel-attal"
+        ]
       },
       {
         "id": "gabriel-attal-2",
@@ -486,46 +487,49 @@
         ]
       },
       {
-        "candidat": "Raphaël Glucksmann",
-        "photo": "raphael-glucksmann",
-        "parti": "Place publique",
-        "theme": "Immigration",
-        "titre": "Convention citoyenne sur l'immigration",
-        "contexte": "Il présente une convention de citoyens tirés au sort sur l'immigration, dont les propositions seraient votées par le Parlement.",
-        "citation": "« [[Au lieu de fuir le débat migratoire]], nous l'assumerons. » […] « Non, [[l'immigration zéro]] n'est ni souhaitable, ni possible. Et non, [[s'installer en France n'est pas un droit universel]]. »",
-        "source": "LCP, 26 mai 2026",
-        "veille": "V-0116",
+        "id": "jean-luc-melenchon-2",
+        "candidat": "Jean-Luc Mélenchon",
+        "photo": "jean-luc-melenchon",
+        "parti": "La France insoumise",
+        "theme": "Politique étrangère",
+        "titre": "Pas de concession territoriale en Ukraine sans vote des populations",
+        "contexte": "Au meeting du Bourget, il promet d'entrer « franchement dans le règlement de l'invasion russe en Ukraine » et de soumettre tout changement de frontière au vote des habitants concernés :",
+        "citation": "« Nous, Français, qui avons été [[envahis quatre fois par notre voisin]], nous ne serons jamais d'accord […] » « [[C'est au peuple de décider]] lui-même de ce qu'il veut »",
+        "source": "Discours du Bourget, 7 novembre 2026, cité par LCP, 10 novembre 2026",
+        "veille": null,
+        "noteVeille": "hors veille (à ajouter)",
         "pistes": [
           {
-            "procede": 20,
-            "texte": "« Au lieu de fuir » suppose que d'autres fuient le débat, sans dire qui ni comment. Et personne ne défend, sous cette forme, un « droit universel » à s'installer en France."
+            "procede": 4,
+            "texte": "Les invasions de la France servent de point d'appui pour parler de l'Ukraine : le parallèle donne de la gravité, sans dire en quoi les deux situations se ressemblent."
           },
           {
-            "procede": 13,
-            "texte": "Les deux « Non… » renvoient dos à dos deux positions présentées comme symétriques. Le candidat se place au milieu, ce qui le fait paraître raisonnable avant d'avoir détaillé sa mesure."
+            "procede": 16,
+            "texte": "« C'est au peuple de décider » se présente comme une évidence, sans dire quel peuple voterait ni dans quelles conditions, dans des territoires occupés."
           }
-        ],
-        "id": "raphael-glucksmann"
+        ]
       },
       {
-        "id": "raphael-glucksmann-2",
-        "candidat": "Raphaël Glucksmann",
-        "photo": "raphael-glucksmann",
-        "parti": "Place publique",
-        "theme": "Jeunesse",
-        "titre": "Dix mois de service civique obligatoire",
-        "contexte": "Dans son livre Nous avons encore envie, il propose un engagement obligatoire pour tous les jeunes (Ehpad, écoles, services publics, associations) :",
-        "citation": "« Tous les jeunes Français et toutes les jeunes Françaises [[consacreront dix mois de leur vie à la nation]]. » « Ils sortiront de leurs quartiers respectifs pour se regrouper quelques semaines […] »",
-        "source": "Nous avons encore envie (Allary, mai 2026), cité par Public Sénat, 24 août 2026",
-        "veille": "V-0118",
+        "id": "marine-tondelier-2",
+        "candidat": "Marine Tondelier",
+        "photo": "marine-tondelier",
+        "parti": "Les Écologistes",
+        "theme": "Démocratie",
+        "titre": "Une loi contre le mensonge en politique",
+        "contexte": "Sur son blog, sous le titre « Il faut une loi pour interdire le mensonge en politique », elle s'appuie sur une loi galloise qui sanctionne les mensonges sous trois conditions (affirmation fausse, fausseté connue, intention de tromper) :",
+        "citation": "« [[C'est exactement le cadre légal solide dont nous avons besoin]] en France. » « Je défends donc aujourd'hui le vote [[urgent]] d'une loi sur le mensonge en politique. »",
+        "source": "Blog de la candidate, 4 septembre 2026",
+        "veille": "V-0105",
         "pistes": [
           {
-            "procede": 2,
-            "texte": "« Consacreront » décrit une obligation comme un don volontaire. Le mot « obligatoire » n'apparaît pas dans la phrase."
+            "procede": 7,
+            "texte": "Un seul exemple étranger, récent, suffit à conclure que c'est « exactement » le cadre qu'il faut en France, sans bilan de son application."
           },
           {
-            "procede": 17,
-            "texte": "« À la nation » fait appel à la fierté et au sens du devoir, plus qu'aux effets attendus du service (sur les jeunes, les services publics, le coût)."
+            "procede": null,
+            "libelle": "Conditions précisées",
+            "calme": true,
+            "texte": "Le texte dit précisément quels mensonges seraient visés (trois conditions cumulées). Le titre, « interdire le mensonge », est plus large que la mesure."
           }
         ]
       },
@@ -552,49 +556,27 @@
         "id": "marine-le-pen"
       },
       {
-        "id": "marine-le-pen-2",
-        "candidat": "Marine Le Pen",
-        "photo": "marine-le-pen",
-        "parti": "Rassemblement national",
-        "theme": "Dépenses publiques",
-        "titre": "Simplifier l'État et les collectivités",
-        "contexte": "En présentant son plan d'économies, elle reprend l'image du « millefeuille territorial » et promet de le réduire :",
-        "citation": "« Nous réaliserons une [[simplification radicale]] qui [[clarifiera définitivement]] les compétences »",
-        "source": "Présentation du plan budgétaire du RN, 6 octobre 2026, cité par Acteurs publics",
-        "veille": "V-0217",
-        "pistes": [
-          {
-            "procede": 1,
-            "texte": "« Millefeuille » décrit l'organisation territoriale comme un empilement inutile avant de dire quelles couches seraient supprimées."
-          },
-          {
-            "procede": null,
-            "libelle": "Promesse absolue",
-            "texte": "« Radicale », « définitivement » : la phrase promet un résultat total et irréversible, sans dire quelles compétences changeraient de main."
-          }
-        ]
-      },
-      {
-        "candidat": "David Lisnard",
-        "photo": "david-lisnard",
-        "parti": "Nouvelle Énergie",
-        "theme": "Éducation",
-        "titre": "Libre choix de l'école et chèque-éducation",
+        "candidat": "Éric Zemmour",
+        "photo": "eric-zemmour",
+        "parti": "Reconquête",
+        "theme": "Immigration",
+        "titre": "Expulser les étrangers au chômage depuis plus d'un an",
         "contexte": "",
-        "citation": "« La priorité absolue est de casser [[l'égalitarisme qui a tué l'exigence]]. » […] « Il faut abroger la carte scolaire qui [[enferme les familles dans leur quartier]], souvent contre leur gré » […] « un [[droit réel]] au libre choix de l'école, garanti par la transparence des résultats »",
-        "source": "Programme Nouvelle Énergie, page Éducation",
-        "veille": "V-0202",
+        "citation": "« Il ne suffit plus, en 2026, de fermer les frontières et d'arrêter les [[flux]], il faut aller plus loin et [[inverser le mouvement]]. »",
+        "source": "Discours de Port-Marly, 13 septembre 2026",
+        "veille": "V-0231",
+        "alerte": "Citation relevée dans un compte rendu : à vérifier sur la vidéo",
         "pistes": [
           {
-            "procede": 1,
-            "texte": "La carte scolaire « enferme » les familles, le libre choix serait un « droit réel » : ces mots donnent tort au système actuel avant tout argument."
+            "procede": 2,
+            "texte": "« Inverser le mouvement » désigne des expulsions sans prononcer le mot."
           },
           {
-            "procede": 8,
-            "texte": "« L'égalitarisme qui a tué l'exigence » présente une cause comme établie, sans dire ce qui la montre."
+            "procede": 1,
+            "texte": "« Flux » décrit des personnes comme un courant qu'on arrête ou qu'on fait refluer."
           }
         ],
-        "id": "david-lisnard"
+        "id": "eric-zemmour"
       },
       {
         "candidat": "Jean-Luc Mélenchon",
@@ -621,29 +603,6 @@
         "id": "jean-luc-melenchon"
       },
       {
-        "id": "jean-luc-melenchon-2",
-        "candidat": "Jean-Luc Mélenchon",
-        "photo": "jean-luc-melenchon",
-        "parti": "La France insoumise",
-        "theme": "Politique étrangère",
-        "titre": "Pas de concession territoriale en Ukraine sans vote des populations",
-        "contexte": "Au meeting du Bourget, il promet d'entrer « franchement dans le règlement de l'invasion russe en Ukraine » et de soumettre tout changement de frontière au vote des habitants concernés :",
-        "citation": "« Nous, Français, qui avons été [[envahis quatre fois par notre voisin]], nous ne serons jamais d'accord […] » « [[C'est au peuple de décider]] lui-même de ce qu'il veut »",
-        "source": "Discours du Bourget, 7 novembre 2026, cité par LCP, 10 novembre 2026",
-        "veille": null,
-        "noteVeille": "hors veille (à ajouter)",
-        "pistes": [
-          {
-            "procede": 4,
-            "texte": "Les invasions de la France servent de point d'appui pour parler de l'Ukraine : le parallèle donne de la gravité, sans dire en quoi les deux situations se ressemblent."
-          },
-          {
-            "procede": 16,
-            "texte": "« C'est au peuple de décider » se présente comme une évidence, sans dire quel peuple voterait ni dans quelles conditions, dans des territoires occupés."
-          }
-        ]
-      },
-      {
         "candidat": "Édouard Philippe",
         "photo": "edouard-philippe",
         "parti": "Horizons",
@@ -666,24 +625,25 @@
         "id": "edouard-philippe"
       },
       {
-        "id": "edouard-philippe-2",
-        "candidat": "Édouard Philippe",
-        "photo": "edouard-philippe",
-        "parti": "Horizons",
-        "theme": "Sécurité",
-        "titre": "Un « état d'urgence narcotrafic »",
-        "contexte": "En déplacement à Alès, il décrit l'ampleur du trafic de drogue puis propose un régime d'exception, limité dans le temps et à une ville ou une agglomération :",
-        "citation": "« [[vague qui s'abat sur le pays]], qui touche [[tous les milieux sociaux, tous les métiers, tous les territoires]] » […] « état d'urgence narcotrafic, [[inspiré de ce qui a été réalisé en matière de lutte contre le terrorisme]] »",
-        "source": "Alès, 7 septembre 2026, cité par La Gazette France",
-        "veille": "V-0044",
+        "id": "marine-le-pen-2",
+        "candidat": "Marine Le Pen",
+        "photo": "marine-le-pen",
+        "parti": "Rassemblement national",
+        "theme": "Dépenses publiques",
+        "titre": "Simplifier l'État et les collectivités",
+        "contexte": "En présentant son plan d'économies, elle reprend l'image du « millefeuille territorial » et promet de le réduire :",
+        "citation": "« Nous réaliserons une [[simplification radicale]] qui [[clarifiera définitivement]] les compétences »",
+        "source": "Présentation du plan budgétaire du RN, 6 octobre 2026, cité par Acteurs publics",
+        "veille": "V-0217",
         "pistes": [
           {
-            "procede": 7,
-            "texte": "La « vague » touche « tous » les milieux, métiers et territoires : la phrase étend le constat à tout le pays sans chiffre pour le mesurer."
+            "procede": 1,
+            "texte": "« Millefeuille » décrit l'organisation territoriale comme un empilement inutile avant de dire quelles couches seraient supprimées."
           },
           {
-            "procede": 4,
-            "texte": "Le rapprochement avec la lutte contre le terrorisme donne à la mesure la légitimité d'un précédent, sans dire si les deux menaces se combattent de la même façon."
+            "procede": null,
+            "libelle": "Promesse absolue",
+            "texte": "« Radicale », « définitivement » : la phrase promet un résultat total et irréversible, sans dire quelles compétences changeraient de main."
           }
         ]
       },
@@ -708,30 +668,6 @@
           }
         ],
         "id": "bruno-retailleau"
-      },
-      {
-        "id": "bruno-retailleau-2",
-        "candidat": "Bruno Retailleau",
-        "photo": "bruno-retailleau",
-        "parti": "Les Républicains",
-        "theme": "Sécurité",
-        "titre": "État d'urgence anti-trafics et bouclage des quartiers",
-        "contexte": "À Nanterre, il annonce un « état d'urgence anti-trafics » pour 50 à 60 quartiers, avec la possibilité de les « boucler 24h/24 » :",
-        "citation": "« Il faut absolument réagir parce que [[c'est une menace pour notre Etat]] » […] des quartiers « qui sont dans une situation où [[j'estime]] qu'ils échappent désormais à la loi de la République »",
-        "source": "Nanterre, 23 avril 2026, cité par La Gazette France",
-        "veille": "V-0270",
-        "pistes": [
-          {
-            "procede": 17,
-            "texte": "« Une menace pour notre État » place le trafic au niveau d'un danger pour le pays entier : l'inquiétude justifie la mesure avant les chiffres."
-          },
-          {
-            "procede": null,
-            "libelle": "Opinion signalée",
-            "calme": true,
-            "texte": "« J'estime » présente le constat comme son jugement, et non comme un fait établi : la phrase dit d'où vient l'affirmation."
-          }
-        ]
       },
       {
         "candidat": "Teddy Riner",
@@ -759,29 +695,26 @@
         "id": "teddy-riner"
       },
       {
-        "candidat": "Fabien Roussel",
-        "photo": "fabien-roussel",
-        "parti": "Parti communiste français",
-        "theme": "Démocratie",
-        "titre": "50 % d'ouvriers et d'employés candidats aux législatives",
-        "contexte": "Il demande une « parité sociale » au Parlement, avec plus d'ouvriers et d'employés et moins d'avocats ou de financiers :",
-        "citation": "« Tous les partis seront tenus de présenter 50 % d'ouvrier.e.s, d'employé.e.s aux élections législatives »",
-        "source": "Discours à la Fête de l'Humanité, 12 septembre 2026",
-        "veille": "V-0129",
+        "candidat": "Dominique de Villepin",
+        "photo": "dominique-de-villepin",
+        "parti": "La France humaniste",
+        "theme": "Fiscalité",
+        "titre": "Supprimer les 400 niches fiscales et sociales",
+        "contexte": "Dans son texte « Big bang », il préconise « une grande loi d'extinction des niches fiscales et sociales », car",
+        "citation": "« une nouvelle [[abolition des privilèges]] est essentielle » […] « [[personne ne sera abandonné à son sort]] »",
+        "source": "La France humaniste, cité par LCP, 28 août 2026",
+        "veille": "V-0170",
         "pistes": [
           {
-            "procede": null,
-            "libelle": "Formulation descriptive",
-            "calme": true,
-            "texte": "La phrase dit ce qui serait exigé, avec un chiffre précis, sans image ni mot chargé."
+            "procede": 4,
+            "texte": "« Abolition des privilèges » renvoie à la nuit du 4 août 1789 et présente les niches fiscales comme des privilèges d'Ancien Régime."
           },
           {
-            "procede": null,
-            "libelle": "Mise en œuvre non dite",
-            "texte": "Elle ne dit pas comment l'obligation serait contrôlée, ni ce qui arriverait aux partis qui ne la respectent pas."
+            "procede": 1,
+            "texte": "Le mot « privilèges » range tous les bénéficiaires des niches parmi les privilégiés, alors qu'elles concernent des publics très variés. La phrase suivante rassure sans dire comment."
           }
         ],
-        "id": "fabien-roussel"
+        "id": "dominique-de-villepin"
       },
       {
         "candidat": "Marine Tondelier",
@@ -807,94 +740,161 @@
         "id": "marine-tondelier"
       },
       {
-        "id": "marine-tondelier-2",
-        "candidat": "Marine Tondelier",
-        "photo": "marine-tondelier",
-        "parti": "Les Écologistes",
-        "theme": "Démocratie",
-        "titre": "Une loi contre le mensonge en politique",
-        "contexte": "Sur son blog, sous le titre « Il faut une loi pour interdire le mensonge en politique », elle s'appuie sur une loi galloise qui sanctionne les mensonges sous trois conditions (affirmation fausse, fausseté connue, intention de tromper) :",
-        "citation": "« [[C'est exactement le cadre légal solide dont nous avons besoin]] en France. » « Je défends donc aujourd'hui le vote [[urgent]] d'une loi sur le mensonge en politique. »",
-        "source": "Blog de la candidate, 4 septembre 2026",
-        "veille": "V-0105",
+        "candidat": "David Lisnard",
+        "photo": "david-lisnard",
+        "parti": "Nouvelle Énergie",
+        "theme": "Éducation",
+        "titre": "Libre choix de l'école et chèque-éducation",
+        "contexte": "",
+        "citation": "« La priorité absolue est de casser [[l'égalitarisme qui a tué l'exigence]]. » […] « Il faut abroger la carte scolaire qui [[enferme les familles dans leur quartier]], souvent contre leur gré » […] « un [[droit réel]] au libre choix de l'école, garanti par la transparence des résultats »",
+        "source": "Programme Nouvelle Énergie, page Éducation",
+        "veille": "V-0202",
         "pistes": [
           {
-            "procede": 7,
-            "texte": "Un seul exemple étranger, récent, suffit à conclure que c'est « exactement » le cadre qu'il faut en France, sans bilan de son application."
+            "procede": 1,
+            "texte": "La carte scolaire « enferme » les familles, le libre choix serait un « droit réel » : ces mots donnent tort au système actuel avant tout argument."
+          },
+          {
+            "procede": 8,
+            "texte": "« L'égalitarisme qui a tué l'exigence » présente une cause comme établie, sans dire ce qui la montre."
+          }
+        ],
+        "id": "david-lisnard"
+      },
+      {
+        "id": "bruno-retailleau-2",
+        "candidat": "Bruno Retailleau",
+        "photo": "bruno-retailleau",
+        "parti": "Les Républicains",
+        "theme": "Sécurité",
+        "titre": "État d'urgence anti-trafics et bouclage des quartiers",
+        "contexte": "À Nanterre, il annonce un « état d'urgence anti-trafics » pour 50 à 60 quartiers, avec la possibilité de les « boucler 24h/24 » :",
+        "citation": "« Il faut absolument réagir parce que [[c'est une menace pour notre Etat]] » […] des quartiers « qui sont dans une situation où [[j'estime]] qu'ils échappent désormais à la loi de la République »",
+        "source": "Nanterre, 23 avril 2026, cité par La Gazette France",
+        "veille": "V-0270",
+        "pistes": [
+          {
+            "procede": 17,
+            "texte": "« Une menace pour notre État » place le trafic au niveau d'un danger pour le pays entier : l'inquiétude justifie la mesure avant les chiffres."
           },
           {
             "procede": null,
-            "libelle": "Conditions précisées",
+            "libelle": "Opinion signalée",
             "calme": true,
-            "texte": "Le texte dit précisément quels mensonges seraient visés (trois conditions cumulées). Le titre, « interdire le mensonge », est plus large que la mesure."
+            "texte": "« J'estime » présente le constat comme son jugement, et non comme un fait établi : la phrase dit d'où vient l'affirmation."
           }
         ]
       },
       {
-        "candidat": "Dominique de Villepin",
-        "photo": "dominique-de-villepin",
-        "parti": "La France humaniste",
-        "theme": "Fiscalité",
-        "titre": "Supprimer les 400 niches fiscales et sociales",
-        "contexte": "Dans son texte « Big bang », il préconise « une grande loi d'extinction des niches fiscales et sociales », car",
-        "citation": "« une nouvelle [[abolition des privilèges]] est essentielle » […] « [[personne ne sera abandonné à son sort]] »",
-        "source": "La France humaniste, cité par LCP, 28 août 2026",
-        "veille": "V-0170",
+        "id": "edouard-philippe-2",
+        "candidat": "Édouard Philippe",
+        "photo": "edouard-philippe",
+        "parti": "Horizons",
+        "theme": "Sécurité",
+        "titre": "Un « état d'urgence narcotrafic »",
+        "contexte": "En déplacement à Alès, il décrit l'ampleur du trafic de drogue puis propose un régime d'exception, limité dans le temps et à une ville ou une agglomération :",
+        "citation": "« [[vague qui s'abat sur le pays]], qui touche [[tous les milieux sociaux, tous les métiers, tous les territoires]] » […] « état d'urgence narcotrafic, [[inspiré de ce qui a été réalisé en matière de lutte contre le terrorisme]] »",
+        "source": "Alès, 7 septembre 2026, cité par La Gazette France",
+        "veille": "V-0044",
         "pistes": [
+          {
+            "procede": 7,
+            "texte": "La « vague » touche « tous » les milieux, métiers et territoires : la phrase étend le constat à tout le pays sans chiffre pour le mesurer."
+          },
           {
             "procede": 4,
-            "texte": "« Abolition des privilèges » renvoie à la nuit du 4 août 1789 et présente les niches fiscales comme des privilèges d'Ancien Régime."
-          },
-          {
-            "procede": 1,
-            "texte": "Le mot « privilèges » range tous les bénéficiaires des niches parmi les privilégiés, alors qu'elles concernent des publics très variés. La phrase suivante rassure sans dire comment."
+            "texte": "Le rapprochement avec la lutte contre le terrorisme donne à la mesure la légitimité d'un précédent, sans dire si les deux menaces se combattent de la même façon."
           }
-        ],
-        "id": "dominique-de-villepin"
+        ]
       },
       {
-        "candidat": "Éric Zemmour",
-        "photo": "eric-zemmour",
-        "parti": "Reconquête",
-        "theme": "Immigration",
-        "titre": "Expulser les étrangers au chômage depuis plus d'un an",
-        "contexte": "",
-        "citation": "« Il ne suffit plus, en 2026, de fermer les frontières et d'arrêter les [[flux]], il faut aller plus loin et [[inverser le mouvement]]. »",
-        "source": "Discours de Port-Marly, 13 septembre 2026",
-        "veille": "V-0231",
-        "alerte": "Citation relevée dans un compte rendu : à vérifier sur la vidéo",
+        "candidat": "Gabriel Attal",
+        "photo": "gabriel-attal",
+        "parti": "Renaissance",
+        "theme": "Pouvoir d'achat",
+        "titre": "Supprimer la CSG sur les salaires",
+        "contexte": "Il répond à une mère de famille qui travaille mais peine à payer ses courses, et demande aux téléspectateurs de regarder la ligne CSG de leur fiche de paie.",
+        "citation": "« Je vous propose de [[supprimer cette ligne]]. »",
+        "source": "Débat TF1-LCI, 16 novembre 2026 · gain annoncé « jusqu'à 270 € » nets par mois",
+        "veille": "V-0742",
         "pistes": [
           {
-            "procede": 2,
-            "texte": "« Inverser le mouvement » désigne des expulsions sans prononcer le mot."
-          },
-          {
-            "procede": 1,
-            "texte": "« Flux » décrit des personnes comme un courant qu'on arrête ou qu'on fait refluer."
-          }
-        ],
-        "id": "eric-zemmour"
-      },
-      {
-        "id": "eric-zemmour-2",
-        "candidat": "Éric Zemmour",
-        "photo": "eric-zemmour",
-        "parti": "Reconquête",
-        "theme": "Emploi",
-        "titre": "Indemnisation du chômage limitée à un an",
-        "contexte": "Dans l'émission Objectif Élysée 2027 (CNews et Europe 1), il détaille une réforme de l'assurance chômage :",
-        "citation": "« Nous voulons [[réduire la durée du chômage]] de 18 mois à un an d'indemnisation » […] « Au lieu que ce soit 57 % du salaire, [[on commence à 75 %]] pour finir à 50 % »",
-        "source": "Objectif Élysée 2027, 26 novembre 2026, cité par Capital (Yahoo Finance)",
-        "veille": "V-0889",
-        "pistes": [
-          {
-            "procede": null,
-            "libelle": "Glissement de mots",
-            "texte": "« Réduire la durée du chômage » sonne comme un retour plus rapide à l'emploi. La mesure réduit en fait la durée d'indemnisation, ce que la fin de la phrase précise."
+            "procede": 3,
+            "texte": "« Supprimer cette ligne » ramène une réforme d'environ 50 milliards d'euros, selon les comptes rendus du débat, à un geste sur une fiche de paie."
           },
           {
             "procede": 6,
-            "texte": "Le taux de départ, 75 %, est cité en premier. La phrase ne dit pas combien de temps il dure, ni ce que touche en moyenne un chômeur sur toute la période."
+            "texte": "Le gain est chiffré (« jusqu'à 270 € » par mois), le coût et sa compensation ne le sont pas. La CSG finance pourtant une large part de la Sécurité sociale."
+          }
+        ],
+        "id": "gabriel-attal"
+      },
+      {
+        "candidat": "Raphaël Glucksmann",
+        "photo": "raphael-glucksmann",
+        "parti": "Place publique",
+        "theme": "Immigration",
+        "titre": "Convention citoyenne sur l'immigration",
+        "contexte": "Il présente une convention de citoyens tirés au sort sur l'immigration, dont les propositions seraient votées par le Parlement.",
+        "citation": "« [[Au lieu de fuir le débat migratoire]], nous l'assumerons. » […] « Non, [[l'immigration zéro]] n'est ni souhaitable, ni possible. Et non, [[s'installer en France n'est pas un droit universel]]. »",
+        "source": "LCP, 26 mai 2026",
+        "veille": "V-0116",
+        "pistes": [
+          {
+            "procede": 20,
+            "texte": "« Au lieu de fuir » suppose que d'autres fuient le débat, sans dire qui ni comment. Et personne ne défend, sous cette forme, un « droit universel » à s'installer en France."
+          },
+          {
+            "procede": 13,
+            "texte": "Les deux « Non… » renvoient dos à dos deux positions présentées comme symétriques. Le candidat se place au milieu, ce qui le fait paraître raisonnable avant d'avoir détaillé sa mesure."
+          }
+        ],
+        "id": "raphael-glucksmann"
+      },
+      {
+        "candidat": "Fabien Roussel",
+        "photo": "fabien-roussel",
+        "parti": "Parti communiste français",
+        "theme": "Démocratie",
+        "titre": "50 % d'ouvriers et d'employés candidats aux législatives",
+        "contexte": "Il demande une « parité sociale » au Parlement, avec plus d'ouvriers et d'employés et moins d'avocats ou de financiers :",
+        "citation": "« Tous les partis seront tenus de présenter 50 % d'ouvrier.e.s, d'employé.e.s aux élections législatives »",
+        "source": "Discours à la Fête de l'Humanité, 12 septembre 2026",
+        "veille": "V-0129",
+        "pistes": [
+          {
+            "procede": null,
+            "libelle": "Formulation descriptive",
+            "calme": true,
+            "texte": "La phrase dit ce qui serait exigé, avec un chiffre précis, sans image ni mot chargé."
+          },
+          {
+            "procede": null,
+            "libelle": "Mise en œuvre non dite",
+            "texte": "Elle ne dit pas comment l'obligation serait contrôlée, ni ce qui arriverait aux partis qui ne la respectent pas."
+          }
+        ],
+        "id": "fabien-roussel"
+      },
+      {
+        "id": "raphael-glucksmann-2",
+        "candidat": "Raphaël Glucksmann",
+        "photo": "raphael-glucksmann",
+        "parti": "Place publique",
+        "theme": "Jeunesse",
+        "titre": "Dix mois de service civique obligatoire",
+        "contexte": "Dans son livre Nous avons encore envie, il propose un engagement obligatoire pour tous les jeunes (Ehpad, écoles, services publics, associations) :",
+        "citation": "« Tous les jeunes Français et toutes les jeunes Françaises [[consacreront dix mois de leur vie à la nation]]. » « Ils sortiront de leurs quartiers respectifs pour se regrouper quelques semaines […] »",
+        "source": "Nous avons encore envie (Allary, mai 2026), cité par Public Sénat, 24 août 2026",
+        "veille": "V-0118",
+        "pistes": [
+          {
+            "procede": 2,
+            "texte": "« Consacreront » décrit une obligation comme un don volontaire. Le mot « obligatoire » n'apparaît pas dans la phrase."
+          },
+          {
+            "procede": 17,
+            "texte": "« À la nation » fait appel à la fierté et au sens du devoir, plus qu'aux effets attendus du service (sur les jeunes, les services publics, le coût)."
           }
         ]
       }
