@@ -1,0 +1,290 @@
+{
+  "slug": "mots-pour-convaincre",
+  "visible": false,
+  "note": "Dossier en préparation avec l'association Chiasma. Page non listée (hors registre, non indexée) tant que l'équipe et Chiasma n'ont pas validé la grille et les analyses. Les pistes de chaque mesure sont des hypothèses, pas des conclusions. Les comptes de la synthèse sont calculés par le code à partir des pistes, jamais écrits à la main.",
+  "numero": null,
+  "etiquette": "Rhétorique · avec Chiasma",
+  "titre": "Les mots pour convaincre : comment les candidats vendent leurs mesures",
+  "titreSurligne": "Les mots pour convaincre",
+  "bandeauRelecture": "Page de travail non listée · version du 16 décembre 2026 · à relire par l'équipe et par Chiasma · rien n'est publié",
+  "chapo": "Une mesure par candidat. Ici, on ne juge pas si elle tient la route : on regarde comment elle est présentée, mot par mot, à l'aide d'une grille de {procedes} procédés.",
+  "partenaire": { "nom": "Chiasma", "url": "https://www.chiasma.co/" },
+  "boutons": [
+    { "label": "Voir la grille des procédés", "ancre": "#grille" },
+    { "label": "Les 12 mesures", "ancre": "#mesures" }
+  ],
+  "charte": {
+    "police": "Inter",
+    "couleurs": {
+      "noir": "#0a0a0a",
+      "gris900": "#18181b",
+      "gris600": "#52525b",
+      "gris400": "#a1a1aa",
+      "gris200": "#e4e4e7",
+      "gris50": "#fafafa",
+      "jaune": "#ecd06f",
+      "jauneFonce": "#d4b23f",
+      "jaunePale": "#fbf7e6",
+      "grisPlan": "#ececea",
+      "vert": "#3f7d20",
+      "vertPale": "#f0fdf4",
+      "rose": "#c70036"
+    }
+  },
+  "plan": {
+    "titre": "Plan de lecture",
+    "items": [
+      { "num": "1", "titre": "Le fond et la forme : pourquoi ce dossier", "ancre": "#fond-forme" },
+      { "num": "2", "titre": "La grille : 22 procédés en 5 familles", "ancre": "#grille" },
+      { "num": "3", "titre": "Les 12 mesures, phrase par phrase", "ancre": "#mesures" },
+      { "num": "4", "titre": "Exemple de fiche : « 4 minutes de plus par jour »", "ancre": "#exemple" },
+      { "num": "5", "titre": "Méthode, garde-fous et partenariat", "ancre": "#methode" }
+    ]
+  },
+  "fondForme": {
+    "num": "1",
+    "titre": "Le fond et la forme",
+    "intro": "Sur le site, chaque mesure reçoit un Score Perlimpinpin sur 100 qui juge le fond. Ce dossier ajoute un autre regard, sur la forme : comment la mesure est présentée pour convaincre. Les deux restent séparés, et ce dossier ne donne pas de note de rhétorique.",
+    "cartes": [
+      { "etiquette": "01 · Ce que fait déjà le site", "titre": "Le fond : est-ce que ça tient ?", "texte": "Faisabilité, coût, efficacité, cohérence. Score Perlimpinpin calculé par le code." },
+      { "etiquette": "02 · Ce qu'ajoute ce dossier", "titre": "La forme : comment c'est dit ?", "texte": "Mots choisis, chiffres mis en avant, raisonnements, ce qui reste dans l'ombre. Pas de score.", "miseEnAvant": true }
+    ],
+    "criteres": {
+      "titre": "Comment on a choisi les 12 mesures",
+      "intro": "Toutes viennent de notre veille. Même règle pour tous, appliquée dans cet ordre.",
+      "items": [
+        { "titre": "Une mesure phare", "texte": "Le candidat la met lui-même en avant." },
+        { "titre": "Ses propres mots", "texte": "Une phrase du candidat ou de son programme, pas un résumé de journaliste." },
+        { "titre": "Des thèmes variés", "texte": "Un thème différent par candidat autant que possible." },
+        { "titre": "Une source solide", "texte": "Programme, site de campagne ou intervention filmée." }
+      ]
+    }
+  },
+  "grille": {
+    "num": "2",
+    "titre": "La grille : 22 procédés à repérer",
+    "intro": "Les procédés les plus fréquents dans le discours politique, rangés en cinq familles. Pour chacun : une définition, deux exemples inventés pour ne viser personne, et la question à se poser pour le repérer. La dernière colonne renvoie aux mesures du dossier où le procédé est une piste à examiner.",
+    "encadre": "À construire avec Chiasma. La grille passe de 10 à 22 procédés. Chiasma valide les définitions, dit quand un procédé est « léger » ou « marqué », et tranche les pistes qui n'entrent dans aucune case. La grille est publiée avant les analyses, pour que chacun vérifie qu'elle s'applique pareil à tous.",
+    "familles": [
+      { "id": "mots", "nom": "Mots et cadrage", "texte": "Le choix d'un mot, d'une unité, d'une image." },
+      { "id": "chiffres", "nom": "Chiffres et preuves", "texte": "Ce que l'on montre, et ce que l'on en tire." },
+      { "id": "raisonnement", "nom": "Raisonnement", "texte": "La logique qui relie les arguments." },
+      { "id": "legitimite", "nom": "Sources de légitimité", "texte": "Ce qui remplace la preuve : la tradition, l'expert, le peuple, l'émotion." },
+      { "id": "adversaire", "nom": "Face à l'adversaire", "texte": "La manière de traiter l'autre camp ou la question posée." }
+    ],
+    "procedes": [
+      { "num": 1, "famille": "mots", "nom": "Mot chargé", "definition": "Un mot qui contient déjà un jugement.", "exemples": ["« matraquage fiscal » pour une hausse d'impôt", "« usine à gaz » pour une réforme compliquée"], "question": "Pourrait-on dire la même chose avec un mot neutre ?" },
+      { "num": 2, "famille": "mots", "nom": "Euphémisme", "definition": "Un mot doux pour une réalité dure.", "exemples": ["« plan de sauvegarde de l'emploi » pour des licenciements", "« ajustement tarifaire » pour une hausse de prix"], "question": "Quelle réalité concrète le mot recouvre-t-il ?" },
+      { "num": 3, "famille": "mots", "nom": "Changement d'échelle", "definition": "Rapporter un chiffre à une unité qui le fait paraître petit ou énorme.", "exemples": ["« moins d'un café par jour » pour 900 € par an", "« 50 000 € de dette par Français » pour grossir un total"], "question": "Que donne le chiffre par an, ou au total ?" },
+      { "num": 4, "famille": "mots", "nom": "Fausse analogie historique", "definition": "Emprunter la gravité ou le prestige d'un épisode passé pour une situation qui n'y ressemble que de loin.", "exemples": ["« un nouveau Front populaire »", "« un plan Marshall pour les banlieues »"], "question": "Les contextes, les causes et les ordres de grandeur sont-ils vraiment comparables ?" },
+      { "num": 5, "famille": "chiffres", "nom": "Chiffre hors contexte", "definition": "Présenter un chiffre ou un exemple isolé de son contexte : sans source, sans période ni point de comparaison, ou en ne gardant que ceux qui arrangent.", "exemples": ["« 10 milliards d'économies », sans dire sur combien d'années", "« +12 % d'embauches ce trimestre », sans parler du reste de l'année"], "question": "Sur quelle période, par rapport à quoi, selon quelle source, et que montrent les autres chiffres ?" },
+      { "num": 6, "famille": "chiffres", "nom": "Demi-vérité", "definition": "Des affirmations exactes, choisies pour donner une impression fausse.", "exemples": ["« nous avons créé 500 postes », sans dire que 800 ont été supprimés", "« la délinquance baisse dans cette ville », en omettant les villes voisines"], "question": "Qu'est-ce qui n'est pas dit et qui changerait l'impression d'ensemble ?" },
+      { "num": 7, "famille": "chiffres", "nom": "Généralisation hâtive", "definition": "Tirer une règle d'un cas ou d'un petit échantillon, ou dire « tous » quand c'est « certains ».", "exemples": ["« les jeunes ne veulent plus travailler »", "« un cas à Lyon prouve que la loi ne marche pas »"], "question": "Combien de cas, et sont-ils représentatifs ?" },
+      { "num": 8, "famille": "chiffres", "nom": "Fausse causalité", "definition": "Présenter une succession dans le temps, ou une corrélation, comme un lien de cause à effet.", "exemples": ["« depuis notre réforme, le chômage baisse »", "« depuis qu'ils sont au pouvoir, l'insécurité augmente »"], "question": "Qu'est-ce qui montre que c'est la cause, et pas autre chose ?" },
+      { "num": 9, "famille": "raisonnement", "nom": "Faux dilemme", "definition": "Ne laisser le choix qu'entre deux options, dont une repoussante.", "exemples": ["« c'est notre plan ou la faillite »", "« soit on réforme, soit on disparaît »"], "question": "N'y a-t-il vraiment que deux options ?" },
+      { "num": 10, "famille": "raisonnement", "nom": "Pente glissante", "definition": "Annoncer qu'une mesure entraînera forcément une série de catastrophes.", "exemples": ["« si on autorise ça, bientôt on autorisera tout »", "« aujourd'hui on baisse un budget, demain on ferme l'hôpital »"], "question": "Chaque étape est-elle vraiment inévitable, et qu'est-ce qui le prouve ?" },
+      { "num": 11, "famille": "raisonnement", "nom": "Raisonnement circulaire", "definition": "Utiliser comme preuve ce qu'on cherche à démontrer.", "exemples": ["« cette réforme est nécessaire parce qu'il faut la faire »", "« je dis la vérité, donc ce que je dis est vrai »"], "question": "La conclusion est-elle déjà cachée dans le point de départ ?" },
+      { "num": 12, "famille": "raisonnement", "nom": "Inversion de la charge de la preuve", "definition": "Demander à l'autre de prouver que c'est faux, au lieu de prouver que c'est vrai.", "exemples": ["« prouvez-moi que ça ne marche pas »", "« personne n'a démontré le contraire »"], "question": "À qui revient-il de prouver ?" },
+      { "num": 13, "famille": "raisonnement", "nom": "Fausse équivalence", "definition": "Mettre sur le même plan deux situations de gravité ou de nature très différentes.", "exemples": ["« ils sont tous pareils »", "« les extrêmes se valent »"], "question": "Les deux cas sont-ils vraiment comparables, en nature et en ampleur ?" },
+      { "num": 14, "famille": "legitimite", "nom": "Appel à la tradition", "definition": "Défendre une pratique parce qu'elle existe depuis longtemps.", "exemples": ["« on a toujours fait comme ça »", "« c'est notre modèle depuis cinquante ans »"], "question": "Qu'est-ce qui prouve que c'est encore la meilleure option ?" },
+      { "num": 15, "famille": "legitimite", "nom": "Appel à l'autorité", "definition": "Invoquer des experts anonymes ou un titre à la place d'un argument.", "exemples": ["« tous les économistes sont d'accord »", "« les scientifiques le disent »"], "question": "Qui exactement, dans quel domaine, et y a-t-il des avis contraires ?" },
+      { "num": 16, "famille": "legitimite", "nom": "Appel au peuple", "definition": "Faire passer une opinion pour une évidence partagée par tous.", "exemples": ["« les Français n'en peuvent plus »", "« c'est du bon sens »"], "question": "Qui le dit, et sur quelle base (sondage, enquête, impression) ?" },
+      { "num": 17, "famille": "legitimite", "nom": "Appel à l'émotion", "definition": "Convaincre en suscitant une émotion (peur, colère, pitié, fierté, indignation) plutôt qu'en apportant des faits. La peur en est la forme la plus courante : on agite une menace pour justifier une mesure.", "exemples": ["« bientôt, vous ne reconnaîtrez plus votre ville » (peur)", "« regardez ce que ces gens vous font subir » (colère)"], "question": "Quels faits soutiennent cette émotion, et la conclusion en découle-t-elle vraiment ?" },
+      { "num": 18, "famille": "adversaire", "nom": "Attaque contre la personne", "definition": "Discréditer celui qui parle plutôt que ce qu'il dit.", "exemples": ["« de quel droit un millionnaire parle de pouvoir d'achat ? »", "« il n'a jamais travaillé de sa vie »"], "question": "L'argument tient-il ou pas, quel que soit celui qui le porte ?" },
+      { "num": 19, "famille": "adversaire", "nom": "Whataboutisme", "definition": "Répondre à une critique en pointant un défaut de l'autre camp.", "exemples": ["« et sous votre gouvernement, c'était mieux ? »", "« vous n'avez rien fait pendant dix ans »"], "question": "Cette réponse règle-t-elle le problème soulevé ?" },
+      { "num": 20, "famille": "adversaire", "nom": "Homme de paille", "definition": "Prêter aux autres une position caricaturée, plus facile à rejeter. Inclut l'objection caricaturée, qui répond d'avance à une critique que personne n'a formulée ainsi.", "exemples": ["« ceux qui veulent qu'on ne fasse rien »", "« non, on ne va pas fermer toutes les usines demain »"], "question": "L'adversaire dit-il vraiment cela, sous cette forme ?" },
+      { "num": 21, "famille": "adversaire", "nom": "Question piège", "definition": "Poser une question qui contient déjà sa réponse, ou une accusation.", "exemples": ["« voulez-vous vraiment que vos enfants paient ? »", "« jusqu'à quand allez-vous continuer à mentir ? »"], "question": "Quelle réponse la question impose-t-elle, et quelles autres existent ?" },
+      { "num": 22, "famille": "adversaire", "nom": "Esquive", "definition": "Répondre à une autre question que celle posée.", "exemples": ["« ce qui compte vraiment, c'est… »", "« vous me parlez du passé, moi je regarde l'avenir »"], "question": "A-t-on répondu à la question initiale ?" }
+    ]
+  },
+  "mesures": {
+    "num": "3",
+    "titre": "Les 12 mesures retenues",
+    "intro": "Candidats par ordre alphabétique. Chaque extrait est replacé dans son contexte, et le passage qui pose question est surligné. Dessous, deux pistes de lecture expliquées en une ligne, avec le numéro du procédé de la grille : ce sont des hypothèses, pas des conclusions. La pastille verte signale une formulation plutôt descriptive ; « hors grille » signale une piste qu'aucun des 22 procédés ne couvre.",
+    "synthese": {
+      "etiquette": "En bref · première lecture, à confirmer après les analyses",
+      "titre": "Ce qui ressort des 12 phrases",
+      "paragraphes": [
+        { "gras": "Les mots et le cadrage dominent.", "texte": "{pistesMots} des {pistesGrille} pistes rattachées à la grille relèvent de la première famille : un mot chargé (« boursiers », « incessante », « abolition des privilèges »), un mot adouci (« progressivement », « inverser le mouvement »), un chiffre ramené à une petite unité (« 4 min de plus par jour »), une référence historique. Le mot fait une partie du travail de conviction avant même l'argument." },
+        { "gras": "Peu de raisonnements fautifs, aucun appel à l'émotion.", "texte": "Faux dilemme, fausse équivalence ou homme de paille n'apparaissent que dans quelques phrases, et aucune ne repose sur un appel à l'autorité, au peuple ou à l'émotion. Ce sont des extraits courts : cela ne dit rien du reste des campagnes." },
+        { "gras": "Aucun camp n'en a l'exclusivité.", "texte": "Ces procédés se retrouvent à gauche, au centre et à droite. La phrase de Fabien Roussel est plutôt descriptive, et celle de Jean-Luc Mélenchon, lue en entier, précise bien son périmètre." },
+        { "gras": "La grille a encore des trous.", "texte": "{pistesHorsGrille} pistes n'entrent dans aucun des {procedes} procédés : un objectif sans chiffre, une formule-slogan, un glissement de mots, une mise en œuvre passée sous silence. Elles sont à soumettre à Chiasma." }
+      ],
+      "tuiles": [
+        { "valeur": "{procedes}", "legende": "procédés dans la grille, en {familles} familles" },
+        { "valeur": "{pistesMots}", "legende": "pistes sur les mots et le cadrage, sur {pistesGrille} rattachées à la grille" },
+        { "valeur": "{pistesHorsGrille}", "legende": "pistes hors grille, à soumettre à Chiasma" },
+        { "valeur": "{citationsAVerifier}", "legende": "citation encore à vérifier sur la source" }
+      ]
+    },
+    "encadre": "Avant de lancer les analyses : toutes les citations viennent de notre veille et doivent être relues mot pour mot sur la source. Les types de source ne sont pas encore homogènes (programme écrit, meeting, débat télévisé) : soit on les aligne, soit on l'indique sur chaque fiche.",
+    "items": [
+      {
+        "candidat": "Gabriel Attal", "photo": "gabriel-attal", "parti": "Renaissance", "theme": "Pouvoir d'achat",
+        "titre": "Supprimer la CSG sur les salaires",
+        "contexte": "Il répond à une mère de famille qui travaille mais peine à payer ses courses, et demande aux téléspectateurs de regarder la ligne CSG de leur fiche de paie.",
+        "citation": "« Je vous propose de [[supprimer cette ligne]]. »",
+        "source": "Débat TF1-LCI, 16 novembre 2026 · gain annoncé « jusqu'à 270 € » nets par mois", "veille": "V-0742",
+        "pistes": [
+          { "procede": 3, "texte": "« Supprimer cette ligne » ramène une réforme d'environ 50 milliards d'euros, selon les comptes rendus du débat, à un geste sur une fiche de paie." },
+          { "procede": 6, "texte": "Le gain est chiffré (« jusqu'à 270 € » par mois), le coût et sa compensation ne le sont pas. La CSG finance pourtant une large part de la Sécurité sociale." }
+        ]
+      },
+      {
+        "candidat": "Raphaël Glucksmann", "photo": "raphael-glucksmann", "parti": "Place publique", "theme": "Immigration",
+        "titre": "Convention citoyenne sur l'immigration",
+        "contexte": "Il présente une convention de citoyens tirés au sort sur l'immigration, dont les propositions seraient votées par le Parlement.",
+        "citation": "« [[Au lieu de fuir le débat migratoire]], nous l'assumerons. » […] « Non, [[l'immigration zéro]] n'est ni souhaitable, ni possible. Et non, [[s'installer en France n'est pas un droit universel]]. »",
+        "source": "LCP, 26 mai 2026", "veille": "V-0116",
+        "pistes": [
+          { "procede": 20, "texte": "« Au lieu de fuir » suppose que d'autres fuient le débat, sans dire qui ni comment. Et personne ne défend, sous cette forme, un « droit universel » à s'installer en France." },
+          { "procede": 13, "texte": "Les deux « Non… » renvoient dos à dos deux positions présentées comme symétriques. Le candidat se place au milieu, ce qui le fait paraître raisonnable avant d'avoir détaillé sa mesure." }
+        ]
+      },
+      {
+        "candidat": "Marine Le Pen", "photo": "marine-le-pen", "parti": "Rassemblement national", "theme": "Solidarité",
+        "titre": "Priorité nationale pour le logement social et les aides",
+        "contexte": "Discours de rentrée à Hénin-Beaumont : elle annonce une « priorité nationale » pour l'attribution des logements sociaux. Selon elle, le logement social",
+        "citation": "« n'est plus considéré comme un dispositif social pour les familles françaises dans le besoin, mais comme un dispositif au bénéfice prioritaire d'une [[immigration incessante]] »",
+        "source": "Hénin-Beaumont, 13 septembre 2026, cité par SeLoger", "veille": "V-0674",
+        "pistes": [
+          { "procede": 1, "texte": "« Incessante » décrit l'immigration comme un flot sans fin, sans chiffre pour le mesurer." },
+          { "procede": 9, "texte": "La phrase oppose « les familles françaises dans le besoin » à « l'immigration », comme si le logement social ne pouvait servir que les unes ou l'autre." }
+        ]
+      },
+      {
+        "candidat": "David Lisnard", "photo": "david-lisnard", "parti": "Nouvelle Énergie", "theme": "Éducation",
+        "titre": "Libre choix de l'école et chèque-éducation",
+        "contexte": "",
+        "citation": "« La priorité absolue est de casser [[l'égalitarisme qui a tué l'exigence]]. » […] « Il faut abroger la carte scolaire qui [[enferme les familles dans leur quartier]], souvent contre leur gré » […] « un [[droit réel]] au libre choix de l'école, garanti par la transparence des résultats »",
+        "source": "Programme Nouvelle Énergie, page Éducation", "veille": "V-0202",
+        "pistes": [
+          { "procede": 1, "texte": "La carte scolaire « enferme » les familles, le libre choix serait un « droit réel » : ces mots donnent tort au système actuel avant tout argument." },
+          { "procede": 8, "texte": "« L'égalitarisme qui a tué l'exigence » présente une cause comme établie, sans dire ce qui la montre." }
+        ]
+      },
+      {
+        "candidat": "Jean-Luc Mélenchon", "photo": "jean-luc-melenchon", "parti": "La France insoumise", "theme": "Emploi",
+        "titre": "Interdire les licenciements boursiers",
+        "contexte": "Rubrique « Définanciariser l'économie réelle », juste après l'interdiction de verser plus de dividendes que de bénéfices :",
+        "citation": "« Interdire les licenciements [[boursiers]] et économiques par les entreprises qui versent des dividendes ou bénéficient des aides de l'État »",
+        "source": "L'Avenir en commun, édition 2027, chapitre « Une économie au service des besoins »", "veille": "V-0348",
+        "pistes": [
+          { "procede": 1, "texte": "« Boursiers » associe les licenciements à la spéculation, alors que la mesure vise aussi les licenciements économiques." },
+          { "procede": null, "libelle": "Périmètre précisé", "calme": true, "texte": "Lue en entier, la phrase dit clairement quelles entreprises sont visées : celles qui versent des dividendes ou reçoivent des aides de l'État. Le titre court est plus large que la mesure." }
+        ]
+      },
+      {
+        "candidat": "Édouard Philippe", "photo": "edouard-philippe", "parti": "Horizons", "theme": "Retraites",
+        "titre": "Retraite à 65 ans et 45 annuités",
+        "contexte": "Rubrique « Nos propositions phares » de la page Retraites :",
+        "citation": "« Porter [[progressivement]] l'âge de départ à 65 ans et la durée de cotisation à 45 ans, en moins de dix ans. » « [[Un Français sur trois pourra partir avant 65 ans]], et l'âge ne bougera pas pour les personnes en mauvaise santé. »",
+        "source": "Programme, page Retraites (17 novembre 2026)", "veille": "V-0049",
+        "pistes": [
+          { "procede": 2, "texte": "« Progressivement » atténue l'annonce d'un recul de l'âge de départ, sans en changer la portée." },
+          { "procede": 6, "texte": "Le programme met en avant le tiers qui pourra partir avant 65 ans : le regard se porte sur les exceptions plutôt que sur la règle, qui concerne les deux autres tiers." }
+        ]
+      },
+      {
+        "candidat": "Bruno Retailleau", "photo": "bruno-retailleau", "parti": "Les Républicains", "theme": "Travail",
+        "titre": "Passer de 1 607 à 1 623 heures par an",
+        "contexte": "Il propose de passer de 1 607 à 1 623 heures par an, soit, dit-il, « pousser à 2 jours en plus, soit 16 heures en plus, mais rémunérés ». Il ajoute :",
+        "citation": "« Ce n'est pas [[le sang et les larmes]], c'est [[4 min de plus par jour]]. »",
+        "source": "Public Sénat, 7 janvier 2026", "veille": "V-0643", "ficheExemple": true,
+        "pistes": [
+          { "procede": 3, "texte": "Le candidat parle d'abord de « 2 jours en plus », puis retient « 4 min par jour » : la même mesure, présentée dans l'unité qui la rend la plus petite." },
+          { "procede": 4, "texte": "« Le sang et les larmes » (Churchill, 1940) sert de repoussoir : à côté, tout effort semble léger." }
+        ]
+      },
+      {
+        "candidat": "Teddy Riner", "photo": "teddy-riner", "parti": "Sans étiquette", "theme": "Dépenses publiques",
+        "titre": "Baisser la dépense publique pour ne pas « subir la dette »",
+        "contexte": "Entretien d'annonce de candidature, sur la dette :",
+        "citation": "« Nous ne sommes pas condamnés à subir la dette. » […] « La France est un pays riche qui se raconte pauvre. » « On doit savoir [[dépenser moins et réinjecter mieux]]. »",
+        "source": "Le Parisien, 9 novembre 2026, cité par LCP", "veille": null, "noteVeille": "hors veille (à ajouter)",
+        "pistes": [
+          { "procede": null, "libelle": "Formule-slogan", "texte": "« Dépenser moins et réinjecter mieux » se retient facilement, mais ne dit ni quoi couper, ni où réinvestir." },
+          { "procede": null, "libelle": "Objectif sans chiffre", "texte": "Aucun montant ni calendrier, alors que la mesure porte justement sur les finances publiques." }
+        ]
+      },
+      {
+        "candidat": "Fabien Roussel", "photo": "fabien-roussel", "parti": "Parti communiste français", "theme": "Démocratie",
+        "titre": "50 % d'ouvriers et d'employés candidats aux législatives",
+        "contexte": "Il demande une « parité sociale » au Parlement, avec plus d'ouvriers et d'employés et moins d'avocats ou de financiers :",
+        "citation": "« Tous les partis seront tenus de présenter 50 % d'ouvrier.e.s, d'employé.e.s aux élections législatives »",
+        "source": "Discours à la Fête de l'Humanité, 12 septembre 2026", "veille": "V-0129",
+        "pistes": [
+          { "procede": null, "libelle": "Formulation descriptive", "calme": true, "texte": "La phrase dit ce qui serait exigé, avec un chiffre précis, sans image ni mot chargé." },
+          { "procede": null, "libelle": "Mise en œuvre non dite", "texte": "Elle ne dit pas comment l'obligation serait contrôlée, ni ce qui arriverait aux partis qui ne la respectent pas." }
+        ]
+      },
+      {
+        "candidat": "Marine Tondelier", "photo": "marine-tondelier", "parti": "Les Écologistes", "theme": "Santé",
+        "titre": "Dépénaliser la vente de toutes les drogues pour usage personnel",
+        "contexte": "Le programme écologiste prévoit de « dépénaliser la vente de toutes les drogues pour usage personnel ». Interrogée sur les lieux de vente :",
+        "citation": "« quand on dit qu'on va [[légaliser]] les drogues, ce n'est pas pour les vendre [[ni au supermarché ni chez un buraliste]] » […] « Il y a des endroits où c'est une sorte de monopole d'État »",
+        "source": "BFMTV, 12 novembre 2026", "veille": "V-0416",
+        "pistes": [
+          { "procede": 20, "texte": "Objection caricaturée : elle répond à l'idée de drogues vendues « au supermarché », que personne n'a avancée sous cette forme." },
+          { "procede": null, "libelle": "Glissement de mots", "texte": "Le programme parle de « dépénaliser », la candidate de « légaliser ». Ce sont deux régimes différents, et le lecteur ne sait plus lequel est proposé." }
+        ]
+      },
+      {
+        "candidat": "Dominique de Villepin", "photo": "dominique-de-villepin", "parti": "La France humaniste", "theme": "Fiscalité",
+        "titre": "Supprimer les 400 niches fiscales et sociales",
+        "contexte": "Dans son texte « Big bang », il préconise « une grande loi d'extinction des niches fiscales et sociales », car",
+        "citation": "« une nouvelle [[abolition des privilèges]] est essentielle » […] « [[personne ne sera abandonné à son sort]] »",
+        "source": "La France humaniste, cité par LCP, 28 août 2026", "veille": "V-0170",
+        "pistes": [
+          { "procede": 4, "texte": "« Abolition des privilèges » renvoie à la nuit du 4 août 1789 et présente les niches fiscales comme des privilèges d'Ancien Régime." },
+          { "procede": 1, "texte": "Le mot « privilèges » range tous les bénéficiaires des niches parmi les privilégiés, alors qu'elles concernent des publics très variés. La phrase suivante rassure sans dire comment." }
+        ]
+      },
+      {
+        "candidat": "Éric Zemmour", "photo": "eric-zemmour", "parti": "Reconquête", "theme": "Immigration",
+        "titre": "Expulser les étrangers au chômage depuis plus d'un an",
+        "contexte": "",
+        "citation": "« Il ne suffit plus, en 2026, de fermer les frontières et d'arrêter les [[flux]], il faut aller plus loin et [[inverser le mouvement]]. »",
+        "source": "Discours de Port-Marly, 13 septembre 2026", "veille": "V-0231",
+        "alerte": "Citation relevée dans un compte rendu : à vérifier sur la vidéo",
+        "pistes": [
+          { "procede": 2, "texte": "« Inverser le mouvement » désigne des expulsions sans prononcer le mot." },
+          { "procede": 1, "texte": "« Flux » décrit des personnes comme un courant qu'on arrête ou qu'on fait refluer." }
+        ]
+      }
+    ]
+  },
+  "exemple": {
+    "num": "4",
+    "titre": "À quoi ressemblera une analyse",
+    "intro": "Mise en page avec la mesure de Bruno Retailleau. Le contenu est un premier jet, à vérifier et à faire relire par Chiasma.",
+    "candidat": "Bruno Retailleau",
+    "titreFiche": "« 4 minutes de plus par jour » : un chiffre juste, un cadrage choisi",
+    "procedes": [
+      { "procede": 3, "niveau": "à qualifier", "texte": "La même mesure est décrite deux fois. D'abord « 2 jours en plus », puis « 4 min de plus par jour ». La formule qu'on retient garde l'unité la plus petite, qui rend l'effort presque invisible." },
+      { "procede": 4, "niveau": "à qualifier", "texte": "« Le sang et les larmes » renvoie au discours de Churchill de 1940. L'image d'un sacrifice extrême sert de point de comparaison : à côté, n'importe quel effort semble minime." }
+    ],
+    "exact": "Le calcul tient : 16 heures sur environ 228 jours travaillés font à peu près 4 minutes par jour. Le procédé porte sur la présentation, pas sur le chiffre.",
+    "neutre": "Allonger la durée légale du travail de 16 heures payées par an : environ deux journées, ou 4 minutes par jour travaillé.",
+    "ombre": [
+      "Qui est concerné : salariés du privé, agents publics, ou tous.",
+      "Comment ces heures s'organisent en pratique : 4 minutes chaque jour, ou deux journées de plus. Le candidat évoque les deux."
+    ],
+    "fond": "Faisabilité et effets jugés à part, dans une fiche avec Score Perlimpinpin. Lien ajouté à sa publication."
+  },
+  "methode": {
+    "num": "5",
+    "titre": "Analyser la forme sans faire de procès",
+    "gardeFous": [
+      { "type": "non", "titre": "Pas de classement", "texte": "Une seule mesure ne dit rien d'une campagne entière. Aucun palmarès entre candidats." },
+      { "type": "non", "titre": "Pas de procès d'intention", "texte": "On écrit « cette phrase utilise… », jamais « le candidat ment »." },
+      { "type": "oui", "titre": "Ce qui est exact", "texte": "Chaque fiche dit aussi ce qui est juste dans la formule. Un procédé n'est pas un mensonge." },
+      { "type": "oui", "titre": "Grille publique", "texte": "Publiée en premier, pour vérifier qu'elle s'applique pareil à tous." },
+      { "type": "oui", "titre": "Corrigeable", "texte": "Les membres du Club peuvent annoter chaque fiche, sources à l'appui." }
+    ],
+    "roles": [
+      { "qui": "Perlimpinpin", "titre": "Choisir, vérifier, rédiger", "items": ["Choisit les mesures selon les 4 critères", "Vérifie les citations sur la source", "Applique la grille et rédige les fiches", "Publie les fiches sur le site"] },
+      { "qui": "Chiasma", "titre": "Cadrer, relire, garantir", "items": ["Valide la grille et les définitions", "Relit chaque fiche avant publication", "Tranche les cas limites et les pistes hors grille", "Co-signe le dossier"] }
+    ]
+  }
+}
