@@ -119,14 +119,21 @@ export default function DossierMotsPourConvaincrePage() {
                 )}
               </h1>
               <p className="max-w-2xl text-lg leading-relaxed text-(--ms-gris600) sm:text-xl">{remplir(chapo, valeurs)}</p>
-              <p className="flex flex-wrap items-center gap-2 text-sm text-(--ms-gris600)">
-                <span className="rounded-full border border-(--ms-gris200) bg-white px-3 py-1 font-semibold text-(--ms-noir)">Perlimpinpin</span>
-                <span aria-hidden="true">×</span>
-                <a href={partenaire.url} target="_blank" rel="noopener noreferrer" className="rounded-full border border-(--ms-gris200) bg-white px-3 py-1 font-semibold text-(--ms-noir) hover:border-(--ms-gris400)">
-                  {partenaire.nom} <span aria-hidden="true">↗</span>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                <a
+                  href={partenaire.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-3 rounded-2xl border border-(--ms-gris200) bg-white px-4 py-2.5 hover:border-(--ms-gris400)"
+                >
+                  <span className="text-sm font-medium text-(--ms-gris600)">{partenaire.libelle}</span>
+                  {/* Logo hébergé par Chiasma ; à remplacer par une copie dans public/ dès qu'on a le fichier. */}
+                  <img src={partenaire.logo} alt={partenaire.nom} className="h-8 w-auto" />
                 </a>
-                <span>· {valeurs.mesures} mesures · {valeurs.procedes} procédés · pas de note</span>
-              </p>
+                <span className="text-sm text-(--ms-gris600)">
+                  {valeurs.mesures} mesures · {valeurs.procedes} procédés · pas de note
+                </span>
+              </div>
               <div className="mt-2 flex flex-wrap gap-3">
                 {boutons.map((bouton, i) => (
                   <a

@@ -6,9 +6,14 @@
   "etiquette": "Rhétorique · avec Chiasma",
   "titre": "Les mots pour convaincre : comment les candidats vendent leurs mesures",
   "titreSurligne": "Les mots pour convaincre",
-  "bandeauRelecture": "Page de travail non listée · version du 16 décembre 2026 · à relire par l'équipe et par Chiasma · rien n'est publié",
+  "bandeauRelecture": "Version de travail · 16 décembre 2026 · à relire par l'équipe et par Chiasma · pistes de lecture non définitives",
   "chapo": "Une mesure par candidat. Ici, on ne juge pas si elle tient la route : on regarde comment elle est présentée, mot par mot, à l'aide d'une grille de {procedes} procédés.",
-  "partenaire": { "nom": "Chiasma", "url": "https://www.chiasma.co/" },
+  "partenaire": {
+    "nom": "Chiasma",
+    "url": "https://www.chiasma.co/",
+    "libelle": "En partenariat avec",
+    "logo": "https://www.chiasma.co/assets/images/9d49e6f67d-5c87b3ce3af9035e476da053_b1f263_e3e61cc33e30409bb8bb0461a5ad9127_mv2.png"
+  },
   "boutons": [
     { "label": "Voir la grille des procédés", "ancre": "#grille" },
     { "label": "Les 12 mesures", "ancre": "#mesures" }
