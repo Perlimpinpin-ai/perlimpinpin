@@ -138,6 +138,38 @@ describe("Étape 3 (révision) — bloc de texte omis par le modèle", () => {
   });
 });
 
+// Échec de la file d'attente (17 décembre 2026, Le Pen eau potable Mayotte,
+// hors révision) : fiche_complete sans sources_utilisees, niveau_de_confiance
+// ni limites. Les blocs sont repris de la fiche d'étape 1.
+describe("Étape 3 (hors révision) — blocs de fin omis par le modèle", () => {
+  const lire = (nom) =>
+    JSON.parse(readFileSync(new URL(`../data/analyses finales/Zemmour/${nom}`, import.meta.url), "utf8"));
+  const BLOCS = ["sources_utilisees", "niveau_de_confiance", "limites"];
+
+  test("sans commentaires : repris de l'étape 1, la fiche redevient valide", (t) => {
+    const etape1 = lire("zemmour_rsa_trois_ans_etape1_v2.json");
+    const arbitrage3 = lire("zemmour_rsa_trois_ans_etape3.json");
+    for (const cle of BLOCS) delete arbitrage3.fiche_complete[cle];
+    assert.equal(validateFicheCompleteStructure(arbitrage3.fiche_complete).valid, false);
+
+    const logs = [];
+    t.mock.method(console, "error", (m) => logs.push(m));
+    const fiche = completerAvecFicheRelue(arbitrage3.fiche_complete, arbitrage3, etape1, "fiche d'étape 1");
+    for (const cle of BLOCS) assert.deepEqual(fiche[cle], etape1[cle]);
+    assert.deepEqual(fiche.notation_detaillee, arbitrage3.fiche_complete.notation_detaillee);
+    assert.ok(validateFicheCompleteStructure(fiche).valid);
+    assert.match(logs.join("\n"), /limites \(fiche d'étape 1, inchangé\)/);
+    assert.doesNotMatch(logs.join("\n"), /fiche relue/);
+  });
+
+  test("runPipeline appelle le filet de secours aussi sans commentaires", () => {
+    const source = readFileSync(new URL("./analyze.js", import.meta.url), "utf8");
+    const corps = source.slice(source.indexOf("export async function runPipeline"));
+    assert.match(corps, /\n  rawFicheComplete = completerAvecFicheRelue\(/);
+    assert.doesNotMatch(corps, /if \(commentaires\) rawFicheComplete = completerAvecFicheRelue/);
+  });
+});
+
 // Étape 2 en streaming (16 novembre 2026) : la réponse non streamée de Mistral
 // dépassait 180 s sur certaines fiches. Faux flux SSE, sans réseau.
 describe("Étape 2 — lecture du flux Mistral", () => {
