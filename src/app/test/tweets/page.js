@@ -274,6 +274,14 @@ export default async function TweetsPage({ searchParams }) {
                         </a>
                       ) : null}
                       {t.statut === "simule" ? <span className="text-xs text-zinc-500">simulé, sans Buffer</span> : null}
+                      {t.avertissement ? (
+                        <details className="group text-xs">
+                          <summary title={t.avertissement} className="w-fit cursor-pointer list-none rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-900 hover:bg-amber-200 [&::-webkit-details-marker]:hidden">
+                            ⚠ Avertissement
+                          </summary>
+                          <span className="mt-1 block max-w-prose text-amber-900">{t.avertissement}</span>
+                        </details>
+                      ) : null}
                       {t.extrait && t.statut !== "non_servi" ? <span className="basis-full text-xs text-zinc-500">{t.extrait}</span> : null}
                       {t.erreur ? <span className={`basis-full text-xs ${t.statut === "echec" ? "text-red-800" : "text-zinc-600"}`}>{t.erreur}</span> : null}
                     </li>

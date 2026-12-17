@@ -886,6 +886,10 @@ model TweetLongPublication {
   // Publié sans la carte (image refusée par Buffer)
   sansImage      Boolean   @default(false)
   erreur         String?
+  // « Aucun post de la file ne respectait les règles : le premier est parti
+  // quand même (…) » : affiché en pastille « Avertissement » dans l'historique
+  // de /test/tweets (plus envoyé par e-mail)
+  avertissement  String?
   creeLe         DateTime  @default(now())
   valideLe       DateTime?
   // Début de la tentative (statut en_cours)
@@ -937,5 +941,8 @@ model TweetLongReglages {
   alertePropositionsLe   String?
   alerteReserveLe        String?
   alerteStockLe          String?
+  // E-mail à chaque publication réussie (ou simulée) ; décoché par défaut :
+  // seules les alertes (échec, pause sur erreur Buffer, réserve…) partent
+  emailChaquePublication Boolean   @default(false)
   majLe                  DateTime  @updatedAt
 }
