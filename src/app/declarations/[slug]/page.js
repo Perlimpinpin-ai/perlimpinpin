@@ -1,4 +1,5 @@
 import { cache, Fragment } from "react";
+import BandeauCandidatRetire from "@/components/BandeauCandidatRetire";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import Header from "@/components/Header";
@@ -1245,6 +1246,12 @@ export default async function DeclarationDetailPage({ params, preview = false, p
                     {declaration.candidat.parti} · {declaration.dateLabel}
                   </span>
                 </div>
+              </div>
+
+              {/* Candidat retiré de la course : fiche archivée
+                  (src/lib/candidats-retires.js). */}
+              <div className="mt-5 empty:hidden">
+                <BandeauCandidatRetire nom={declaration.candidat.nom} surFiche />
               </div>
 
               {avisVersion ? (

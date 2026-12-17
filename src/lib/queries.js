@@ -1,4 +1,5 @@
 import { unstable_cache } from "next/cache";
+import { ANALYSE_EN_LICE, CANDIDAT_EN_LICE } from "@/lib/candidats-retires";
 import { prisma } from "@/lib/prisma";
 import { TAG_DECLARATIONS } from "@/lib/rafraichir-public";
 import { creerMoteur, motsDuCorps } from "@/lib/recherche";
@@ -251,7 +252,7 @@ const DATE_MAX = 8.64e15;
 // deux cartes du même candidat à la suite ».
 export async function getFeaturedRotation(dossiers = []) {
   const analyses = await prisma.analyse.findMany({
-    where: { statut: "publie" },
+    where: { statut: "publie", ...ANALYSE_EN_LICE },
     orderBy: ORDRE_DERNIERES_PUBLICATIONS,
     include: {
       proposition: { include: { candidat: true } },
@@ -289,7 +290,7 @@ export async function getFeaturedRotation(dossiers = []) {
 
 export async function getTopDeclarations(limit = 3) {
   const analyses = await prisma.analyse.findMany({
-    where: { statut: "publie" },
+    where: { statut: "publie", ...ANALYSE_EN_LICE },
     orderBy: { proposition: { dateDeclaration: "desc" } },
     take: limit,
     include: {
@@ -311,6 +312,7 @@ export async function getTopDeclarations(limit = 3) {
 
 export async function getCandidateRanking(limit) {
   const candidats = await prisma.candidat.findMany({
+    where: CANDIDAT_EN_LICE,
     // Sans limite : tous les candidats sont affichés, y compris ceux pas
     // encore analysés (scoreMoyen null, tri "nulls last" -> en bas de liste).
     ...(limit ? { take: limit } : {}),
@@ -384,8 +386,10 @@ const TAILLE_CACHE_ALERTE = 1.5 * 1024 * 1024;
 const declarationsPublieesEnCache = unstable_cache(
   async () => {
     const [publiees, rankRows, allCandidats] = await Promise.all([
+      // Candidats retirés exclus (src/lib/candidats-retires.js) : leurs
+      // fiches archivées restent accessibles depuis leur page candidat.
       prisma.analyse.findMany({
-        where: { statut: "publie" },
+        where: { statut: "publie", ...ANALYSE_EN_LICE },
         orderBy: ORDRE_DERNIERES_PUBLICATIONS,
         include: { proposition: { include: { candidat: true } } },
       }),
@@ -408,7 +412,7 @@ const declarationsPublieesEnCache = unstable_cache(
       // sélectionnable dans le filtre (il affichera juste "aucune déclaration
       // ne correspond"), sinon le pill actif disparaît silencieusement quand
       // on arrive sur /declarations?candidat=... depuis sa fiche.
-      prisma.candidat.findMany({ select: { nom: true, parti: true } }),
+      prisma.candidat.findMany({ where: CANDIDAT_EN_LICE, select: { nom: true, parti: true } }),
     ]);
 
     const rankById = new Map(rankRows.map((row) => [Number(row.id), Number(row.rang)]));
@@ -472,7 +476,7 @@ function themeOptions(analyses) {
 // les premiers doivent être les plus utiles), puis par libellé.
 export async function getPublishedThemes() {
   const analyses = await prisma.analyse.findMany({
-    where: { statut: "publie" },
+    where: { statut: "publie", ...ANALYSE_EN_LICE },
     select: { proposition: { select: { theme: true } } },
   });
 
@@ -483,7 +487,7 @@ export async function getPublishedThemes() {
 // une ligne par candidat, triées par score décroissant.
 export async function getPublishedPropositionsByThemeSlug(slug) {
   const analyses = await prisma.analyse.findMany({
-    where: { statut: "publie" },
+    where: { statut: "publie", ...ANALYSE_EN_LICE },
     include: { proposition: { include: { candidat: true } } },
   });
 
@@ -508,7 +512,7 @@ export async function getPublishedPropositionsByThemeSlug(slug) {
 // thème (11 thèmes, éviterait sinon 11 allers-retours en base).
 export async function getPublishedCountsByThemeSlug() {
   const analyses = await prisma.analyse.findMany({
-    where: { statut: "publie" },
+    where: { statut: "publie", ...ANALYSE_EN_LICE },
     select: { proposition: { select: { theme: true } } },
   });
 
@@ -552,6 +556,7 @@ export async function getPublishedPropositionsForSitemap() {
 // déclarations publiées et leur score moyen.
 export async function getAllCandidats() {
   const candidats = await prisma.candidat.findMany({
+    where: CANDIDAT_EN_LICE,
     orderBy: [{ scoreMoyen: { sort: "desc", nulls: "last" } }, { nom: "asc" }],
     include: {
       propositions: {
@@ -673,7 +678,7 @@ export async function getCandidatAvecDeclarations(id) {
 async function getVoteCountsByAnalyse(sinceDate) {
   const rows = await prisma.feedback.groupBy({
     by: ["analyseId", "type"],
-    where: { analyse: { statut: "publie" }, ...(sinceDate ? { createdAt: { gte: sinceDate } } : {}) },
+    where: { analyse: { statut: "publie", ...ANALYSE_EN_LICE }, ...(sinceDate ? { createdAt: { gte: sinceDate } } : {}) },
     _count: { _all: true },
   });
 
@@ -772,12 +777,12 @@ export async function getFeedbackLeaderboard() {
 export async function getScoreExtremes() {
   const [highest, lowest] = await Promise.all([
     prisma.analyse.findFirst({
-      where: { statut: "publie" },
+      where: { statut: "publie", ...ANALYSE_EN_LICE },
       orderBy: [{ scoreFaisabilite: "desc" }, { createdAt: "asc" }],
       include: { proposition: { include: { candidat: true } } },
     }),
     prisma.analyse.findFirst({
-      where: { statut: "publie" },
+      where: { statut: "publie", ...ANALYSE_EN_LICE },
       orderBy: [{ scoreFaisabilite: "asc" }, { createdAt: "asc" }],
       include: { proposition: { include: { candidat: true } } },
     }),
@@ -795,6 +800,7 @@ export async function getScoreExtremes() {
 async function getVoteMesureCountsByProposition() {
   const rows = await prisma.voteMesure.groupBy({
     by: ["propositionId", "type"],
+    where: { proposition: { candidat: CANDIDAT_EN_LICE } },
     _count: { _all: true },
   });
 

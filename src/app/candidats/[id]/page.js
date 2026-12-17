@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Header from "@/components/Header";
 import DeclarationCarte from "@/components/DeclarationCarte";
+import BandeauCandidatRetire from "@/components/BandeauCandidatRetire";
 import { getCandidatAvecDeclarations } from "@/lib/queries";
 import { getScoreBadge } from "@/lib/score";
 import { getContenuCandidat } from "@/lib/contenus-candidats";
@@ -274,6 +275,8 @@ export default async function CandidatDetailPage({ params }) {
               </div>
             </div>
           </div>
+
+          <BandeauCandidatRetire nom={candidat.nom} />
 
           {contenu ? <ContenusCandidat contenu={contenu} /> : null}
 

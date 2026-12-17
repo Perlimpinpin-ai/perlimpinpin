@@ -2,6 +2,8 @@ import Header from "@/components/Header";
 import MonoTag from "@/components/MonoTag";
 import CandidatsGrille from "@/components/CandidatsGrille";
 import EncartDon from "@/components/EncartDon";
+import CandidatCard from "@/components/CandidatCard";
+import { dateRetraitEnLettres, estRetire } from "@/lib/candidats-retires";
 import { getScoresCandidats } from "@/lib/queries";
 import {
   AVERTISSEMENT_REMUNERATIONS,
@@ -36,10 +38,15 @@ export default async function CandidatsPage() {
   // par son nom complet. Recherche et tri : dans le navigateur
   // (CandidatsGrille), sur ces données, sans nouvelle requête.
   const [scores, t] = await Promise.all([getScoresCandidats(), lireTextes("candidats")]);
-  const cartes = getAllParcours().map((parcours) => ({
+  const toutes = getAllParcours().map((parcours) => ({
     parcours,
+    nomComplet: `${parcours.prenom} ${parcours.nom}`,
     score: scores.get(`${parcours.prenom} ${parcours.nom}`) ?? null,
   }));
+  // Candidats retirés de la course (src/lib/candidats-retires.js) : hors de la
+  // grille principale, dans la section « Archives » en bas de page.
+  const cartes = toutes.filter((c) => !estRetire(c.nomComplet));
+  const archives = toutes.filter((c) => estRetire(c.nomComplet));
 
   return (
     <div className="flex min-h-screen flex-col bg-page-gradient font-sans">
@@ -73,6 +80,28 @@ export default async function CandidatsPage() {
           </div>
 
           <CandidatsGrille cartes={cartes} />
+
+          {archives.length ? (
+            <section className="flex flex-col gap-4 border-t border-zinc-200 pt-8">
+              <div>
+                <h2 className="text-lg font-bold text-zinc-900">Archives : candidatures retirées</h2>
+                <p className="mt-1 max-w-xl text-sm text-zinc-500">
+                  Ces personnalités ne sont plus candidates. Leurs analyses restent consultables
+                  mais ne sont plus mises à jour.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-6 opacity-75 grayscale md:grid-cols-2 lg:grid-cols-3">
+                {archives.map(({ parcours, nomComplet, score }) => (
+                  <div key={parcours.slug} className="flex flex-col gap-2">
+                    <CandidatCard parcours={parcours} score={score} />
+                    <p className="text-xs text-zinc-500">
+                      Candidature retirée le {dateRetraitEnLettres(nomComplet)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
 
           <p className="border-t border-zinc-200 pt-6 text-xs leading-relaxed text-zinc-400">
             {t["notes.score"]}
