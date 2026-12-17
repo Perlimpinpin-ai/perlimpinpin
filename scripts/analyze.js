@@ -1408,12 +1408,16 @@ export function fusionnerReponseCorrigee(premiere, corrigee) {
   return fusion;
 }
 
-// Révision (commentaires du Club) : la fiche relue est réécrite en entier,
-// avec recherches web, et le modèle en omet parfois un bloc qu'il n'a pas
-// modifié (ex. 4 novembre 2026, Mélenchon carburant : mesure_vers_objectif
-// absent → « structure toujours invalide après tentative de réparation »).
+// À l'étape 3, la fiche est réécrite en entier et le modèle en omet parfois
+// un bloc de texte. En révision (commentaires du Club) : 4 novembre 2026,
+// Mélenchon carburant, mesure_vers_objectif absent. Hors révision aussi :
+// 17 décembre 2026, Le Pen eau potable Mayotte (file d'attente), sans
+// sources_utilisees, niveau_de_confiance ni limites. Dans les deux cas :
+// « structure toujours invalide après tentative de réparation », car la
+// réparation ne peut pas réinventer ces blocs.
 // Un bloc de texte manquant est repris, dans l'ordre : à la racine de la
-// réponse s'il y a été placé, sinon tel qu'il était dans la fiche relue.
+// réponse s'il y a été placé, sinon tel qu'il était dans la fiche d'entrée
+// (la fiche relue en révision, la fiche d'étape 1 sinon).
 // Jamais pour la notation (analyse_par_criteres, notation_detaillee,
 // verdict_final) : elle doit venir de la nouvelle réponse.
 export const BLOCS_TEXTE_RECONDUCTIBLES = [
@@ -1423,7 +1427,7 @@ export const BLOCS_TEXTE_RECONDUCTIBLES = [
   "ce_qui_est_inconnu", "angles_morts", "sources_utilisees", "niveau_de_confiance", "limites",
 ];
 
-export function completerAvecFicheRelue(fiche, arbitrage3, ficheRelue) {
+export function completerAvecFicheRelue(fiche, arbitrage3, ficheRelue, origine = "fiche relue") {
   const complete = { ...(fiche ?? {}) };
   const repris = [];
   for (const cle of BLOCS_TEXTE_RECONDUCTIBLES) {
@@ -1433,7 +1437,7 @@ export function completerAvecFicheRelue(fiche, arbitrage3, ficheRelue) {
       repris.push(`${cle} (racine de la réponse)`);
     } else if (ficheRelue?.[cle] !== undefined) {
       complete[cle] = ficheRelue[cle];
-      repris.push(`${cle} (fiche relue, inchangé)`);
+      repris.push(`${cle} (${origine}, inchangé)`);
     }
   }
   if (repris.length) console.error(`  ↺  Étape 3 : bloc(s) absent(s) de fiche_complete, repris : ${repris.join(", ")}.`);
@@ -1497,7 +1501,9 @@ export async function runPipeline(etape1Input, { commentaires = null, candidatNo
 
   const auditArbitrage = Array.isArray(arbitrage3.auditArbitrage) ? [...arbitrage3.auditArbitrage] : [];
   let rawFicheComplete = cleanContenu(ficheCompleteAvecVerdictRacine(arbitrage3));
-  if (commentaires) rawFicheComplete = completerAvecFicheRelue(rawFicheComplete, arbitrage3, etape1);
+  rawFicheComplete = completerAvecFicheRelue(
+    rawFicheComplete, arbitrage3, etape1, commentaires ? "fiche relue" : "fiche d'étape 1",
+  );
   const ficheComplete = await validateFicheCompleteWithRepair(rawFicheComplete, "Étape 3", arbitrage3);
 
   // titre_fiche/resume_court/teaser_accueil/verdict_final sont produits à la
