@@ -853,8 +853,13 @@ model TweetLongPublication {
   titre          String?
   // Format de la publication (branche x-quatre-formats) : "tweet_long" |
   // "carte" (fil de 4 tweets) | "chiffre" | "tient". Les lignes antérieures
-  // reçoivent "tweet_long" par la valeur par défaut.
+  // reçoivent "tweet_long" par la valeur par défaut. Branche x-tweets-courts :
+  // "court" (tweet court, src/lib/x-court.js), sur ses propres créneaux.
   format         String    @default("tweet_long")
+  // Format court seulement : "verdict" | "chiffre" | "manque" (variante tirée,
+  // gardée pour « Régénérer » avec la même variante, « Autre variante », les
+  // étiquettes et l'e-mail) ; null pour les autres formats
+  variante       String?
   // Corps écrit par le modèle (ou corrigé par Arno), sans la fin fixe.
   // Formats carte, chiffre, tient : premier tweet AVEC ses marqueurs
   // ({CANDIDAT}, {SCORE}…), repris de contenuComplet.reseaux
@@ -863,7 +868,8 @@ model TweetLongPublication {
   // signature), figé à la validation
   texte          String    @default("")
   // Format carte : tweets 2 à 4 du fil, [{ corps (avec marqueurs), texte }] ;
-  // null pour les autres formats
+  // format court : [{ corps, texte }] du tweet de lien en réponse (écrit par
+  // le code) ; null pour les autres formats
   tweetsFil      Json?
   // Image prévue (https://perlimpinpin.ai/api/carte/<id>?format=…) ; à la
   // publication, l'image réellement jointe (null : texte seul)
@@ -932,8 +938,8 @@ model TweetLongReglages {
   poidsFormats           Json      @default("{\"tweet_long\": 25, \"carte\": 25, \"chiffre\": 25, \"tient\": 25}")
   // Case « avec image » de chaque format
   imagesFormats          Json      @default("{\"tweet_long\": false, \"carte\": true, \"chiffre\": true, \"tient\": true}")
-  // Appels à Claude au plus par jour de Paris
-  plafondGenerationsJour Int       @default(8)
+  // Appels à Claude au plus par jour de Paris (11 : 8 + 3 tweets courts)
+  plafondGenerationsJour Int       @default(11)
   // Compteur du plafond : jour de Paris ("AAAA-MM-JJ") et nombre d'appels
   generationsJour        String?
   generationsCompte      Int       @default(0)
@@ -941,6 +947,20 @@ model TweetLongReglages {
   alertePropositionsLe   String?
   alerteReserveLe        String?
   alerteStockLe          String?
+  // ─── Format court (branche x-tweets-courts) ───
+  // Créneaux des tweets courts, heures de Paris "HH:MM" (jamais un créneau des
+  // quatre formats) ; liste vide : format court arrêté
+  creneauxCourts         String[]  @default(["10:30", "15:00", "19:30"])
+  // Poids du tirage des variantes : { verdict, chiffre, manque }
+  poidsVariantesCourt    Json      @default("{\"verdict\": 33, \"chiffre\": 33, \"manque\": 33}")
+  // Lien de la fiche en réponse au tweet court (fil de 2) ; false : tweet seul
+  lienEnReponseCourt     Boolean   @default(true)
+  // Réserve des tweets courts, comptée à part (9 = 3 jours à 3 par jour)
+  reserveCibleCourt      Int       @default(9)
+  // Alerte quand les tweets courts validés passent sous ce nombre (6 = 2 jours)
+  seuilAlerteCourt       Int       @default(6)
+  // Jours minimum entre deux publications X d'une même fiche, tous formats
+  joursEntreFiche        Int       @default(3)
   // E-mail à chaque publication réussie (ou simulée) ; décoché par défaut :
   // seules les alertes (échec, pause sur erreur Buffer, réserve…) partent
   emailChaquePublication Boolean   @default(false)

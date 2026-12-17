@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { longueurX, remplirTweet } from "@/lib/reseaux";
 import {
+  autreVariante,
   descendre,
   enregistrerReglages,
   ignorerFiche,
@@ -52,7 +54,141 @@ function finFixe(texte, corps) {
 
 const MARQUEURS = "{CANDIDAT} (compte X), {NOM}, {PASTILLE}, {SCORE}, {APPRECIATION} et {LIEN}";
 
-export function CarteARelire({ tweet }) {
+const VARIANTES = [
+  ["verdict", "Verdict"],
+  ["chiffre", "Chiffre"],
+  ["manque", "Manque"],
+];
+
+// Même mise en forme que normaliserTexteCourt (src/lib/x-court.js) : lignes
+// rognées, lignes vides retirées.
+const normaliserCourt = (t) =>
+  String(t ?? "")
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .join("\n");
+
+// Tweet court : seule la phrase du modèle est modifiable ; la ligne fixe
+// (pastille et appréciation, ou score) et le tweet de lien sont écrits par le
+// code. Compteur de caractères recalculé à chaque frappe (comme X : lien =
+// 23, emoji = 2), en rouge au-delà de 240 (limite du tweet court, X en
+// permet 280).
+// Même valeur que LONGUEUR_MAX_COURT (src/lib/x-court.js), recopiée pour ne
+// pas charger tout le module de génération dans la page.
+const LONGUEUR_MAX_COURT = 240;
+
+function CarteCourtARelire({ tweet, lienEnReponse }) {
+  const { finFixe = "", valeurs = null, tweetLien = null } = tweet.court ?? {};
+  const [edition, setEdition] = useState(false);
+  const [texte, setTexte] = useState(tweet.corps);
+  const { enCours, erreur, message, lancer, setMessage } = useAction();
+  const refus = tweet.avertissements.some((a) => a.niveau === "refus");
+  const corps = normaliserCourt(edition ? texte : tweet.corps);
+  const complet = valeurs ? remplirTweet(finFixe ? `${corps}\n${finFixe}` : corps, valeurs) : tweet.texte;
+  const longueur = longueurX(complet);
+  const finRemplie = valeurs && finFixe ? remplirTweet(finFixe, valeurs) : "";
+  const compteur = (
+    <span className={`text-xs ${longueur > LONGUEUR_MAX_COURT ? "font-bold text-red-700" : "text-zinc-500"}`} aria-live="polite">
+      {longueur} / {LONGUEUR_MAX_COURT} caractères{longueur > LONGUEUR_MAX_COURT ? " : trop long pour un tweet court, validation impossible" : ""}
+    </span>
+  );
+  return (
+    <div className="flex flex-col gap-3">
+      {edition ? (
+        <div className="flex flex-col gap-2">
+          <label className="flex flex-col gap-1 text-xs text-zinc-500">
+            Phrase du tweet ({"{CANDIDAT}"} devient le compte X du candidat)
+            <textarea value={texte} onChange={(e) => setTexte(e.target.value)} rows={4} className="w-full rounded-lg border border-zinc-300 p-3 font-sans text-sm leading-relaxed text-zinc-900" aria-label="Phrase du tweet court" />
+          </label>
+          {finRemplie ? <pre className="whitespace-pre-wrap rounded-lg border border-dashed border-zinc-300 bg-zinc-50 p-3 font-sans text-sm text-zinc-500">{finRemplie}</pre> : null}
+          {compteur}
+          <p className="text-xs text-zinc-500">La ligne {finRemplie ? "ci-dessus" : "fixe"} et le tweet de lien sont écrits par le code et ne sont pas modifiables. Les contrôles sont relancés à l’enregistrement.</p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="rounded-full bg-zinc-900 px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-40"
+              disabled={enCours || normaliserCourt(texte) === normaliserCourt(tweet.corps)}
+              onClick={() =>
+                lancer(async () => {
+                  const r = await modifierTweet(tweet.id, texte);
+                  if (r.ok) {
+                    setEdition(false);
+                    if (r.refus?.length) return { ok: false, erreur: `Enregistré, mais refusé par les contrôles (validation impossible) : ${r.refus.join(" ; ")}` };
+                    setMessage("Enregistré.");
+                  }
+                  return r;
+                })
+              }
+            >
+              Enregistrer
+            </button>
+            <button type="button" className={petit} onClick={() => (setTexte(tweet.corps), setEdition(false))}>
+              Annuler
+            </button>
+          </div>
+        </div>
+      ) : (
+        <ol className="flex flex-col gap-2">
+          <li className="flex flex-col gap-1">
+            <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              Tweet{lienEnReponse ? " 1/2" : ""} · {compteur}
+            </span>
+            <pre className="whitespace-pre-wrap rounded-lg border border-zinc-200 bg-white p-3 font-sans text-sm leading-relaxed">{tweet.texte}</pre>
+          </li>
+          <li className="flex flex-col gap-1">
+            <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{lienEnReponse ? "Tweet 2/2 · lien en réponse, écrit par le code" : "Lien en réponse : désactivé dans les réglages (le tweet part seul)"}</span>
+            {lienEnReponse && tweetLien ? <pre className="whitespace-pre-wrap rounded-lg border border-dashed border-zinc-300 bg-zinc-50 p-3 font-sans text-sm text-zinc-600">{tweetLien}</pre> : null}
+          </li>
+        </ol>
+      )}
+      {!edition ? (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button type="button" className="rounded-full bg-emerald-700 px-3 py-1 text-xs font-semibold text-white disabled:opacity-40" disabled={enCours || refus || longueur > LONGUEUR_MAX_COURT} onClick={() => lancer(() => validerTweet(tweet.id))}>
+            Valider
+          </button>
+          <button type="button" className={petit} disabled={enCours} onClick={() => (setTexte(tweet.corps), setEdition(true))}>
+            Modifier
+          </button>
+          <button type="button" className={petit} disabled={enCours} onClick={() => window.confirm("Régénérer ce tweet court (même fiche, même variante) ? Appel payant, compté dans le plafond du jour.") && lancer(() => regenererTweet(tweet.id))}>
+            {enCours ? "…" : "Régénérer"}
+          </button>
+          <button type="button" className={petit} disabled={enCours} onClick={() => window.confirm("Écrire ce tweet court dans une autre variante (même fiche) ? Appel payant, compté dans le plafond du jour.") && lancer(() => autreVariante(tweet.id))}>
+            Autre variante
+          </button>
+          <button
+            type="button"
+            className={`${petit} border-red-300 text-red-700 hover:bg-red-50`}
+            disabled={enCours}
+            onClick={() => window.confirm("Rejeter ce tweet court ? Cette fiche ne sera plus proposée au format court (les autres formats restent possibles).") && lancer(() => rejeterTweet(tweet.id))}
+          >
+            Rejeter
+          </button>
+          <button
+            type="button"
+            className={`${petit} border-red-300 text-red-700 hover:bg-red-50`}
+            disabled={enCours}
+            onClick={() => window.confirm("Ignorer toute la fiche ? Plus aucun format ne sera proposé pour elle (« Remettre dans le stock » l’annule).") && lancer(() => ignorerFiche(tweet.id))}
+          >
+            Ignorer toute la fiche
+          </button>
+          {message ? <span className="text-xs text-emerald-700">{message}</span> : null}
+          {erreur ? <span className="basis-full text-xs text-red-700">{erreur}</span> : null}
+        </div>
+      ) : erreur ? (
+        <span className="text-xs text-red-700">{erreur}</span>
+      ) : null}
+    </div>
+  );
+}
+
+export function CarteARelire({ tweet, lienEnReponse = true }) {
+  if (tweet.format === "court") return <CarteCourtARelire tweet={tweet} lienEnReponse={lienEnReponse} />;
+  return <CarteAutreFormat tweet={tweet} />;
+}
+
+function CarteAutreFormat({ tweet }) {
   const estTweetLong = tweet.format === "tweet_long";
   const estFil = tweet.format === "carte";
   const initiaux = estFil ? [tweet.corps, ...(tweet.tweetsFil ?? []).map((t) => t.corps)] : [tweet.corps];
@@ -249,7 +385,7 @@ export function PreparerMaintenant() {
   const { enCours, erreur, message, lancer } = useAction();
   return (
     <span className="flex flex-wrap items-center gap-2 text-xs">
-      <button type="button" disabled={enCours} onClick={() => window.confirm("Préparer jusqu’à 3 propositions maintenant ? (seul le tweet long appelle Claude : appel payant, dans la limite du plafond du jour)") && lancer(() => preparerMaintenant())} className={petit}>
+      <button type="button" disabled={enCours} onClick={() => window.confirm("Préparer jusqu’à 3 propositions et 2 tweets courts maintenant ? (le tweet long et chaque tweet court appellent Claude : appels payants, dans la limite du plafond du jour)") && lancer(() => preparerMaintenant())} className={petit}>
         {enCours ? "Préparation… (jusqu’à 3 min)" : "Préparer des propositions maintenant"}
       </button>
       {message ? <span className="text-emerald-700">{message}</span> : null}
@@ -360,6 +496,50 @@ export function FormulaireReglages({ reglages }) {
         ))}
         <span className="text-xs text-zinc-500">Tirage au hasard selon les poids, jamais deux fois le même format de suite.</span>
       </fieldset>
+      <fieldset className="flex flex-col gap-1.5 rounded-lg border border-zinc-200 p-3">
+        <legend className="px-1 font-semibold">Format court</legend>
+        <span className="text-xs text-zinc-500">Créneaux des tweets courts (heure de Paris), jamais un créneau des quatre autres formats :</span>
+        {valeurs.creneauxCourts.map((c, i) => (
+          <div key={i} className="flex items-center gap-2">
+            <input
+              type="time"
+              step={1800}
+              value={c}
+              aria-label={`Créneau court ${i + 1}`}
+              onChange={(e) => setValeurs({ ...valeurs, creneauxCourts: valeurs.creneauxCourts.map((x, j) => (j === i ? e.target.value : x)) })}
+              className="rounded-md border border-zinc-300 px-2 py-1"
+            />
+            <button type="button" className={petit} onClick={() => setValeurs({ ...valeurs, creneauxCourts: valeurs.creneauxCourts.filter((_, j) => j !== i) })}>
+              Retirer
+            </button>
+          </div>
+        ))}
+        <button type="button" className={`${petit} self-start`} disabled={valeurs.creneauxCourts.length >= 8} onClick={() => setValeurs({ ...valeurs, creneauxCourts: [...valeurs.creneauxCourts, "16:30"] })}>
+          + Ajouter un créneau court
+        </button>
+        <span className="mt-1 text-xs text-zinc-500">Poids des variantes (tirage au hasard) :</span>
+        {VARIANTES.map(([v, libelle]) => (
+          <label key={v} className="flex items-center justify-between gap-2">
+            {libelle}
+            <input
+              type="number"
+              min={0}
+              max={100}
+              value={valeurs.poidsVariantesCourt[v]}
+              aria-label={`Poids de la variante ${libelle}`}
+              onChange={(e) => setValeurs({ ...valeurs, poidsVariantesCourt: { ...valeurs.poidsVariantesCourt, [v]: e.target.value } })}
+              className="w-16 rounded-md border border-zinc-300 px-2 py-1"
+            />
+          </label>
+        ))}
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={valeurs.lienEnReponseCourt} onChange={(e) => setValeurs({ ...valeurs, lienEnReponseCourt: e.target.checked })} className="h-4 w-4" />
+          Lien en réponse (fil de 2 tweets ; décoché : le tweet part seul, sans lien)
+        </label>
+        {nombre("reserveCibleCourt", "Réserve cible des tweets courts", 50)}
+        {nombre("seuilAlerteCourt", "Seuil d’alerte des tweets courts", 100)}
+      </fieldset>
+      {nombre("joursEntreFiche", "Délai entre deux publications X d’une même fiche (jours, tous formats)", 30)}
       {nombre("reserveCible", "Réserve cible (posts proposés ou validés d’avance)", 50)}
       {nombre("seuilAlerte", "Seuil d’alerte (posts validés)", 100)}
       {nombre("plafondGenerationsJour", "Plafond de générations par jour", 50)}

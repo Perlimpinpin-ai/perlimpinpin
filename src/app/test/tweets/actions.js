@@ -5,11 +5,13 @@ import { isEditor } from "@/lib/test-auth";
 import { dependancesServeur } from "@/lib/tweet-long-auto-serveur";
 import { baseDemonstration, demoActive, fichesDemo } from "@/lib/tweet-long-auto-page";
 import {
+  autreVarianteCore,
   deplacerCore,
   enregistrerReglagesCore,
   ignorerFicheCore,
   modifierCore,
   preparerCore,
+  preparerCourtsCore,
   publierMaintenantCore,
   rechargerCore,
   regenererCore,
@@ -29,7 +31,7 @@ const refuse = { ok: false, erreur: "Mode édition requis." };
 const PAGE = "/test/tweets";
 
 function deps() {
-  if (demoActive()) return { prisma: baseDemonstration(), fiches: fichesDemo, demo: true, cleConfiguree: false, publier: async () => ({}), publierFil: async () => ({}), alerter: async () => {} };
+  if (demoActive()) return { prisma: baseDemonstration(), fiches: fichesDemo, demo: true, cleConfiguree: false, publier: async () => ({}), publierFil: async () => ({}), alerter: async () => {}, appelerClaudeCourt: async () => ({}), lirePromptCourt: async () => "" };
   return dependancesServeur();
 }
 
@@ -51,6 +53,7 @@ const simple = (r) => (r.ok ? { ok: true } : { ok: false, erreur: "Action imposs
 export const modifierTweet = async (id, contenu) => action((d) => modifierCore(d, String(id), Array.isArray(contenu) ? contenu.slice(0, 4).map((t) => String(t ?? "")) : String(contenu ?? "")));
 export const validerTweet = async (id) => action((d) => validerCore(d, String(id)));
 export const regenererTweet = async (id) => action((d) => regenererCore(d, String(id)));
+export const autreVariante = async (id) => action((d) => autreVarianteCore(d, String(id)));
 export const rechargerTweet = async (id) => action((d) => rechargerCore(d, String(id)));
 export const rejeterTweet = async (id) => action((d) => rejeterCore(d, String(id)));
 export const ignorerFiche = async (id) => action((d) => ignorerFicheCore(d, String(id)));
@@ -70,8 +73,11 @@ export async function enregistrerReglages(donnees) {
 export async function preparerMaintenant() {
   return action(async (d) => {
     const r = await preparerCore(d, { manuel: true });
-    if (r.creees.length) return { ok: true, message: `${r.creees.length} proposition${r.creees.length > 1 ? "s" : ""} préparée${r.creees.length > 1 ? "s" : ""}${r.raison ? ` (${r.raison})` : ""}.` };
-    return { ok: false, erreur: `Rien de préparé : ${r.raison ?? "aucune fiche retenue"}${r.rejetes.length ? ` ; ${r.rejetes.length} couple(s) fiche-format refusé(s) par les contrôles` : ""}.` };
+    // Puis les tweets courts (au plus 2, un appel à Claude chacun).
+    const c = await preparerCourtsCore(d, { manuel: true });
+    const courts = c.creees.length ? ` + ${c.creees.length} tweet${c.creees.length > 1 ? "s" : ""} court${c.creees.length > 1 ? "s" : ""}` : c.raison ? ` ; tweets courts : ${c.raison}` : "";
+    if (r.creees.length || c.creees.length) return { ok: true, message: `${r.creees.length} proposition${r.creees.length > 1 ? "s" : ""} préparée${r.creees.length > 1 ? "s" : ""}${r.raison ? ` (${r.raison})` : ""}${courts}.` };
+    return { ok: false, erreur: `Rien de préparé : ${r.raison ?? "aucune fiche retenue"}${r.rejetes.length ? ` ; ${r.rejetes.length} couple(s) fiche-format refusé(s) par les contrôles` : ""}${courts}.` };
   });
 }
 

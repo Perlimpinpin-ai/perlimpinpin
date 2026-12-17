@@ -22,11 +22,13 @@
 //   - erreurs : HTTP 401, ou HTTP 200 avec errors[].extensions.code
 //     UNAUTHORIZED / FORBIDDEN, ou une erreur typée (UnauthorizedError…).
 //
-//   - limites (guides/api-limits) : requêtes GraphQL comptées (150 / 15 min,
-//     600 / 24 h, 1 000 par canal sur 30 jours en plan gratuit) ; les
-//     téléversements d'image ne comptent pas. Une publication coûte 3
-//     requêtes (organisations, canaux, createPost), jusqu'à 6 si le lien du
-//     tweet doit être relu ; un fil aussi (un seul createPost).
+//   - limites (guides/api-limits.html, relue le 17 décembre 2026) : requêtes
+//     GraphQL comptées (150 / 15 min, 600 / 24 h, 1 000 par canal sur
+//     30 jours en plan gratuit) ; les téléversements d'image ne comptent pas.
+//     Une publication coûte 3 requêtes (organisations, canaux, createPost),
+//     4 si le lien du tweet doit être relu (UNE relecture au plus depuis le
+//     format court : 7 publications par jour × 4 × 30 jours = 840, sous les
+//     1 000) ; un fil aussi (un seul createPost, lien en réponse compris).
 //
 // La clé n'apparaît jamais dans un message d'erreur, un log ou une page
 // (masquerSecrets). Testé sans réseau par scripts/tweet-long-auto.test.js et
@@ -35,7 +37,10 @@
 export const URL_API_BUFFER = "https://api.buffer.com";
 export const URL_UPLOAD_BUFFER = "https://uploads.buffer.com/uploads/url";
 export const LIEN_TABLEAU_BUFFER = "https://publish.buffer.com";
-const RELECTURES_LIEN = 3;
+// Une seule relecture du lien (limite Buffer de 1 000 requêtes sur 30 jours,
+// voir plus haut) : sans lien après 3 secondes, l'e-mail renvoie au tableau
+// de bord Buffer.
+export const RELECTURES_LIEN = 1;
 
 export function configPublicationX(env = process.env) {
   const cle = env.BUFFER_API_KEY?.trim();

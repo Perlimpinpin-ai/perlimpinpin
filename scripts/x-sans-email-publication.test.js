@@ -84,6 +84,25 @@ for (const format of FORMATS_X) {
   });
 }
 
+test("tweet court publié (fil de 2 avec le lien), case décochée → aucun e-mail ; case cochée → un e-mail", async () => {
+  const court = (reglages) => base({
+    reglages: { creneauxCourts: ["10:30", "15:00", "19:30"], ...reglages },
+    publications: [{ id: "c1", ficheId: 9, candidat: "Fabien Roussel", titre: "Titre 9", format: "court", variante: "verdict", corps: "{CANDIDAT} promet.", texte: "Fabien Roussel promet.\n🟠 Partiellement fondé.", tweetsFil: [{ corps: "L’analyse complète : {LIEN}", texte: "L’analyse complète : https://perlimpinpin.ai/declarations/9" }], statut: "valide", ordre: 1, creeLe: new Date("2026-12-01T00:00:00Z") }],
+  });
+  const decoche = court({});
+  const r1 = robot(decoche, fauxBuffer(), { maintenant: paris("2026-12-10T10:30:00") });
+  assert.equal((await passageRobot(r1.options)).resultat, "publie");
+  assert.equal(lignes(decoche).find((l) => l.id === "c1").statut, "publie");
+  assert.deepEqual(r1.mails, []);
+
+  const coche = court({ emailChaquePublication: true });
+  const r2 = robot(coche, fauxBuffer(), { maintenant: paris("2026-12-10T10:30:00") });
+  assert.equal((await passageRobot(r2.options)).resultat, "publie");
+  assert.equal(r2.mails.length, 1);
+  assert.equal(r2.mails[0].type, "publie");
+  assert.equal(r2.mails[0].format, "court");
+});
+
 test("simulation (TWEET_LONG_DRY_RUN=1), case décochée → aucun e-mail", async () => {
   const db = base({ publications: [valide(1)] });
   const r = robot(db, fauxBuffer(), { env: { ...ENV, TWEET_LONG_DRY_RUN: "1" } });

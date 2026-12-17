@@ -14,7 +14,12 @@ import { nombresHorsFiche } from "./nombres-fiche.js";
 // par le modèle. Fonctions PURES, testées par scripts/x-quatre-formats.test.js.
 
 export const FORMATS_X = ["tweet_long", "carte", "chiffre", "tient"];
-export const LIBELLES_FORMATS = { tweet_long: "Tweet long", carte: "Carte", chiffre: "Chiffre", tient: "Tient / tient pas" };
+// Cinquième format (branche x-tweets-courts, src/lib/x-court.js) : à part
+// des quatre autres (créneaux, réserve, tirage et réglages propres). Il
+// n'entre ni dans FORMATS_X ni dans le tirage des formats.
+export const FORMAT_COURT = "court";
+export const TOUS_FORMATS_X = [...FORMATS_X, FORMAT_COURT];
+export const LIBELLES_FORMATS = { tweet_long: "Tweet long", carte: "Carte", chiffre: "Chiffre", tient: "Tient / tient pas", court: "Court" };
 export const POIDS_DEFAUT = { tweet_long: 25, carte: 25, chiffre: 25, tient: 25 };
 export const IMAGES_DEFAUT = { tweet_long: false, carte: true, chiffre: true, tient: true };
 // Format de l'image /api/carte/<id>?format=… de chaque format (tweet long :
@@ -24,7 +29,8 @@ const IMAGE_DU_FORMAT = { tweet_long: "score", carte: "score", chiffre: "chiffre
 const CLES_DU_FORMAT = { carte: ["fil.0", "fil.1", "fil.2", "fil.3"], chiffre: ["chiffre.tweet"], tient: ["tient.tweet"] };
 const PREFIXE_AVERTISSEMENTS = { carte: "fil.", chiffre: "chiffre.", tient: "tient." };
 
-export const estFormat = (f) => FORMATS_X.includes(f);
+export const estFormat = (f) => TOUS_FORMATS_X.includes(f);
+export const estCourt = (p) => p?.format === FORMAT_COURT;
 export const libelleFormat = (f) => LIBELLES_FORMATS[f] ?? LIBELLES_FORMATS.tweet_long;
 export const urlImageFormat = (format, ficheId) => `${URL_SITE}/api/carte/${ficheId}?format=${IMAGE_DU_FORMAT[format] ?? "score"}`;
 
@@ -150,11 +156,13 @@ export function joursEntre(a, b) {
 //   - candidat différent de celui de la dernière publication ;
 //   - fiche non publiée sur X depuis moins de 3 jours (jours de Paris) ;
 // `joursFiche` : Map ficheId → dernier jour de publication "AAAA-MM-JJ".
-export function respecteRegles(p, { dernierCandidat = null, dernierFicheId = null, joursFiche = new Map(), jour }) {
+// `joursEntreFiche` : délai réglable (TweetLongReglages.joursEntreFiche),
+// 3 jours par défaut ; vaut pour tous les formats.
+export function respecteRegles(p, { dernierCandidat = null, dernierFicheId = null, joursFiche = new Map(), jour, joursEntreFiche = JOURS_ENTRE_FICHE }) {
   if (dernierCandidat && p.candidat && p.candidat === dernierCandidat) return false;
   if (dernierFicheId && p.ficheId === dernierFicheId) return false;
   const d = joursFiche.get(p.ficheId);
-  return !(d && jour && joursEntre(d, jour) < JOURS_ENTRE_FICHE);
+  return !(d && jour && joursEntre(d, jour) < joursEntreFiche);
 }
 
 // Post à publier dans la file validée (ordre de la file) : le premier qui
@@ -168,7 +176,7 @@ export function choisirDansLaFile(file, contexte) {
   const raisons = [];
   if (contexte.dernierCandidat && premier.candidat === contexte.dernierCandidat) raisons.push(`même candidat que la publication précédente (${premier.candidat})`);
   const d = contexte.joursFiche?.get(premier.ficheId);
-  if (d && contexte.jour && joursEntre(d, contexte.jour) < JOURS_ENTRE_FICHE) raisons.push(`fiche déjà publiée sur X le ${d}`);
+  if (d && contexte.jour && joursEntre(d, contexte.jour) < (contexte.joursEntreFiche ?? JOURS_ENTRE_FICHE)) raisons.push(`fiche déjà publiée sur X le ${d}`);
   if (contexte.dernierFicheId && premier.ficheId === contexte.dernierFicheId && !raisons.length) raisons.push("même fiche que la publication précédente");
   return { publication: premier, avertissement: `Aucun post de la file ne respectait les règles : le premier est parti quand même (${raisons.join(" ; ") || "règles non tenues"}).` };
 }
@@ -176,7 +184,7 @@ export function choisirDansLaFile(file, contexte) {
 // Ordre de publication prévu de la file sur les créneaux à venir (même choix
 // que le robot, appliqué créneau après créneau).
 // creneaux : [{ jour, creneau }] ; → [{ publication, prevu, avertissement }]
-export function ordreDePublication(file, creneaux, { dernierCandidat = null, dernierFicheId = null, joursFiche = new Map() } = {}) {
+export function ordreDePublication(file, creneaux, { dernierCandidat = null, dernierFicheId = null, joursFiche = new Map(), joursEntreFiche = JOURS_ENTRE_FICHE } = {}) {
   const reste = [...file];
   const jours = new Map(joursFiche);
   let candidat = dernierCandidat;
@@ -184,9 +192,35 @@ export function ordreDePublication(file, creneaux, { dernierCandidat = null, der
   const resultat = [];
   for (const prevu of creneaux) {
     if (!reste.length) break;
-    const { publication, avertissement } = choisirDansLaFile(reste, { dernierCandidat: candidat, dernierFicheId: ficheId, joursFiche: jours, jour: prevu.jour });
+    const { publication, avertissement } = choisirDansLaFile(reste, { dernierCandidat: candidat, dernierFicheId: ficheId, joursFiche: jours, jour: prevu.jour, joursEntreFiche });
     reste.splice(reste.indexOf(publication), 1);
     resultat.push({ publication, prevu, avertissement });
+    candidat = publication.candidat ?? null;
+    ficheId = publication.ficheId ?? null;
+    if (publication.ficheId) jours.set(publication.ficheId, prevu.jour);
+  }
+  return resultat;
+}
+
+// Ordre prévu sur deux files : les quatre formats sur leurs créneaux, les
+// tweets courts sur les leurs. `creneaux` : [{ jour, creneau, court }] dans
+// l'ordre chronologique ; chaque créneau prend dans SA file (premier post
+// qui respecte les règles), avec un contexte (dernier candidat, dernière
+// publication de chaque fiche) commun aux deux files.
+// → [{ publication, prevu, avertissement }]
+export function ordreDePublicationMixte({ normaux, courts }, creneaux, { dernierCandidat = null, dernierFicheId = null, joursFiche = new Map(), joursEntreFiche = JOURS_ENTRE_FICHE } = {}) {
+  const restes = { normal: [...normaux], court: [...courts] };
+  const jours = new Map(joursFiche);
+  let candidat = dernierCandidat;
+  let ficheId = dernierFicheId;
+  const resultat = [];
+  for (const prevu of creneaux) {
+    if (!restes.normal.length && !restes.court.length) break;
+    const reste = restes[prevu.court ? "court" : "normal"];
+    if (!reste.length) continue;
+    const { publication, avertissement } = choisirDansLaFile(reste, { dernierCandidat: candidat, dernierFicheId: ficheId, joursFiche: jours, jour: prevu.jour, joursEntreFiche });
+    reste.splice(reste.indexOf(publication), 1);
+    resultat.push({ publication, prevu: { jour: prevu.jour, creneau: prevu.creneau }, avertissement });
     candidat = publication.candidat ?? null;
     ficheId = publication.ficheId ?? null;
     if (publication.ficheId) jours.set(publication.ficheId, prevu.jour);
