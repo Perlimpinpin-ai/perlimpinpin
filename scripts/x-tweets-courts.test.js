@@ -185,15 +185,16 @@ test("règle des 3 jours : fiche publiée en « chiffre » il y a 2 jours → sa
   assert.equal((await robot(db1, espions(), paris("2026-12-10T15:00:00"))).publication.ficheId, 70);
 });
 
-test("aucun tweet court ne respecte les règles : le premier part quand même, avec un avertissement dans l'e-mail", async () => {
+test("aucun tweet court ne respecte les règles : le premier part quand même, avec un avertissement sur la ligne (pas d'e-mail)", async () => {
   const carte = passee(normal(50, { format: "carte", candidat: "Gabriel Attal", ficheId: 50 }), "2026-12-10", "12:30");
   const db = base({ publications: [carte, court(1, { candidat: "Gabriel Attal", ficheId: 60 })] });
   const mails = [];
   const r = await robot(db, espions(), paris("2026-12-10T15:00:00"), mails);
   assert.equal(r.publication.id, "c1");
-  const mail = mails.find((m) => m.type === "publie");
-  assert.match(mail.avertissement, /même candidat/);
-  assert.match(composerAlerteTweetLong(mail).texte, /⚠ Aucun post de la file/);
+  assert.deepEqual(mails, []);
+  const ligne = lignes(db).find((l) => l.id === "c1");
+  assert.match(ligne.avertissement, /même candidat/);
+  assert.match(ligne.avertissement, /Aucun post de la file/);
 });
 
 // ─── Contrôles ───────────────────────────────────────────────────────────────
@@ -313,7 +314,8 @@ test("réponse du modèle : JSON { texte } lu, éventuellement dans un bloc de c
 // ─── Publication ─────────────────────────────────────────────────────────────
 
 test("lien en réponse coché → publierFil avec 2 tweets ; décoché → publierTweet ; jamais d'image", async () => {
-  const coche = base({ publications: [court(1, { candidat: "Fabien Roussel", ficheId: 9 })] });
+  // E-mail de publication : seulement avec la case « E-mail à chaque publication » cochée.
+  const coche = base({ publications: [court(1, { candidat: "Fabien Roussel", ficheId: 9 })], reglages: { emailChaquePublication: true } });
   const b = espions();
   const mails = [];
   await robot(coche, b, paris("2026-12-10T10:30:00"), mails);
@@ -326,7 +328,7 @@ test("lien en réponse coché → publierFil avec 2 tweets ; décoché → publi
   assert.match(mail.objet, /^Court · verdict publié/);
   assert.match(mail.texte, /\[2\/2\]\nL’analyse complète/);
 
-  const decoche = base({ publications: [court(1, { candidat: "Fabien Roussel", ficheId: 9 })], reglages: { lienEnReponseCourt: false } });
+  const decoche = base({ publications: [court(1, { candidat: "Fabien Roussel", ficheId: 9 })], reglages: { lienEnReponseCourt: false, emailChaquePublication: true } });
   const b2 = espions();
   const mails2 = [];
   await robot(decoche, b2, paris("2026-12-10T10:30:00"), mails2);

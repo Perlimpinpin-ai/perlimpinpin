@@ -334,17 +334,15 @@ test("règle des 3 jours : fiche publiée il y a 2 jours dans un autre format �
   assert.equal(choisirDansLaFile(file(), { joursFiche, jour: "2026-12-11" }).publication.id, "v1");
 });
 
-test("aucun post ne respecte les règles → le premier part quand même, avec un avertissement dans l'e-mail", async () => {
+test("aucun post ne respecte les règles → le premier part quand même, avec un avertissement sur la ligne (pas d'e-mail)", async () => {
   const publiee = { ...valide(50, { candidat: "Gabriel Attal", ficheId: 50 }), statut: "publie", ordre: null, jourParis: new Date("2026-12-09T00:00:00Z"), creneau: "21:00", publieLe: paris("2026-12-09T21:00:00") };
   const db = base({ publications: [publiee, valide(1, { candidat: "Gabriel Attal" }), valide(2, { candidat: "Gabriel Attal" })] });
   const r = robot(db, fauxBuffer());
   const res = await passageRobot(r.options);
   assert.equal(res.resultat, "publie");
   assert.equal(res.publication.id, "v1");
-  const mail = r.mails.find((m) => m.type === "publie");
-  assert.match(mail.avertissement, /Aucun post de la file ne respectait les règles/);
-  assert.match(composerAlerteTweetLong(mail).texte, /⚠ Aucun post/);
-  assert.match(lignes(db).find((l) => l.id === "v1").erreur, /Aucun post/);
+  assert.deepEqual(r.mails, []);
+  assert.match(lignes(db).find((l) => l.id === "v1").avertissement, /Aucun post de la file ne respectait les règles/);
 });
 
 test("planning de la page : « passera après » quand la règle candidat décale un post", () => {
@@ -405,7 +403,8 @@ test("fil : publierFil appelé avec les 4 tweets ; échec du fil → echec, e-ma
 });
 
 test("e-mail de publication d'un fil : format et lien du premier tweet", async () => {
-  const db = base({ publications: [valide(1, { format: "carte" })] });
+  // E-mail de publication : seulement avec la case « E-mail à chaque publication » cochée.
+  const db = base({ publications: [valide(1, { format: "carte" })], reglages: { emailChaquePublication: true } });
   const r = robot(db, fauxBuffer());
   await passageRobot(r.options);
   const mail = composerAlerteTweetLong(r.mails.find((m) => m.type === "publie"));
@@ -427,5 +426,6 @@ test("tweets longs validés avant la migration (sans colonne format) : publiés 
   assert.equal(res.resultat, "publie");
   assert.equal(r.appelsFil.length, 0);
   assert.equal(b.creations()[0].text, ancien.texte);
-  assert.equal(r.mails[0].format, "tweet_long");
+  assert.equal(res.publication.format, "tweet_long");
+  assert.deepEqual(r.mails, []);
 });

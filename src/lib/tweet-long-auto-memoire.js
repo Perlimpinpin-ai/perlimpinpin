@@ -31,6 +31,7 @@ const defautsPublication = () => ({
         lienX: null,
         sansImage: false,
         erreur: null,
+        avertissement: null,
         creeLe: new Date(),
         valideLe: null,
         tenteLe: null,
@@ -62,5 +63,5 @@ export function creerBaseMemoireTweets({ publications = [], ignorees = [], regla
 // (scripts/x-tweets-courts.test.js) et la démonstration les règlent.
 // Plafond de générations : 8 ici comme avant (11 en base, valeur par défaut).
 function defautsReglages() {
-  return { id: 1, actif: false, activeLe: null, creneaux: ["08:30", "12:30", "18:00", "21:00"], creneauxCourts: [], poidsVariantesCourt: { verdict: 33, chiffre: 33, manque: 33 }, lienEnReponseCourt: true, reserveCibleCourt: 9, seuilAlerteCourt: 6, joursEntreFiche: 3, reserveCible: 12, seuilAlerte: 8, plafondGenerationsJour: 8, poidsFormats: { tweet_long: 25, carte: 25, chiffre: 25, tient: 25 }, imagesFormats: { tweet_long: false, carte: true, chiffre: true, tient: true }, generationsJour: null, generationsCompte: 0, alertePropositionsLe: null, alerteReserveLe: null, alerteStockLe: null };
+  return { id: 1, actif: false, activeLe: null, creneaux: ["08:30", "12:30", "18:00", "21:00"], creneauxCourts: [], poidsVariantesCourt: { verdict: 33, chiffre: 33, manque: 33 }, lienEnReponseCourt: true, reserveCibleCourt: 9, seuilAlerteCourt: 6, joursEntreFiche: 3, reserveCible: 12, seuilAlerte: 8, plafondGenerationsJour: 8, poidsFormats: { tweet_long: 25, carte: 25, chiffre: 25, tient: 25 }, imagesFormats: { tweet_long: false, carte: true, chiffre: true, tient: true }, generationsJour: null, generationsCompte: 0, alertePropositionsLe: null, alerteReserveLe: null, alerteStockLe: null, emailChaquePublication: false };
 }

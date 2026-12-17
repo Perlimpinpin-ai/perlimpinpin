@@ -543,6 +543,13 @@ export function FormulaireReglages({ reglages }) {
       {nombre("reserveCible", "Réserve cible (posts proposés ou validés d’avance)", 50)}
       {nombre("seuilAlerte", "Seuil d’alerte (posts validés)", 100)}
       {nombre("plafondGenerationsJour", "Plafond de générations par jour", 50)}
+      <label className="flex flex-col gap-0.5">
+        <span className="flex items-center gap-2">
+          <input type="checkbox" checked={Boolean(valeurs.emailChaquePublication)} onChange={(e) => setValeurs({ ...valeurs, emailChaquePublication: e.target.checked })} className="h-4 w-4" />
+          E-mail à chaque publication
+        </span>
+        <span className="pl-6 text-xs text-zinc-500">Décoché : seules les alertes partent par e-mail (échec, pause sur erreur Buffer, réserve sous le seuil…).</span>
+      </label>
       <div className="flex items-center gap-2">
         <button type="submit" disabled={enCours || !modifie} className="rounded-full bg-zinc-900 px-4 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-40">
           Enregistrer

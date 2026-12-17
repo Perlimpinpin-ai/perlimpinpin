@@ -41,7 +41,7 @@ export const CRENEAUX_X_DEFAUT = ["08:30", "12:30", "18:00", "21:00"];
 // (9 = 3 jours, alerte sous 6 = 2 jours), lien en réponse coché. Le plafond
 // d'appels à Claude passe de 8 à 11 (3 tweets courts par jour).
 export const REGLAGES_COURT_DEFAUT = { creneauxCourts: CRENEAUX_COURTS_DEFAUT, poidsVariantesCourt: POIDS_VARIANTES_DEFAUT, lienEnReponseCourt: true, reserveCibleCourt: 9, seuilAlerteCourt: 6, joursEntreFiche: JOURS_ENTRE_FICHE };
-export const REGLAGES_DEFAUT = { actif: false, creneaux: CRENEAUX_X_DEFAUT, reserveCible: 12, seuilAlerte: 8, plafondGenerationsJour: 11, poidsFormats: POIDS_DEFAUT, imagesFormats: IMAGES_DEFAUT, ...REGLAGES_COURT_DEFAUT };
+export const REGLAGES_DEFAUT = { actif: false, creneaux: CRENEAUX_X_DEFAUT, reserveCible: 12, seuilAlerte: 8, plafondGenerationsJour: 11, poidsFormats: POIDS_DEFAUT, imagesFormats: IMAGES_DEFAUT, ...REGLAGES_COURT_DEFAUT, emailChaquePublication: false };
 export const CRENEAUX_MAX = 8;
 export const PAR_PASSAGE = 3;
 // Tweets courts préparés au plus par passage, et fiches essayées au plus.
@@ -90,7 +90,7 @@ const entier = (v, min, max) => {
 // demie) : un créneau tombe sur :00 ou :30, un seul par demi-heure (les
 // doublons sont fusionnés par normaliserCreneaux).
 // Champs du format court absents (ancien appel) : valeurs par défaut.
-export function validerReglages({ actif, creneaux, reserveCible, seuilAlerte, plafondGenerationsJour, poidsFormats, imagesFormats, ...court }) {
+export function validerReglages({ actif, creneaux, reserveCible, seuilAlerte, plafondGenerationsJour, poidsFormats, imagesFormats, emailChaquePublication, ...court }) {
   const bruts = (Array.isArray(creneaux) ? creneaux : []).map((c) => String(c ?? "").trim()).filter(Boolean);
   if (!bruts.length) return { erreur: "Au moins un créneau." };
   const illisible = bruts.find((c) => minutesDepuisHeure(c) === null);
@@ -117,7 +117,7 @@ export function validerReglages({ actif, creneaux, reserveCible, seuilAlerte, pl
   if (plafond === null) return { erreur: "Plafond de générations : un nombre entier entre 0 et 50." };
   const c = validerReglagesCourt(court, liste);
   if (c.erreur) return c;
-  return { donnees: { actif: Boolean(actif), creneaux: liste, reserveCible: reserve, seuilAlerte: seuil, plafondGenerationsJour: plafond, poidsFormats: poids, imagesFormats: images, ...c.donnees } };
+  return { donnees: { actif: Boolean(actif), creneaux: liste, reserveCible: reserve, seuilAlerte: seuil, plafondGenerationsJour: plafond, poidsFormats: poids, imagesFormats: images, ...c.donnees, emailChaquePublication: Boolean(emailChaquePublication) } };
 }
 
 // Réglages du format court. Créneaux : à l'heure pile ou à la demie, jamais
@@ -868,6 +868,11 @@ async function prendreSuivant(prisma, { jour, creneau, maintenant, court = false
 // Publie un post déjà verrouillé, selon son format : un tweet (tweet long,
 // chiffre, tient) ou un fil de 4 tweets (carte), avec l'image du format si
 // sa case « avec image » est cochée. Mode test : tout sauf l'appel à Buffer.
+// E-mails : une publication réussie (ou simulée) n'envoie un e-mail que si la
+// case « E-mail à chaque publication » est cochée ; l'échec et la pause sur
+// erreur d'authentification Buffer envoient toujours le leur. L'avertissement
+// « aucun post ne respectait les règles » est enregistré sur la ligne
+// (colonne avertissement, pastille de l'historique), jamais envoyé par e-mail.
 async function publierVerrouille({ prisma, publication, env, publier, publierFil, alerter, log, reglages, avertissement = null, maintenant = new Date() }) {
   const format = formatDe(publication);
   const court = format === FORMAT_COURT;
@@ -875,24 +880,26 @@ async function publierVerrouille({ prisma, publication, env, publier, publierFil
   // Tweet court : fil de 2 (tweet, puis le lien en réponse) si la case « lien en réponse » est cochée.
   const lienCourt = court && reglages?.lienEnReponseCourt !== false ? (Array.isArray(publication.tweetsFil) ? publication.tweetsFil[0]?.texte : null) : null;
   const fil = format === "carte" ? [publication.texte, ...(Array.isArray(publication.tweetsFil) ? publication.tweetsFil.map((t) => t.texte) : [])] : court && lienCourt ? [publication.texte, lienCourt] : null;
-  const extra = { format, ...(court ? { variante: publication.variante ?? null, lienEnReponse: Boolean(lienCourt) } : {}), ...(avertissement ? { avertissement } : {}) };
+  const extra = { format, ...(court ? { variante: publication.variante ?? null, lienEnReponse: Boolean(lienCourt) } : {}) };
+  const mailPublication = Boolean(reglages?.emailChaquePublication);
+  const avert = avertissement ? avertissement.slice(0, 1000) : null;
   if (modeSimulation(env)) {
-    const p = await T(prisma).update({ where: { id: publication.id }, data: { statut: "simule", imageUrl, publieLe: maintenant, erreur: avertissement } });
+    const p = await T(prisma).update({ where: { id: publication.id }, data: { statut: "simule", imageUrl, publieLe: maintenant, erreur: null, avertissement: avert } });
     log.log(`[tweet-long] simulation (sans Buffer) : ${publication.id} (${format}, ${publication.creneau})`);
-    await alerter({ type: "publie", publication: p, simulation: true, ...extra });
+    if (mailPublication) await alerter({ type: "publie", publication: p, simulation: true, ...extra });
     return { resultat: "simule", publication: p };
   }
   try {
     if (fil && fil.length !== (court ? 2 : 4)) throw new Error(`Fil incomplet (${fil.length} tweet(s) au lieu de ${court ? 2 : 4}).`);
     const r = fil ? await publierFil({ tweets: fil, imageUrl }) : await publier({ texte: publication.texte, imageUrl });
-    const notes = [r.sansImage ? `Publié sans image : ${r.raisonSansImage ?? "image refusée"}` : null, avertissement].filter(Boolean).join(" ");
-    const p = await T(prisma).update({ where: { id: publication.id }, data: { statut: "publie", imageUrl: r.sansImage ? null : imageUrl, bufferPostId: r.bufferPostId ?? null, lienX: r.lienX ?? null, sansImage: Boolean(r.sansImage), publieLe: maintenant, erreur: notes ? notes.slice(0, 1000) : null } });
+    const note = r.sansImage ? `Publié sans image : ${r.raisonSansImage ?? "image refusée"}` : null;
+    const p = await T(prisma).update({ where: { id: publication.id }, data: { statut: "publie", imageUrl: r.sansImage ? null : imageUrl, bufferPostId: r.bufferPostId ?? null, lienX: r.lienX ?? null, sansImage: Boolean(r.sansImage), publieLe: maintenant, erreur: note ? note.slice(0, 1000) : null, avertissement: avert } });
     log.log(`[tweet-long] publié : ${publication.id} (${format}, ${publication.creneau})${r.sansImage ? " sans image" : ""}`);
-    await alerter({ type: "publie", publication: p, sansImage: Boolean(r.sansImage), raisonSansImage: r.raisonSansImage ?? null, ...extra });
+    if (mailPublication) await alerter({ type: "publie", publication: p, sansImage: Boolean(r.sansImage), raisonSansImage: r.raisonSansImage ?? null, ...extra });
     return { resultat: "publie", publication: p };
   } catch (error) {
     const erreur = masquerSecrets(error?.message ?? "erreur inconnue", [env.BUFFER_API_KEY]).slice(0, 1000);
-    const p = await T(prisma).update({ where: { id: publication.id }, data: { statut: "echec", erreur } });
+    const p = await T(prisma).update({ where: { id: publication.id }, data: { statut: "echec", erreur, avertissement: avert } });
     log.error(`[tweet-long] échec : ${publication.id} (${format}) : ${erreur}`);
     if (erreurAuthentification(error)) {
       await prisma.tweetLongReglages.updateMany({ where: { id: 1 }, data: { actif: false } });

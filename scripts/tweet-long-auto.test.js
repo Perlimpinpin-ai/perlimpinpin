@@ -147,7 +147,8 @@ test("10h05 → créneau 10:00 publié ; 11h → rien ; 18h05 → créneau 18:00
   assert.equal(creation.mode, "shareNow");
   assert.deepEqual(creation.assets, [{ image: { id: "asset1" } }]);
   assert.equal(b.appels.find((x) => x.hote === "uploads.buffer.com").corps.url, "https://perlimpinpin.ai/api/carte/1?format=score");
-  assert.equal(r1.mails[0].type, "publie");
+  // Case « E-mail à chaque publication » décochée par défaut : aucun e-mail.
+  assert.deepEqual(r1.mails, []);
 
   assert.equal((await passageRobot({ ...r1.options, maintenant: paris("2026-12-10T11:00:00") })).resultat, "ignore");
   const c = await passageRobot({ ...r1.options, maintenant: paris("2026-12-10T18:05:00") });
@@ -256,7 +257,8 @@ test("erreur d'authentification Buffer → échec, pause automatique et e-mail",
 });
 
 test("image refusée → publication sans image, mention dans l'e-mail", async () => {
-  const db = base({ publications: [valide(1)] });
+  // E-mail de publication : seulement avec la case « E-mail à chaque publication » cochée.
+  const db = base({ publications: [valide(1)], reglages: { emailChaquePublication: true } });
   const b = fauxBuffer({ imageKo: true });
   const r = robot(db, b);
   assert.equal((await passageRobot(r.options)).resultat, "publie");
@@ -274,7 +276,8 @@ test("TWEET_LONG_DRY_RUN=1 → aucun appel à Buffer, statut simule", async () =
   assert.equal((await passageRobot(r.options)).resultat, "simule");
   assert.equal(b.appels.length, 0);
   assert.equal(lignes(db).find((l) => l.id === "v1").statut, "simule");
-  assert.equal(r.mails[0].simulation, true);
+  // Case « E-mail à chaque publication » décochée par défaut : aucun e-mail.
+  assert.deepEqual(r.mails, []);
 });
 
 test("Buffer : repli brouillon + publishPostNow si shareNow est refusé ; lien relu s'il manque ; clé masquée", async () => {

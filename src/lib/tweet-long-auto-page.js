@@ -142,7 +142,7 @@ export function baseDemonstration(maintenant = new Date()) {
       post(8, "tweet_long", "echec", { id: "demo-h-echec", jourParis: dateDuJour(avant), creneau: "12:30", erreur: "Buffer : limite de requêtes atteinte (HTTP 429).", tenteLe: instantParis(avant, 750) }),
       simule(2, "tweet_long", avant, "18:00"),
       { id: "demo-h-ns", ficheId: null, statut: "non_servi", jourParis: dateDuJour(avant), creneau: "21:00", erreur: "Créneau manqué (robot absent ou en panne) : pas de rattrapage.", tenteLe: instantParis(avant, 1260), creeLe: maintenant, corps: "", texte: "" },
-      simule(6, "chiffre", hier, "08:30"),
+      simule(6, "chiffre", hier, "08:30", { avertissement: "Aucun post de la file ne respectait les règles : le premier est parti quand même (Gabriel Attal publié au créneau précédent)." }),
       simule(8, "tient", hier, "12:30"),
       simule(2, "carte", hier, "18:00"),
       simule(6, "tweet_long", hier, "21:00"),
@@ -304,6 +304,7 @@ export async function donneesPage({ prisma, fiches, env = process.env, maintenan
       reserveCibleCourt: reglages.reserveCibleCourt ?? REGLAGES_COURT_DEFAUT.reserveCibleCourt,
       seuilAlerteCourt: seuilCourt,
       joursEntreFiche: delaiFiche(reglages),
+      emailChaquePublication: Boolean(reglages.emailChaquePublication),
     },
     generations: { aujourdhui: generationsDuJour(reglages, jour), plafond: reglages.plafondGenerationsJour },
     aRelire: await Promise.all(aRelire.map(async (p) => ({

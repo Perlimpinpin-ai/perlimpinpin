@@ -10,9 +10,11 @@ import { libelleCourt } from "./x-court.js";
 // E-mails des publications X automatiques (quatre formats), envoyés à club@perlimpinpin.ai avec la
 // configuration SMTP du Club (CLUB_SMTP_*, Production seulement ; jamais
 // d'envoi hors production : envoi-mail-autorise.js). Types :
-//   publie   : chaque publication (ou simulation), avec son format, le texte
-//              publié (les 4 tweets pour un fil) et l'avertissement éventuel
-//              (aucun post ne respectait les règles candidat / fiche) ;
+//   publie   : chaque publication (ou simulation), avec son format et le texte
+//              publié (les 4 tweets pour un fil), SEULEMENT si la case
+//              « E-mail à chaque publication » est cochée (décochée par
+//              défaut). L'avertissement « aucun post ne respectait les
+//              règles » ne part plus par e-mail : pastille de l'historique ;
 //   relire   : propositions à relire (une fois par jour au plus) ;
 //   echec    : publication en échec ;
 //   auth     : clé Buffer invalide ou compte X déconnecté (mise en pause) ;
