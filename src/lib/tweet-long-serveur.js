@@ -15,6 +15,11 @@ export async function lirePromptTweetLong() {
   return readFile(join(process.cwd(), "data", "prompt-tweet-long.md"), "utf-8");
 }
 
+// Prompt du format court des publications X (src/lib/x-court.js).
+export async function lirePromptTweetCourt() {
+  return readFile(join(process.cwd(), "data", "prompt-tweet-court.md"), "utf-8");
+}
+
 // Phrase d'introduction de l'analyse du dernier tweet long généré et rangé
 // dans une fiche (toutes fiches confondues), pour varier d'une publication à
 // l'autre. Lecture seule.

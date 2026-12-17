@@ -31,12 +31,15 @@ const FORMATS = [
   ["carte", "Carte"],
   ["chiffre", "Chiffre"],
   ["tient", "Tient / tient pas"],
+  ["court", "Court"],
 ];
 
 // Étiquette de format : jaune (couleur d'accent de la charte) pour tous, le
 // libellé fait la différence.
+// Tweets courts : bordure noire, pour les repérer d'un coup d'œil dans la file mêlée.
 function Etiquette({ libelle }) {
-  return <span className="rounded-full border border-yellow-400 bg-yellow-100 px-2 py-0.5 text-xs font-semibold text-zinc-900">{libelle}</span>;
+  const court = String(libelle ?? "").startsWith("Court");
+  return <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold text-zinc-900 ${court ? "border-zinc-900 bg-white" : "border-yellow-400 bg-yellow-100"}`}>{libelle}</span>;
 }
 
 function Apercu({ image, petit = false }) {
@@ -87,7 +90,7 @@ export default async function TweetsPage({ searchParams }) {
         <header className="flex flex-col gap-2">
           <h1 className="text-2xl font-bold tracking-tight">Publications X</h1>
           <p className="text-sm text-zinc-600">
-            Le robot propose des posts en quatre formats (tweet long, carte avec son fil de 4 tweets, chiffre, tient / tient pas) à partir des fiches publiées ; rien ne part sur @PerlimpinpinAI sans votre validation. Les posts validés sont publiés par Buffer aux créneaux réglés (heure de Paris), dans l’ordre de la file, jamais deux fois de suite sur le même candidat.
+            Le robot propose des posts en quatre formats (tweet long, carte avec son fil de 4 tweets, chiffre, tient / tient pas) et des tweets courts (3 par jour, sur leurs propres créneaux) à partir des fiches publiées ; rien ne part sur @PerlimpinpinAI sans votre validation. Les posts validés sont publiés par Buffer aux créneaux réglés (heure de Paris), dans l’ordre de chaque file, jamais deux fois de suite sur le même candidat, tous formats confondus.
           </p>
         </header>
 
@@ -131,10 +134,14 @@ export default async function TweetsPage({ searchParams }) {
                     <li key={t.id} className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 sm:flex-row">
                       <div className="flex shrink-0 flex-col gap-2 sm:w-48">
                         <Etiquette libelle={t.libelleFormat} />
-                        <Apercu image={t.image} />
+                        {t.format === "court" ? null : <Apercu image={t.image} />}
                         <span className="text-sm font-semibold">{t.candidat ?? "—"}</span>
                         <span className="text-sm text-zinc-700">{t.titre ?? `Fiche ${t.ficheId}`}</span>
-                        {t.format === "tweet_long" ? (
+                        {t.format === "court" ? (
+                          <span className="text-xs text-zinc-500">
+                            Sans image · {t.nbGenerations} génération{t.nbGenerations > 1 ? "s" : ""} · {Number(t.cout ?? 0).toFixed(3).replace(".", ",")} $
+                          </span>
+                        ) : t.format === "tweet_long" ? (
                           <>
                             <span className="text-xs text-zinc-500">
                               {nombreFr(t.caracteres)} caractères (corps : {nombreFr(t.caracteresCorps)})
@@ -163,7 +170,7 @@ export default async function TweetsPage({ searchParams }) {
                             ))}
                           </ul>
                         ) : null}
-                        <CarteARelire tweet={t} />
+                        <CarteARelire tweet={t} lienEnReponse={d.reglages.lienEnReponseCourt} />
                       </div>
                     </li>
                   ))}
@@ -180,7 +187,11 @@ export default async function TweetsPage({ searchParams }) {
               </div>
               <p className="text-sm text-zinc-700">
                 Réserve : <strong>{d.reserve.nombre} post{d.reserve.nombre > 1 ? "s" : ""} validé{d.reserve.nombre > 1 ? "s" : ""}</strong>
-                {d.reserve.jours !== null ? `, soit ${String(d.reserve.jours).replace(".", ",")} jour${d.reserve.jours > 1 ? "s" : ""}` : ""} ({d.reserve.parJour} par jour, seuil d’alerte : {d.reglages.seuilAlerte}).
+                {d.reserve.jours !== null ? `, soit ${String(d.reserve.jours).replace(".", ",")} jour${d.reserve.jours > 1 ? "s" : ""}` : ""} ({d.reserve.parJour} par jour, seuil d’alerte : {d.reglages.seuilAlerte}) pour les quatre formats ;{" "}
+                <strong>
+                  {d.reserveCourt.nombre} tweet{d.reserveCourt.nombre > 1 ? "s" : ""} court{d.reserveCourt.nombre > 1 ? "s" : ""} validé{d.reserveCourt.nombre > 1 ? "s" : ""}
+                </strong>
+                {d.reserveCourt.jours !== null ? `, soit ${String(d.reserveCourt.jours).replace(".", ",")} jour${d.reserveCourt.jours > 1 ? "s" : ""} (${d.reserveCourt.parJour} par jour, seuil d’alerte : ${d.reglages.seuilAlerteCourt})` : " (aucun créneau court réglé)"}.
               </p>
               <ul className="flex flex-wrap gap-2 text-xs">
                 {FORMATS.map(([f, libelle]) => (
@@ -194,7 +205,7 @@ export default async function TweetsPage({ searchParams }) {
                   {d.file.map((t, i) => (
                     <li key={t.id} className="flex flex-wrap items-center gap-4 p-3">
                       <span className="w-5 text-right text-sm font-semibold text-zinc-400">{i + 1}</span>
-                      <Apercu image={t.image} petit />
+                      {t.format === "court" ? <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md border border-zinc-900 bg-white text-center text-xs font-semibold text-zinc-900">court</span> : <Apercu image={t.image} petit />}
                       <div className="flex min-w-48 flex-1 flex-col gap-0.5">
                         <span className="flex flex-wrap items-center gap-2">
                           <Etiquette libelle={t.libelleFormat} />
@@ -208,7 +219,7 @@ export default async function TweetsPage({ searchParams }) {
                         {t.passeraApres ? <span className="rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-semibold text-zinc-900">passera après {t.passeraApres}</span> : null}
                         {t.avertissementRegles ? <span className="max-w-64 text-right text-xs text-red-700">{t.avertissementRegles}</span> : null}
                       </span>
-                      <BoutonsFile id={t.id} premier={i === 0} dernier={i === d.file.length - 1} />
+                      <BoutonsFile id={t.id} premier={t.premierDeSaFile} dernier={t.dernierDeSaFile} />
                     </li>
                   ))}
                 </ol>
@@ -216,7 +227,7 @@ export default async function TweetsPage({ searchParams }) {
                 <p className="rounded-xl border border-zinc-200 bg-white p-4 text-sm text-zinc-600">File validée vide.</p>
               )}
               <p className="text-xs text-zinc-500">
-                Créneaux prévus{d.reglages.actif ? "" : " si la publication automatique est réactivée"} : {d.reglages.creneaux.join(", ")} chaque jour (heure de Paris), dans l’ordre de la file, sauf si le post suivant est sur le même candidat que le précédent ou sur une fiche publiée sur X il y a moins de 3 jours : il passe alors après le premier post qui respecte ces règles. Un créneau manqué n’est pas rattrapé.
+                Créneaux prévus{d.reglages.actif ? "" : " si la publication automatique est réactivée"} : {d.reglages.creneaux.join(", ")} pour les quatre formats{d.reglages.creneauxCourts.length ? `, ${d.reglages.creneauxCourts.join(", ")} pour les tweets courts` : ""}, chaque jour (heure de Paris). La liste est rangée dans l’ordre des créneaux ; chaque file part dans son ordre (↑ ↓ déplacent un post dans sa propre file), sauf si le post suivant est sur le même candidat que la publication précédente (tous formats) ou sur une fiche publiée sur X il y a moins de {d.reglages.joursEntreFiche} jour{d.reglages.joursEntreFiche > 1 ? "s" : ""} : il passe alors après le premier post de sa file qui respecte ces règles. Un créneau manqué n’est pas rattrapé.
               </p>
             </section>
 
@@ -270,7 +281,7 @@ export default async function TweetsPage({ searchParams }) {
                       ) : null}
                       {t.lienX ? (
                         <a href={t.lienX} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
-                          {t.format === "carte" ? "Voir le fil sur X" : "Voir sur X"}
+                          {t.format === "carte" || (t.format === "court" && Array.isArray(t.tweetsFil) && t.tweetsFil.length) ? "Voir le fil sur X" : "Voir sur X"}
                         </a>
                       ) : null}
                       {t.statut === "simule" ? <span className="text-xs text-zinc-500">simulé, sans Buffer</span> : null}

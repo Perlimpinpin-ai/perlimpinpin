@@ -15,6 +15,7 @@ const defautsPublication = () => ({
         candidat: null,
         titre: null,
         format: "tweet_long",
+        variante: null,
         corps: "",
         texte: "",
         tweetsFil: null,
@@ -55,6 +56,11 @@ export function creerBaseMemoireTweets({ publications = [], ignorees = [], regla
   };
 }
 
+// Format court : SANS créneaux courts par défaut dans cette base en mémoire
+// (la vraie base a 10:30, 15:00 et 19:30), pour que les tests des quatre
+// formats tournent exactement comme avant ; les tests du format court
+// (scripts/x-tweets-courts.test.js) et la démonstration les règlent.
+// Plafond de générations : 8 ici comme avant (11 en base, valeur par défaut).
 function defautsReglages() {
-  return { id: 1, actif: false, activeLe: null, creneaux: ["08:30", "12:30", "18:00", "21:00"], reserveCible: 12, seuilAlerte: 8, plafondGenerationsJour: 8, poidsFormats: { tweet_long: 25, carte: 25, chiffre: 25, tient: 25 }, imagesFormats: { tweet_long: false, carte: true, chiffre: true, tient: true }, generationsJour: null, generationsCompte: 0, alertePropositionsLe: null, alerteReserveLe: null, alerteStockLe: null };
+  return { id: 1, actif: false, activeLe: null, creneaux: ["08:30", "12:30", "18:00", "21:00"], creneauxCourts: [], poidsVariantesCourt: { verdict: 33, chiffre: 33, manque: 33 }, lienEnReponseCourt: true, reserveCibleCourt: 9, seuilAlerteCourt: 6, joursEntreFiche: 3, reserveCible: 12, seuilAlerte: 8, plafondGenerationsJour: 8, poidsFormats: { tweet_long: 25, carte: 25, chiffre: 25, tient: 25 }, imagesFormats: { tweet_long: false, carte: true, chiffre: true, tient: true }, generationsJour: null, generationsCompte: 0, alertePropositionsLe: null, alerteReserveLe: null, alerteStockLe: null };
 }

@@ -1,7 +1,8 @@
 import { prisma } from "./prisma.js";
 import { appelerClaude, cleApiConfiguree } from "./claude-reel.js";
 import { requeteTweetLong } from "./tweet-long.js";
-import { introPrecedente, lirePromptTweetLong } from "./tweet-long-serveur.js";
+import { introPrecedente, lirePromptTweetCourt, lirePromptTweetLong } from "./tweet-long-serveur.js";
+import { requeteTweetCourt } from "./x-court.js";
 import { publierFil, publierTweet } from "./publication-x.js";
 import { envoyerAlerteTweetLong } from "./tweet-long-auto-alertes.js";
 
@@ -59,6 +60,9 @@ export function dependancesServeur(extra = {}) {
     fiches: fichesServeur,
     appelerClaude: (message) => appelerClaude(requeteTweetLong(message)),
     lirePrompt: lirePromptTweetLong,
+    // Format court : un appel par tweet, prompt data/prompt-tweet-court.md.
+    appelerClaudeCourt: (message) => appelerClaude(requeteTweetCourt(message)),
+    lirePromptCourt: lirePromptTweetCourt,
     introPrecedente,
     cleConfiguree: cleApiConfiguree(),
     publier: (donnees) => publierTweet(donnees),
