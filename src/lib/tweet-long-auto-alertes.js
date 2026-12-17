@@ -5,6 +5,7 @@ import { echapperHtml } from "./alerte-commentaire.js";
 import { libelleCreneau } from "./creneaux.js";
 import { LIEN_TABLEAU_BUFFER } from "./publication-x.js";
 import { libelleFormat } from "./x-formats.js";
+import { libelleCourt } from "./x-court.js";
 
 // E-mails des publications X automatiques (quatre formats), envoyés à club@perlimpinpin.ai avec la
 // configuration SMTP du Club (CLUB_SMTP_*, Production seulement ; jamais
@@ -18,7 +19,10 @@ import { libelleFormat } from "./x-formats.js";
 //   vide     : file validée vide au moment d'un créneau ;
 //   reserve  : réserve validée sous le seuil (une fois par jour, après 18h) ;
 //   ignoree  : couple (fiche, format) refusé par les contrôles ;
-//   stock    : plus aucune fiche disponible.
+//   stock    : plus aucune fiche disponible (format court : `format` = "court") ;
+//   reserve_court : réserve des tweets courts sous son seuil (même moment que reserve).
+// Format court : le libellé porte la variante (« Court · verdict ») ; le
+// tweet de lien en réponse est montré comme 2e tweet du fil.
 // Aucune clé dans ces mails (messages déjà masqués en amont).
 
 export const DESTINATAIRE = "club@perlimpinpin.ai";
@@ -37,22 +41,31 @@ function creneauDe(publication) {
   return libelleCreneau({ jour: jourIso(publication.jourParis), creneau: publication.creneau });
 }
 
+function ligneReserveCourt({ nombre, seuil, parJour }) {
+  const j = parJour > 0 ? Math.floor((nombre / parJour) * 10) / 10 : 0;
+  return `Tweets courts : ${pluriel(nombre, "validé")}, soit ${String(j).replace(".", ",")} jour${j > 1 ? "s" : ""} de réserve (${parJour} par jour, seuil : ${seuil}).`;
+}
+
 // → { objet, texte, html }
-export function composerAlerteTweetLong({ type, erreur = "", publication = null, fiche = null, format = null, raison = "", nombre = 0, seuil = 0, parJour = 4, creneau = "", jour = "", simulation = false, sansImage = false, raisonSansImage = null, avertissement = null }) {
+export function composerAlerteTweetLong({ type, erreur = "", publication = null, fiche = null, format = null, variante = null, lienEnReponse = false, court = null, raison = "", nombre = 0, seuil = 0, parJour = 4, creneau = "", jour = "", simulation = false, sansImage = false, raisonSansImage = null, avertissement = null }) {
   const qui = quiDe(publication, fiche);
   const quand = creneauDe(publication);
   const jours = parJour > 0 ? Math.floor((nombre / parJour) * 10) / 10 : 0;
   const leFormat = format ?? publication?.format ?? "tweet_long";
-  const nomFormat = libelleFormat(leFormat);
-  const estFil = leFormat === "carte";
+  const estCourt = leFormat === "court";
+  const nomFormat = estCourt ? libelleCourt(variante ?? publication?.variante) : libelleFormat(leFormat);
+  const filCourt = estCourt && lienEnReponse && Array.isArray(publication?.tweetsFil) && publication.tweetsFil[0]?.texte;
+  const estFil = leFormat === "carte" || Boolean(filCourt);
+  const nbFil = estCourt ? 2 : 4;
   const lienTweet = publication?.lienX ?? (simulation ? null : LIEN_TABLEAU_BUFFER);
-  const tweetsFil = estFil && Array.isArray(publication?.tweetsFil) ? publication.tweetsFil.map((t) => t.texte) : [];
-  const textePublie = estFil ? [publication?.texte ?? "", ...tweetsFil].map((t, i) => `[${i + 1}/4]\n${t}`).join("\n\n") : publication?.texte ?? "";
+  const tweetsFil = estFil && Array.isArray(publication?.tweetsFil) ? publication.tweetsFil.slice(0, nbFil - 1).map((t) => t.texte) : [];
+  const textePublie = estFil ? [publication?.texte ?? "", ...tweetsFil].map((t, i) => `[${i + 1}/${nbFil}]\n${t}`).join("\n\n") : publication?.texte ?? "";
   const contenus = {
     publie: {
       objet: `${nomFormat} ${simulation ? "simulé" : "publié"}${qui ? ` : ${qui}` : ""}${sansImage ? " (sans image)" : ""}${avertissement ? " (règles non tenues)" : ""}`,
       lignes: [
-        simulation ? "Mode test TWEET_LONG_DRY_RUN=1 : rien n’est parti sur X (aucun appel à Buffer)." : `${estFil ? "Fil de 4 tweets publié" : "Tweet publié"} sur X${sansImage ? ", SANS IMAGE" : ""}.`,
+        simulation ? "Mode test TWEET_LONG_DRY_RUN=1 : rien n’est parti sur X (aucun appel à Buffer)." : `${estFil ? `Fil de ${nbFil} tweets publié` : "Tweet publié"} sur X${sansImage ? ", SANS IMAGE" : ""}.`,
+        ...(estCourt ? [`Format court, variante : ${variante ?? publication?.variante ?? "—"} ; lien de la fiche ${filCourt ? "en réponse (2e tweet du fil)" : "non publié (case « lien en réponse » décochée)"}.`] : []),
         ...(avertissement ? [`⚠ ${avertissement}`] : []),
         ...(sansImage ? [`Image refusée : ${raisonSansImage ?? "raison inconnue"}`] : []),
         `Format : ${nomFormat}${publication?.imageUrl ? " (avec image)" : " (sans image)"}`,
@@ -68,10 +81,15 @@ export function composerAlerteTweetLong({ type, erreur = "", publication = null,
     relire: { objet: `${pluriel(nombre, "publication")} X à relire`, lignes: [`${pluriel(nombre, "publication")} X ${nombre > 1 ? "attendent" : "attend"} votre relecture.`, "Rien ne part sur X sans votre validation."], couleur: "#111114" },
     echec: { objet: `Publication X en échec (${nomFormat}${qui ? `, ${qui}` : ""})`, lignes: [`La publication automatique a échoué${qui ? ` pour « ${qui} »` : ""} (format ${nomFormat})${quand ? ` (${quand})` : ""}.`, "", "Message d’erreur :", erreur || "(aucun)", "", "Pas de nouvel essai sur ce créneau ; le créneau suivant prend le post validé suivant."] },
     auth: { objet: "Publications X : clé Buffer invalide ou compte X déconnecté, publication en pause", lignes: ["Clé Buffer invalide ou compte X déconnecté de Buffer : vérifiez la connexion de @PerlimpinpinAI dans Buffer, ou régénérez la clé (Buffer > Settings > API) et remplacez BUFFER_API_KEY dans Vercel (Production), puis redéployez.", "", "La publication automatique a été mise en pause : réactivez-la sur la page une fois le problème réglé.", "", "Message d’erreur :", erreur || "(aucun)"] },
-    vide: { objet: `Publications X : file validée vide, créneau de ${creneau} non servi`, lignes: [`Aucun post validé au créneau de ${creneau}${jour ? ` (${jour})` : ""} : rien n’a été publié.`, "Validez des propositions sur la page."] },
-    reserve: { objet: `Publications X : plus que ${pluriel(nombre, "post validé")}`, lignes: [`La file validée ne contient plus que ${pluriel(nombre, "post")}, soit ${String(jours).replace(".", ",")} jour${jours > 1 ? "s" : ""} de réserve (${parJour} par jour, seuil : ${seuil}).`, "Relisez et validez des propositions sur la page."] },
+    vide: estCourt
+      ? { objet: `Publications X : aucun tweet court validé, créneau de ${creneau} non servi`, lignes: [`Aucun tweet court validé au créneau court de ${creneau}${jour ? ` (${jour})` : ""} : rien n’a été publié (un créneau court ne sert jamais un autre format).`, "Validez des tweets courts sur la page."] }
+      : { objet: `Publications X : file validée vide, créneau de ${creneau} non servi`, lignes: [`Aucun post validé au créneau de ${creneau}${jour ? ` (${jour})` : ""} : rien n’a été publié.`, "Validez des propositions sur la page."] },
+    reserve: { objet: `Publications X : plus que ${pluriel(nombre, "post validé")}`, lignes: [`La file validée ne contient plus que ${pluriel(nombre, "post")}, soit ${String(jours).replace(".", ",")} jour${jours > 1 ? "s" : ""} de réserve (${parJour} par jour, seuil : ${seuil}).`, ...(court ? [ligneReserveCourt(court)] : []), "Relisez et validez des propositions sur la page."] },
+    reserve_court: { objet: `Publications X : plus que ${pluriel(nombre, "tweet court validé")}`, lignes: [ligneReserveCourt({ nombre, seuil, parJour }), "Relisez et validez des propositions sur la page."] },
     ignoree: { objet: `Publications X : ${nomFormat} refusé${qui ? ` (${qui})` : ""}`, lignes: [`La fiche${qui ? ` « ${qui} »` : ""} a été refusée par les contrôles pour le format ${nomFormat} : ce format ne sera plus proposé pour elle. Les autres formats restent possibles.`, "", "Raison :", raison || "(aucune)"] },
-    stock: { objet: "Publications X : plus aucune fiche disponible", lignes: ["Toutes les fiches publiées ont déjà eu chacun des formats possibles, sont dans la file ou ont été ignorées : le robot ne peut plus rien proposer.", "Publiez de nouvelles fiches, ou remettez des fiches ignorées dans le stock."] },
+    stock: estCourt
+      ? { objet: "Publications X : plus aucune fiche disponible pour les tweets courts", lignes: ["Toutes les fiches publiées sont déjà passées au format court, sont dans la file, ont été publiées sur X ces derniers jours ou ont été ignorées : le robot ne peut plus proposer de tweet court.", "Publiez de nouvelles fiches, ou remettez des fiches ignorées dans le stock."] }
+      : { objet: "Publications X : plus aucune fiche disponible", lignes: ["Toutes les fiches publiées ont déjà eu chacun des formats possibles, sont dans la file ou ont été ignorées : le robot ne peut plus rien proposer.", "Publiez de nouvelles fiches, ou remettez des fiches ignorées dans le stock."] },
   };
   const c = contenus[type] ?? contenus.echec;
   const objet = c.objet.replace(/[\r\n]+/g, " ");
