@@ -121,14 +121,15 @@ export default function CandidatsGrille({ cartes }) {
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {affichees.map(({ parcours, score, retire }) =>
             retire ? (
-              // Candidat retiré : carte grisée, mention par-dessus.
-              <div key={parcours.slug} className="relative">
-                <div className="h-full opacity-70 grayscale">
+              // Candidat retiré : bandeau « Candidature retirée » collé en haut
+              // de la carte, carte grisée dessous.
+              <div key={parcours.slug} className="flex flex-col">
+                <p className="rounded-t-2xl bg-zinc-800 px-4 py-2 text-center text-xs font-semibold uppercase tracking-widest text-white">
+                  Candidature retirée
+                </p>
+                <div className="-mt-3 flex-1 opacity-70 grayscale">
                   <CandidatCard parcours={parcours} score={score} />
                 </div>
-                <span className="pointer-events-none absolute right-4 top-4 rounded-full bg-zinc-800 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white">
-                  Candidature retirée
-                </span>
               </div>
             ) : (
               <CandidatCard key={parcours.slug} parcours={parcours} score={score} />
