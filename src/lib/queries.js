@@ -386,10 +386,10 @@ const TAILLE_CACHE_ALERTE = 1.5 * 1024 * 1024;
 const declarationsPublieesEnCache = unstable_cache(
   async () => {
     const [publiees, rankRows, allCandidats] = await Promise.all([
-      // Candidats retirés exclus (src/lib/candidats-retires.js) : leurs
-      // fiches archivées restent accessibles depuis leur page candidat.
+      // Candidats retirés inclus : leurs cartes sont grisées, avec la mention
+      // « Candidature retirée » (src/lib/candidats-retires.js).
       prisma.analyse.findMany({
-        where: { statut: "publie", ...ANALYSE_EN_LICE },
+        where: { statut: "publie" },
         orderBy: ORDRE_DERNIERES_PUBLICATIONS,
         include: { proposition: { include: { candidat: true } } },
       }),
@@ -412,7 +412,7 @@ const declarationsPublieesEnCache = unstable_cache(
       // sélectionnable dans le filtre (il affichera juste "aucune déclaration
       // ne correspond"), sinon le pill actif disparaît silencieusement quand
       // on arrive sur /declarations?candidat=... depuis sa fiche.
-      prisma.candidat.findMany({ where: CANDIDAT_EN_LICE, select: { nom: true, parti: true } }),
+      prisma.candidat.findMany({ select: { nom: true, parti: true } }),
     ]);
 
     const rankById = new Map(rankRows.map((row) => [Number(row.id), Number(row.rang)]));
@@ -476,7 +476,7 @@ function themeOptions(analyses) {
 // les premiers doivent être les plus utiles), puis par libellé.
 export async function getPublishedThemes() {
   const analyses = await prisma.analyse.findMany({
-    where: { statut: "publie", ...ANALYSE_EN_LICE },
+    where: { statut: "publie" },
     select: { proposition: { select: { theme: true } } },
   });
 
@@ -487,7 +487,7 @@ export async function getPublishedThemes() {
 // une ligne par candidat, triées par score décroissant.
 export async function getPublishedPropositionsByThemeSlug(slug) {
   const analyses = await prisma.analyse.findMany({
-    where: { statut: "publie", ...ANALYSE_EN_LICE },
+    where: { statut: "publie" },
     include: { proposition: { include: { candidat: true } } },
   });
 
@@ -512,7 +512,7 @@ export async function getPublishedPropositionsByThemeSlug(slug) {
 // thème (11 thèmes, éviterait sinon 11 allers-retours en base).
 export async function getPublishedCountsByThemeSlug() {
   const analyses = await prisma.analyse.findMany({
-    where: { statut: "publie", ...ANALYSE_EN_LICE },
+    where: { statut: "publie" },
     select: { proposition: { select: { theme: true } } },
   });
 
