@@ -21,7 +21,7 @@ export function preparer(dossier) {
   for (const p of rattachees) {
     if (!parNum.has(p.procede)) throw new Error(`Piste de ${p.candidat} : procédé ${p.procede} absent de la grille`);
   }
-  const horsGrille = toutes.filter((p) => !Number.isInteger(p.procede) && !p.calme);
+  const horsGrille = toutes.filter((p) => !Number.isInteger(p.procede) && !p.aucun);
 
   // Candidats concernés par chaque procédé, dans l'ordre des mesures : un
   // candidat apparaît une fois, avec l'id de sa première mesure concernée.
@@ -41,7 +41,7 @@ export function preparer(dossier) {
     mesures: mesures.items.length,
     pistesGrille: rattachees.length,
     pistesHorsGrille: horsGrille.length,
-    pistesCalmes: toutes.filter((p) => p.calme).length,
+    pistesSansProcede: toutes.filter((p) => p.aucun).length,
     pistesMots: pistesParFamille.mots ?? 0,
     procedesUtilises: candidatsParProcede.size,
     citationsAVerifier: mesures.items.filter((m) => m.alerte).length,

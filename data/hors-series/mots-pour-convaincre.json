@@ -1,9 +1,9 @@
 {
   "slug": "mots-pour-convaincre",
   "visible": false,
-  "note": "Dossier en préparation avec l'association Chiasma. Page non listée (hors registre, non indexée) tant que l'équipe et Chiasma n'ont pas validé la grille et les analyses. Les pistes de chaque mesure sont des hypothèses, pas des conclusions. Les comptes de la synthèse sont calculés par le code à partir des pistes, jamais écrits à la main.",
+  "note": "Dossier en préparation. Page non listée (hors registre, non indexée). Une piste de lecture par mesure, toujours rattachée à un procédé de la grille. Les comptes de la synthèse sont calculés par le code à partir des pistes.",
   "numero": null,
-  "etiquette": "Rhétorique · avec Chiasma",
+  "etiquette": "Rhétorique",
   "photo": {
     "src": "/photos/dossiers/mots-pour-convaincre.jpg",
     "alt": "Illustration « Les dossiers » : un micro de tribune gravé, des bulles de citations et des graphiques",
@@ -13,14 +13,8 @@
   },
   "titre": "Les mots pour convaincre : comment les candidats vendent leurs mesures",
   "titreSurligne": "Les mots pour convaincre",
-  "bandeauRelecture": "Version de travail · 16 décembre 2026 · à relire par l'équipe et par Chiasma · pistes de lecture non définitives",
+  "bandeauRelecture": "Version de travail · 18 décembre 2026 · à relire par l'équipe · pistes de lecture non définitives",
   "chapo": "{mesures} mesures, une ou deux par candidat. Ici, on ne juge pas si elles tiennent la route : on regarde comment elles sont présentées, mot par mot, à l'aide d'une grille de {procedes} procédés.",
-  "partenaire": {
-    "nom": "Chiasma",
-    "url": "https://www.chiasma.co/",
-    "libelle": "En partenariat avec",
-    "logo": "https://www.chiasma.co/assets/images/9d49e6f67d-5c87b3ce3af9035e476da053_b1f263_e3e61cc33e30409bb8bb0461a5ad9127_mv2.png"
-  },
   "boutons": [
     {
       "label": "Voir la grille des procédés",
@@ -69,7 +63,7 @@
       },
       {
         "num": "4",
-        "titre": "Méthode, garde-fous et partenariat",
+        "titre": "Méthode et garde-fous",
         "ancre": "#methode"
       }
     ]
@@ -118,7 +112,7 @@
     "num": "2",
     "titre": "La grille : {procedes} procédés à repérer",
     "intro": "Les procédés les plus fréquents dans le discours politique, rangés en cinq familles. Pour chacun : une définition, deux exemples inventés pour ne viser personne, et la question à se poser pour le repérer. La dernière colonne renvoie aux mesures du dossier où le procédé est une piste à examiner.",
-    "encadre": "À construire avec Chiasma. La grille passe de 10 à 22 procédés. Chiasma valide les définitions, dit quand un procédé est « léger » ou « marqué », et tranche les pistes qui n'entrent dans aucune case. La grille est publiée avant les analyses, pour que chacun vérifie qu'elle s'applique pareil à tous.",
+    "encadre": "La grille est publiée avant les analyses, pour que chacun vérifie qu'elle s'applique pareil à tous. Chaque piste de lecture renvoie à l'un de ses procédés : rien n'est relevé en dehors de la grille.",
     "familles": [
       {
         "id": "mots",
@@ -394,30 +388,26 @@
   "mesures": {
     "num": "3",
     "titre": "Les {mesures} mesures retenues",
-    "intro": "Mesures dans un ordre tiré au hasard, une ou deux par candidat. Chaque extrait est replacé dans son contexte, et le passage qui pose question est surligné. Dessous, deux pistes de lecture expliquées en une ligne, avec le numéro du procédé de la grille : ce sont des hypothèses, pas des conclusions. La pastille verte signale une formulation plutôt descriptive ; « hors grille » signale une piste qu'aucun des {procedes} procédés ne couvre.",
+    "intro": "Mesures dans un ordre tiré au hasard, une ou deux par candidat. Chaque extrait est replacé dans son contexte, et le passage qui pose question est surligné. Dessous, une piste de lecture, avec le numéro du procédé de la grille : c'est une hypothèse, pas une conclusion. Quand aucun procédé n'est repéré, la carte le dit.",
     "synthese": {
       "etiquette": "En bref · première lecture, à confirmer après les analyses",
       "titre": "Ce qui ressort des {mesures} extraits",
       "paragraphes": [
         {
           "gras": "Les mots et le cadrage dominent.",
-          "texte": "{pistesMots} des {pistesGrille} pistes rattachées à la grille relèvent de la première famille : un mot chargé (« boursiers », « incessante », « scandale national »), un mot adouci (« progressivement », « inverser le mouvement », « consacreront »), un chiffre ramené à une petite unité (« 4 min de plus par jour »), une référence historique (1789, 1940, les invasions de la France). Le mot fait une partie du travail de conviction avant même l'argument."
+          "texte": "{pistesMots} des {pistesGrille} pistes relèvent de la première famille : un mot chargé (« boursiers », « incessante », « scandale national »), un mot adouci (« inverser le mouvement », « consacreront », « réduire la durée du chômage »), un chiffre ramené à une petite unité (« 4 min de plus par jour »), une référence historique (1789, les invasions de la France). Le mot fait une partie du travail de conviction avant même l'argument."
         },
         {
           "gras": "Les chiffres sont choisis pour rassurer.",
-          "texte": "Quand un chiffre est mis en avant, c'est souvent le plus favorable : le tiers qui partira avant 65 ans, le taux d'indemnisation de départ, le gain sur la fiche de paie sans le coût. D'autres mesures n'avancent aucun chiffre du tout."
+          "texte": "Quand un chiffre est mis en avant, c'est souvent le plus favorable (le tiers qui partira avant 65 ans), ou un ordre de grandeur sans repère (« des centaines de milliers »)."
         },
         {
-          "gras": "Peu de faux raisonnements, un peu d'émotion.",
-          "texte": "Faux dilemme, fausse équivalence ou homme de paille n'apparaissent que dans quelques phrases. L'appel à l'émotion (fierté, menace) et l'appel au peuple apparaissent dans trois extraits. Ce sont des extraits courts : cela ne dit rien du reste des campagnes."
+          "gras": "Peu de faux raisonnements.",
+          "texte": "Faux dilemme, raisonnement circulaire ou appel à l'autorité n'apparaissent dans aucun extrait ; l'homme de paille, la généralisation et l'appel à l'émotion dans quelques-uns. Ce sont des extraits courts : cela ne dit rien du reste des campagnes."
         },
         {
           "gras": "Aucun camp n'en a l'exclusivité.",
-          "texte": "Ces procédés se retrouvent à gauche, au centre et à droite. Quatre formulations sont plutôt descriptives ou précises (Roussel, Mélenchon, Retailleau, Tondelier). Philippe et Retailleau proposent tous deux un état d'urgence contre le narcotrafic, avec des mots différents."
-        },
-        {
-          "gras": "La grille a encore des trous.",
-          "texte": "{pistesHorsGrille} pistes n'entrent dans aucun des {procedes} procédés : un objectif sans chiffre, une formule-slogan, une promesse absolue, des glissements de mots (dépénaliser / légaliser, durée du chômage / d'indemnisation), une mise en œuvre passée sous silence. Elles sont à soumettre à Chiasma."
+          "texte": "Ces procédés se retrouvent à gauche, au centre et à droite. La phrase de Fabien Roussel ne contient aucun procédé de la grille. Philippe et Retailleau proposent tous deux un état d'urgence contre le narcotrafic, avec des mots différents."
         }
       ],
       "tuiles": [
@@ -426,12 +416,12 @@
           "legende": "procédés dans la grille, en {familles} familles"
         },
         {
-          "valeur": "{pistesMots}",
-          "legende": "pistes sur les mots et le cadrage, sur {pistesGrille} rattachées à la grille"
+          "valeur": "{procedesUtilises}",
+          "legende": "procédés repérés au moins une fois dans les {mesures} extraits"
         },
         {
-          "valeur": "{pistesHorsGrille}",
-          "legende": "pistes hors grille, à soumettre à Chiasma"
+          "valeur": "{pistesMots}",
+          "legende": "pistes sur les mots et le cadrage, sur {pistesGrille}"
         },
         {
           "valeur": "{citationsAVerifier}",
@@ -449,18 +439,13 @@
         "theme": "Emploi",
         "titre": "Indemnisation du chômage limitée à un an",
         "contexte": "Dans l'émission Objectif Élysée 2027 (CNews et Europe 1), il détaille une réforme de l'assurance chômage :",
-        "citation": "« Nous voulons [[réduire la durée du chômage]] de 18 mois à un an d'indemnisation » […] « Au lieu que ce soit 57 % du salaire, [[on commence à 75 %]] pour finir à 50 % »",
+        "citation": "« Nous voulons [[réduire la durée du chômage]] de 18 mois à un an d'indemnisation » […] « Au lieu que ce soit 57 % du salaire, on commence à 75 % pour finir à 50 % »",
         "source": "Objectif Élysée 2027, 26 novembre 2026, cité par Capital (Yahoo Finance)",
         "veille": "V-0889",
         "pistes": [
           {
-            "procede": null,
-            "libelle": "Glissement de mots",
-            "texte": "« Réduire la durée du chômage » sonne comme un retour plus rapide à l'emploi. La mesure réduit en fait la durée d'indemnisation, ce que la fin de la phrase précise."
-          },
-          {
-            "procede": 6,
-            "texte": "Le taux de départ, 75 %, est cité en premier. La phrase ne dit pas combien de temps il dure, ni ce que touche en moyenne un chômeur sur toute la période."
+            "procede": 2,
+            "texte": "« Réduire la durée du chômage » sonne comme un retour plus rapide à l'emploi. La mesure réduit en fait la durée d'indemnisation : le mot adoucit ce qui est une baisse de droits."
           }
         ]
       },
@@ -479,10 +464,6 @@
           {
             "procede": 1,
             "texte": "« Scandale national » range d'emblée l'écart entre brut et net du côté de l'anomalie, avant toute explication."
-          },
-          {
-            "procede": 6,
-            "texte": "L'écart entre brut et net, ce sont les cotisations qui financent retraite, maladie et chômage. La phrase le présente comme une perte, sans dire ce qu'il paie."
           }
         ]
       },
@@ -494,7 +475,7 @@
         "theme": "Politique étrangère",
         "titre": "Pas de concession territoriale en Ukraine sans vote des populations",
         "contexte": "Au meeting du Bourget, il promet d'entrer « franchement dans le règlement de l'invasion russe en Ukraine » et de soumettre tout changement de frontière au vote des habitants concernés :",
-        "citation": "« Nous, Français, qui avons été [[envahis quatre fois par notre voisin]], nous ne serons jamais d'accord […] » « [[C'est au peuple de décider]] lui-même de ce qu'il veut »",
+        "citation": "« Nous, Français, qui avons été [[envahis quatre fois par notre voisin]], nous ne serons jamais d'accord […] » « C'est au peuple de décider lui-même de ce qu'il veut »",
         "source": "Discours du Bourget, 7 novembre 2026, cité par LCP, 10 novembre 2026",
         "veille": null,
         "noteVeille": "hors veille (à ajouter)",
@@ -502,10 +483,6 @@
           {
             "procede": 4,
             "texte": "Les invasions de la France servent de point d'appui pour parler de l'Ukraine : le parallèle donne de la gravité, sans dire en quoi les deux situations se ressemblent."
-          },
-          {
-            "procede": 16,
-            "texte": "« C'est au peuple de décider » se présente comme une évidence, sans dire quel peuple voterait ni dans quelles conditions, dans des territoires occupés."
           }
         ]
       },
@@ -517,19 +494,13 @@
         "theme": "Démocratie",
         "titre": "Une loi contre le mensonge en politique",
         "contexte": "Sur son blog, sous le titre « Il faut une loi pour interdire le mensonge en politique », elle s'appuie sur une loi galloise qui sanctionne les mensonges sous trois conditions (affirmation fausse, fausseté connue, intention de tromper) :",
-        "citation": "« [[C'est exactement le cadre légal solide dont nous avons besoin]] en France. » « Je défends donc aujourd'hui le vote [[urgent]] d'une loi sur le mensonge en politique. »",
+        "citation": "« [[C'est exactement le cadre légal solide dont nous avons besoin]] en France. » « Je défends donc aujourd'hui le vote urgent d'une loi sur le mensonge en politique. »",
         "source": "Blog de la candidate, 4 septembre 2026",
         "veille": "V-0105",
         "pistes": [
           {
             "procede": 7,
             "texte": "Un seul exemple étranger, récent, suffit à conclure que c'est « exactement » le cadre qu'il faut en France, sans bilan de son application."
-          },
-          {
-            "procede": null,
-            "libelle": "Conditions précisées",
-            "calme": true,
-            "texte": "Le texte dit précisément quels mensonges seraient visés (trois conditions cumulées). Le titre, « interdire le mensonge », est plus large que la mesure."
           }
         ]
       },
@@ -547,10 +518,6 @@
           {
             "procede": 1,
             "texte": "« Incessante » décrit l'immigration comme un flot sans fin, sans chiffre pour le mesurer."
-          },
-          {
-            "procede": 9,
-            "texte": "La phrase oppose « les familles françaises dans le besoin » à « l'immigration », comme si le logement social ne pouvait servir que les unes ou l'autre."
           }
         ],
         "id": "marine-le-pen"
@@ -562,7 +529,7 @@
         "theme": "Immigration",
         "titre": "Expulser les étrangers au chômage depuis plus d'un an",
         "contexte": "",
-        "citation": "« Il ne suffit plus, en 2026, de fermer les frontières et d'arrêter les [[flux]], il faut aller plus loin et [[inverser le mouvement]]. »",
+        "citation": "« Il ne suffit plus, en 2026, de fermer les frontières et d'arrêter les flux, il faut aller plus loin et [[inverser le mouvement]]. »",
         "source": "Discours de Port-Marly, 13 septembre 2026",
         "veille": "V-0231",
         "alerte": "Citation relevée dans un compte rendu : à vérifier sur la vidéo",
@@ -570,10 +537,6 @@
           {
             "procede": 2,
             "texte": "« Inverser le mouvement » désigne des expulsions sans prononcer le mot."
-          },
-          {
-            "procede": 1,
-            "texte": "« Flux » décrit des personnes comme un courant qu'on arrête ou qu'on fait refluer."
           }
         ],
         "id": "eric-zemmour"
@@ -592,12 +555,6 @@
           {
             "procede": 1,
             "texte": "« Boursiers » associe les licenciements à la spéculation, alors que la mesure vise aussi les licenciements économiques."
-          },
-          {
-            "procede": null,
-            "libelle": "Périmètre précisé",
-            "calme": true,
-            "texte": "Lue en entier, la phrase dit clairement quelles entreprises sont visées : celles qui versent des dividendes ou reçoivent des aides de l'État. Le titre court est plus large que la mesure."
           }
         ],
         "id": "jean-luc-melenchon"
@@ -609,14 +566,10 @@
         "theme": "Retraites",
         "titre": "Retraite à 65 ans et 45 annuités",
         "contexte": "Rubrique « Nos propositions phares » de la page Retraites :",
-        "citation": "« Porter [[progressivement]] l'âge de départ à 65 ans et la durée de cotisation à 45 ans, en moins de dix ans. » « [[Un Français sur trois pourra partir avant 65 ans]], et l'âge ne bougera pas pour les personnes en mauvaise santé. »",
+        "citation": "« Porter progressivement l'âge de départ à 65 ans et la durée de cotisation à 45 ans, en moins de dix ans. » « [[Un Français sur trois pourra partir avant 65 ans]], et l'âge ne bougera pas pour les personnes en mauvaise santé. »",
         "source": "Programme, page Retraites (17 novembre 2026)",
         "veille": "V-0049",
         "pistes": [
-          {
-            "procede": 2,
-            "texte": "« Progressivement » atténue l'annonce d'un recul de l'âge de départ, sans en changer la portée."
-          },
           {
             "procede": 6,
             "texte": "Le programme met en avant le tiers qui pourra partir avant 65 ans : le regard se porte sur les exceptions plutôt que sur la règle, qui concerne les deux autres tiers."
@@ -629,21 +582,16 @@
         "candidat": "Marine Le Pen",
         "photo": "marine-le-pen",
         "parti": "Rassemblement national",
-        "theme": "Dépenses publiques",
-        "titre": "Simplifier l'État et les collectivités",
-        "contexte": "En présentant son plan d'économies, elle reprend l'image du « millefeuille territorial » et promet de le réduire :",
-        "citation": "« Nous réaliserons une [[simplification radicale]] qui [[clarifiera définitivement]] les compétences »",
-        "source": "Présentation du plan budgétaire du RN, 6 octobre 2026, cité par Acteurs publics",
-        "veille": "V-0217",
+        "theme": "Retraites",
+        "titre": "Départ à la retraite entre 60 et 62 ans",
+        "contexte": "En présentant sa réforme des retraites au siège du RN, elle propose un départ possible entre 60 et 62 ans selon l'âge d'entrée dans la vie active, avec « deux à trois années gagnées » par rapport à la réforme Borne :",
+        "citation": "« [[des centaines de milliers de travailleurs]] partiront plus tôt »",
+        "source": "Paris, 17 novembre 2026, cité par Public Sénat",
+        "veille": "V-0806",
         "pistes": [
           {
-            "procede": 1,
-            "texte": "« Millefeuille » décrit l'organisation territoriale comme un empilement inutile avant de dire quelles couches seraient supprimées."
-          },
-          {
-            "procede": null,
-            "libelle": "Promesse absolue",
-            "texte": "« Radicale », « définitivement » : la phrase promet un résultat total et irréversible, sans dire quelles compétences changeraient de main."
+            "procede": 5,
+            "texte": "« Des centaines de milliers » : le chiffre n'a ni période (par an, au total ?) ni point de comparaison avec le nombre de départs à la retraite chaque année."
           }
         ]
       },
@@ -654,17 +602,13 @@
         "theme": "Travail",
         "titre": "Passer de 1 607 à 1 623 heures par an",
         "contexte": "Il propose de passer de 1 607 à 1 623 heures par an, soit, dit-il, « pousser à 2 jours en plus, soit 16 heures en plus, mais rémunérés ». Il ajoute :",
-        "citation": "« Ce n'est pas [[le sang et les larmes]], c'est [[4 min de plus par jour]]. »",
+        "citation": "« Ce n'est pas le sang et les larmes, c'est [[4 min de plus par jour]]. »",
         "source": "Public Sénat, 7 janvier 2026",
         "veille": "V-0643",
         "pistes": [
           {
             "procede": 3,
             "texte": "Le candidat parle d'abord de « 2 jours en plus », puis retient « 4 min par jour » : la même mesure, présentée dans l'unité qui la rend la plus petite."
-          },
-          {
-            "procede": 4,
-            "texte": "« Le sang et les larmes » (Churchill, 1940) sert de repoussoir : à côté, tout effort semble léger."
           }
         ],
         "id": "bruno-retailleau"
@@ -676,20 +620,14 @@
         "theme": "Dépenses publiques",
         "titre": "Baisser la dépense publique pour ne pas « subir la dette »",
         "contexte": "Entretien d'annonce de candidature, sur la dette :",
-        "citation": "« Nous ne sommes pas condamnés à subir la dette. » […] « La France est un pays riche qui se raconte pauvre. » « On doit savoir [[dépenser moins et réinjecter mieux]]. »",
+        "citation": "« Nous ne sommes pas [[condamnés à subir la dette]]. » […] « La France est un pays riche qui se raconte pauvre. » « On doit savoir dépenser moins et réinjecter mieux. »",
         "source": "Le Parisien, 9 novembre 2026, cité par LCP",
         "veille": null,
         "noteVeille": "hors veille (à ajouter)",
         "pistes": [
           {
-            "procede": null,
-            "libelle": "Formule-slogan",
-            "texte": "« Dépenser moins et réinjecter mieux » se retient facilement, mais ne dit ni quoi couper, ni où réinvestir."
-          },
-          {
-            "procede": null,
-            "libelle": "Objectif sans chiffre",
-            "texte": "Aucun montant ni calendrier, alors que la mesure porte justement sur les finances publiques."
+            "procede": 20,
+            "texte": "La phrase rejette une résignation face à la dette que personne ne défend sous cette forme : elle répond à une position facile à écarter, sans dire comment la réduire."
           }
         ],
         "id": "teddy-riner"
@@ -701,17 +639,13 @@
         "theme": "Fiscalité",
         "titre": "Supprimer les 400 niches fiscales et sociales",
         "contexte": "Dans son texte « Big bang », il préconise « une grande loi d'extinction des niches fiscales et sociales », car",
-        "citation": "« une nouvelle [[abolition des privilèges]] est essentielle » […] « [[personne ne sera abandonné à son sort]] »",
+        "citation": "« une nouvelle [[abolition des privilèges]] est essentielle » […] « personne ne sera abandonné à son sort »",
         "source": "La France humaniste, cité par LCP, 28 août 2026",
         "veille": "V-0170",
         "pistes": [
           {
             "procede": 4,
             "texte": "« Abolition des privilèges » renvoie à la nuit du 4 août 1789 et présente les niches fiscales comme des privilèges d'Ancien Régime."
-          },
-          {
-            "procede": 1,
-            "texte": "Le mot « privilèges » range tous les bénéficiaires des niches parmi les privilégiés, alors qu'elles concernent des publics très variés. La phrase suivante rassure sans dire comment."
           }
         ],
         "id": "dominique-de-villepin"
@@ -723,18 +657,13 @@
         "theme": "Santé",
         "titre": "Dépénaliser la vente de toutes les drogues pour usage personnel",
         "contexte": "Le programme écologiste prévoit de « dépénaliser la vente de toutes les drogues pour usage personnel ». Interrogée sur les lieux de vente :",
-        "citation": "« quand on dit qu'on va [[légaliser]] les drogues, ce n'est pas pour les vendre [[ni au supermarché ni chez un buraliste]] » […] « Il y a des endroits où c'est une sorte de monopole d'État »",
+        "citation": "« quand on dit qu'on va légaliser les drogues, ce n'est pas pour les vendre [[ni au supermarché ni chez un buraliste]] » […] « Il y a des endroits où c'est une sorte de monopole d'État »",
         "source": "BFMTV, 12 novembre 2026",
         "veille": "V-0416",
         "pistes": [
           {
             "procede": 20,
             "texte": "Objection caricaturée : elle répond à l'idée de drogues vendues « au supermarché », que personne n'a avancée sous cette forme."
-          },
-          {
-            "procede": null,
-            "libelle": "Glissement de mots",
-            "texte": "Le programme parle de « dépénaliser », la candidate de « légaliser ». Ce sont deux régimes différents, et le lecteur ne sait plus lequel est proposé."
           }
         ],
         "id": "marine-tondelier"
@@ -746,14 +675,10 @@
         "theme": "Éducation",
         "titre": "Libre choix de l'école et chèque-éducation",
         "contexte": "",
-        "citation": "« La priorité absolue est de casser [[l'égalitarisme qui a tué l'exigence]]. » […] « Il faut abroger la carte scolaire qui [[enferme les familles dans leur quartier]], souvent contre leur gré » […] « un [[droit réel]] au libre choix de l'école, garanti par la transparence des résultats »",
+        "citation": "« La priorité absolue est de casser [[l'égalitarisme qui a tué l'exigence]]. » […] « Il faut abroger la carte scolaire qui enferme les familles dans leur quartier, souvent contre leur gré » […] « un droit réel au libre choix de l'école, garanti par la transparence des résultats »",
         "source": "Programme Nouvelle Énergie, page Éducation",
         "veille": "V-0202",
         "pistes": [
-          {
-            "procede": 1,
-            "texte": "La carte scolaire « enferme » les familles, le libre choix serait un « droit réel » : ces mots donnent tort au système actuel avant tout argument."
-          },
           {
             "procede": 8,
             "texte": "« L'égalitarisme qui a tué l'exigence » présente une cause comme établie, sans dire ce qui la montre."
@@ -769,19 +694,13 @@
         "theme": "Sécurité",
         "titre": "État d'urgence anti-trafics et bouclage des quartiers",
         "contexte": "À Nanterre, il annonce un « état d'urgence anti-trafics » pour 50 à 60 quartiers, avec la possibilité de les « boucler 24h/24 » :",
-        "citation": "« Il faut absolument réagir parce que [[c'est une menace pour notre Etat]] » […] des quartiers « qui sont dans une situation où [[j'estime]] qu'ils échappent désormais à la loi de la République »",
+        "citation": "« Il faut absolument réagir parce que [[c'est une menace pour notre Etat]] » […] des quartiers « qui sont dans une situation où j'estime qu'ils échappent désormais à la loi de la République »",
         "source": "Nanterre, 23 avril 2026, cité par La Gazette France",
         "veille": "V-0270",
         "pistes": [
           {
             "procede": 17,
             "texte": "« Une menace pour notre État » place le trafic au niveau d'un danger pour le pays entier : l'inquiétude justifie la mesure avant les chiffres."
-          },
-          {
-            "procede": null,
-            "libelle": "Opinion signalée",
-            "calme": true,
-            "texte": "« J'estime » présente le constat comme son jugement, et non comme un fait établi : la phrase dit d'où vient l'affirmation."
           }
         ]
       },
@@ -793,17 +712,13 @@
         "theme": "Sécurité",
         "titre": "Un « état d'urgence narcotrafic »",
         "contexte": "En déplacement à Alès, il décrit l'ampleur du trafic de drogue puis propose un régime d'exception, limité dans le temps et à une ville ou une agglomération :",
-        "citation": "« [[vague qui s'abat sur le pays]], qui touche [[tous les milieux sociaux, tous les métiers, tous les territoires]] » […] « état d'urgence narcotrafic, [[inspiré de ce qui a été réalisé en matière de lutte contre le terrorisme]] »",
+        "citation": "« vague qui s'abat sur le pays, qui touche [[tous les milieux sociaux, tous les métiers, tous les territoires]] » […] « état d'urgence narcotrafic, inspiré de ce qui a été réalisé en matière de lutte contre le terrorisme »",
         "source": "Alès, 7 septembre 2026, cité par La Gazette France",
         "veille": "V-0044",
         "pistes": [
           {
             "procede": 7,
             "texte": "La « vague » touche « tous » les milieux, métiers et territoires : la phrase étend le constat à tout le pays sans chiffre pour le mesurer."
-          },
-          {
-            "procede": 4,
-            "texte": "Le rapprochement avec la lutte contre le terrorisme donne à la mesure la légitimité d'un précédent, sans dire si les deux menaces se combattent de la même façon."
           }
         ]
       },
@@ -821,10 +736,6 @@
           {
             "procede": 3,
             "texte": "« Supprimer cette ligne » ramène une réforme d'environ 50 milliards d'euros, selon les comptes rendus du débat, à un geste sur une fiche de paie."
-          },
-          {
-            "procede": 6,
-            "texte": "Le gain est chiffré (« jusqu'à 270 € » par mois), le coût et sa compensation ne le sont pas. La CSG finance pourtant une large part de la Sécurité sociale."
           }
         ],
         "id": "gabriel-attal"
@@ -836,17 +747,13 @@
         "theme": "Immigration",
         "titre": "Convention citoyenne sur l'immigration",
         "contexte": "Il présente une convention de citoyens tirés au sort sur l'immigration, dont les propositions seraient votées par le Parlement.",
-        "citation": "« [[Au lieu de fuir le débat migratoire]], nous l'assumerons. » […] « Non, [[l'immigration zéro]] n'est ni souhaitable, ni possible. Et non, [[s'installer en France n'est pas un droit universel]]. »",
+        "citation": "« [[Au lieu de fuir le débat migratoire]], nous l'assumerons. » […] « Non, l'immigration zéro n'est ni souhaitable, ni possible. Et non, [[s'installer en France n'est pas un droit universel]]. »",
         "source": "LCP, 26 mai 2026",
         "veille": "V-0116",
         "pistes": [
           {
             "procede": 20,
             "texte": "« Au lieu de fuir » suppose que d'autres fuient le débat, sans dire qui ni comment. Et personne ne défend, sous cette forme, un « droit universel » à s'installer en France."
-          },
-          {
-            "procede": 13,
-            "texte": "Les deux « Non… » renvoient dos à dos deux positions présentées comme symétriques. Le candidat se place au milieu, ce qui le fait paraître raisonnable avant d'avoir détaillé sa mesure."
           }
         ],
         "id": "raphael-glucksmann"
@@ -864,14 +771,9 @@
         "pistes": [
           {
             "procede": null,
-            "libelle": "Formulation descriptive",
-            "calme": true,
-            "texte": "La phrase dit ce qui serait exigé, avec un chiffre précis, sans image ni mot chargé."
-          },
-          {
-            "procede": null,
-            "libelle": "Mise en œuvre non dite",
-            "texte": "Elle ne dit pas comment l'obligation serait contrôlée, ni ce qui arriverait aux partis qui ne la respectent pas."
+            "aucun": true,
+            "libelle": "Aucun procédé repéré",
+            "texte": "La phrase dit ce qui serait exigé, avec un chiffre précis, sans image ni mot chargé. Elle ne dit pas comment l'obligation serait contrôlée."
           }
         ],
         "id": "fabien-roussel"
@@ -884,17 +786,13 @@
         "theme": "Jeunesse",
         "titre": "Dix mois de service civique obligatoire",
         "contexte": "Dans son livre Nous avons encore envie, il propose un engagement obligatoire pour tous les jeunes (Ehpad, écoles, services publics, associations) :",
-        "citation": "« Tous les jeunes Français et toutes les jeunes Françaises [[consacreront dix mois de leur vie à la nation]]. » « Ils sortiront de leurs quartiers respectifs pour se regrouper quelques semaines […] »",
+        "citation": "« Tous les jeunes Français et toutes les jeunes Françaises [[consacreront dix mois de leur vie]] à la nation. » « Ils sortiront de leurs quartiers respectifs pour se regrouper quelques semaines […] »",
         "source": "Nous avons encore envie (Allary, mai 2026), cité par Public Sénat, 24 août 2026",
         "veille": "V-0118",
         "pistes": [
           {
             "procede": 2,
             "texte": "« Consacreront » décrit une obligation comme un don volontaire. Le mot « obligatoire » n'apparaît pas dans la phrase."
-          },
-          {
-            "procede": 17,
-            "texte": "« À la nation » fait appel à la fierté et au sens du devoir, plus qu'aux effets attendus du service (sur les jeunes, les services publics, le coût)."
           }
         ]
       }
@@ -917,7 +815,7 @@
       {
         "type": "oui",
         "titre": "Ce qui est exact",
-        "texte": "Chaque carte peut aussi dire ce qui est juste ou précis dans la formule. Un procédé n'est pas un mensonge."
+        "texte": "Une piste dit ce que fait la formule, pas que le candidat se trompe. Un procédé n'est pas un mensonge."
       },
       {
         "type": "oui",
@@ -928,28 +826,6 @@
         "type": "oui",
         "titre": "Corrigeable",
         "texte": "Les membres du Club peuvent annoter chaque fiche, sources à l'appui."
-      }
-    ],
-    "roles": [
-      {
-        "qui": "Perlimpinpin",
-        "titre": "Choisir, vérifier, rédiger",
-        "items": [
-          "Choisit les mesures selon les 4 critères",
-          "Vérifie les citations sur la source",
-          "Applique la grille et rédige les pistes",
-          "Publie le dossier sur le site"
-        ]
-      },
-      {
-        "qui": "Chiasma",
-        "titre": "Cadrer, relire, garantir",
-        "items": [
-          "Valide la grille et les définitions",
-          "Relit les pistes avant publication",
-          "Tranche les cas limites et les pistes hors grille",
-          "Co-signe le dossier"
-        ]
       }
     ]
   }

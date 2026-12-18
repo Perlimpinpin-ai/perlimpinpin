@@ -5,7 +5,7 @@ import { Etiquette, OMBRE_CARTE, TitreNumerote, TuileChiffre } from "../mouvemen
 import { morceauxCitation, nomCourt, numero, preparer, remplir } from "./calculs";
 import Grille from "./Grille";
 
-// Dossier « Les mots pour convaincre » (rhétorique, avec Chiasma),
+// Dossier « Les mots pour convaincre » (rhétorique),
 // /dossiers/mots-pour-convaincre. Page de travail : hors registre
 // (src/lib/hors-series.js), donc absente de /dossiers, du carrousel et du
 // sitemap, et non indexée. Accessible par son adresse seulement.
@@ -45,8 +45,8 @@ function Citation({ texte, grande = false }) {
 }
 
 function PastillePiste({ piste, parNum }) {
-  if (piste.calme)
-    return <span className="rounded-full bg-(--ms-vertPale) px-2.5 py-1 text-[13px] font-semibold text-(--ms-vert)">{piste.libelle}</span>;
+  if (piste.aucun)
+    return <span className="rounded-full border border-(--ms-gris200) bg-white px-2.5 py-1 text-[13px] font-semibold text-(--ms-gris600)">{piste.libelle}</span>;
   if (Number.isInteger(piste.procede)) {
     const p = parNum.get(piste.procede);
     return (
@@ -75,7 +75,7 @@ function Photo({ mesure }) {
 }
 
 export default function DossierMotsPourConvaincrePage() {
-  const { titre, titreSurligne, bandeauRelecture, etiquette, chapo, boutons, charte, plan, fondForme, grille, mesures, methode, partenaire } =
+  const { titre, titreSurligne, bandeauRelecture, etiquette, chapo, boutons, charte, plan, fondForme, grille, mesures, methode } =
     DOSSIER;
   const { parNum, candidatsParProcede, valeurs } = preparer(DOSSIER);
   const r = (texte) => remplir(texte, valeurs);
@@ -119,16 +119,6 @@ export default function DossierMotsPourConvaincrePage() {
               </h1>
               <p className="max-w-2xl text-lg leading-relaxed text-(--ms-gris600) sm:text-xl">{remplir(chapo, valeurs)}</p>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-                <a
-                  href={partenaire.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-3 rounded-2xl border border-(--ms-gris200) bg-white px-4 py-2.5 hover:border-(--ms-gris400)"
-                >
-                  <span className="text-sm font-medium text-(--ms-gris600)">{partenaire.libelle}</span>
-                  {/* Logo hébergé par Chiasma ; à remplacer par une copie dans public/ dès qu'on a le fichier. */}
-                  <img src={partenaire.logo} alt={partenaire.nom} className="h-8 w-auto" />
-                </a>
                 <span className="text-sm text-(--ms-gris600)">
                   {valeurs.mesures} mesures · {valeurs.procedes} procédés · pas de note
                 </span>
@@ -294,20 +284,6 @@ export default function DossierMotsPourConvaincrePage() {
                   </span>
                   <h3 className="mb-1 mt-1.5 font-bold text-(--ms-noir)">{g.titre}</h3>
                   <p className="text-[15px] text-(--ms-gris600)">{g.texte}</p>
-                </div>
-              ))}
-            </div>
-            <h3 className="pt-2 text-2xl font-extrabold tracking-[-0.02em] text-(--ms-noir)">Qui fait quoi</h3>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {methode.roles.map((r) => (
-                <div key={r.qui} className="rounded-2xl border border-(--ms-gris200) bg-white p-6">
-                  <Etiquette>{r.qui}</Etiquette>
-                  <h4 className="mb-2 mt-1.5 text-xl font-extrabold text-(--ms-noir)">{r.titre}</h4>
-                  <ul className="list-disc pl-5 text-[15px] text-(--ms-gris900)">
-                    {r.items.map((it) => (
-                      <li key={it} className="mb-1">{it}</li>
-                    ))}
-                  </ul>
                 </div>
               ))}
             </div>
