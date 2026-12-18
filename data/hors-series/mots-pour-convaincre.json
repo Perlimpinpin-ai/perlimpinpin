@@ -1,9 +1,9 @@
 {
   "slug": "mots-pour-convaincre",
-  "visible": false,
-  "note": "Dossier en préparation. Page non listée (hors registre, non indexée). Une piste de lecture par mesure, toujours rattachée à un procédé de la grille. Les comptes de la synthèse sont calculés par le code à partir des pistes.",
-  "numero": null,
-  "etiquette": "Rhétorique",
+  "visible": true,
+  "datePublication": "2026-12-18",
+  "motItalique": "vendent",
+  "etiquette": "Rhétorique · décembre 2026",
   "photo": {
     "src": "/photos/dossiers/mots-pour-convaincre.jpg",
     "alt": "Illustration « Les dossiers » : un micro de tribune gravé, des bulles de citations et des graphiques",
@@ -13,7 +13,6 @@
   },
   "titre": "Les mots pour convaincre : comment les candidats vendent leurs mesures",
   "titreSurligne": "Les mots pour convaincre",
-  "bandeauRelecture": "Version de travail · 18 décembre 2026 · à relire par l'équipe · pistes de lecture non définitives",
   "chapo": "{mesures} mesures, une ou deux par candidat. Ici, on ne juge pas si elles tiennent la route : on regarde comment elles sont présentées, mot par mot, à l'aide d'une grille de {procedes} procédés.",
   "boutons": [
     {
@@ -826,5 +825,13 @@
         "texte": "Les membres du Club peuvent annoter chaque fiche, sources à l'appui."
       }
     ]
+  },
+  "numero": 4,
+  "accueil": {
+    "afficher": true,
+    "enTete": true,
+    "titre": "Les mots pour convaincre : comment les candidats vendent leurs mesures",
+    "accroche": "Vingt phrases de candidats, lues mot par mot : mots chargés, chiffres choisis, faux dilemmes. Une grille de 22 procédés pour repérer comment on cherche à vous convaincre.",
+    "messageSansFiche": "20 mesures · 22 procédés · pas de note"
   }
 }

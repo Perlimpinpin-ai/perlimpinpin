@@ -6,9 +6,9 @@ import { morceauxCitation, nomCourt, numero, preparer, remplir } from "./calculs
 import Grille from "./Grille";
 
 // Dossier « Les mots pour convaincre » (rhétorique),
-// /dossiers/mots-pour-convaincre. Page de travail : hors registre
-// (src/lib/hors-series.js), donc absente de /dossiers, du carrousel et du
-// sitemap, et non indexée. Accessible par son adresse seulement.
+// /dossiers/mots-pour-convaincre. Dossier n°4, inscrit au registre
+// (src/lib/hors-series.js) : listé sur /dossiers, dans le carrousel de
+// l'accueil (en tête) et dans le sitemap.
 // Tout le texte vient de data/hors-series/mots-pour-convaincre.json ; les
 // comptes (pistes par famille, hors grille, candidats par procédé) sont
 // calculés par ./calculs.js. Aucune lecture en base : page statique.
@@ -16,7 +16,6 @@ import Grille from "./Grille";
 export const metadata = {
   title: "Les mots pour convaincre | Perlimpinpin",
   description: "Comment les candidats vendent leurs mesures : 12 phrases lues à l'aide d'une grille de procédés rhétoriques.",
-  robots: { index: false, follow: false },
 };
 
 const SECTION = "w-full scroll-mt-20 px-6 pb-16 sm:px-8 sm:pb-20";
@@ -94,7 +93,7 @@ export default function DossierMotsPourConvaincrePage() {
             <div className="flex flex-col gap-6">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="rounded-full bg-(--ms-jaune) px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-[0.1em] text-(--ms-noir)">
-                  Dossier spécial
+                  Dossier n°{DOSSIER.numero}
                 </span>
                 <Etiquette>{etiquette}</Etiquette>
               </div>
