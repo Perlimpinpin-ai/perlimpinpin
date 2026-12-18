@@ -3,6 +3,7 @@ import Link from "next/link";
 import MonoTag from "@/components/MonoTag";
 import { getScoreBadge } from "@/lib/score";
 import { vignettePhoto } from "@/lib/photo-vignette";
+import MentionRetrait, { classeRetrait } from "@/components/MentionRetrait";
 
 // Carte d'une déclaration analysée publiée (pages /declarations et
 // /candidats/[id]). `d` : une entrée de getPublishedDeclarations() ou de
@@ -14,7 +15,7 @@ export default function DeclarationCarte({ d }) {
     <Link
       href={cheminFiche(d)}
       prefetch={false}
-      className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-6 transition-colors hover:border-zinc-300 hover:bg-zinc-50"
+      className={`flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-6 transition-colors hover:border-zinc-300 hover:bg-zinc-50${classeRetrait(d.candidatNom)}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -28,6 +29,7 @@ export default function DeclarationCarte({ d }) {
               {d.candidatNom}
             </p>
             <p className="text-xs text-zinc-400">{d.candidatParti}</p>
+            <MentionRetrait nom={d.candidatNom} className="mt-1" />
           </div>
         </div>
         <MonoTag className="shrink-0">

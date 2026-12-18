@@ -1,12 +1,10 @@
 // Candidats qui ne sont plus en lice pour la présidentielle 2027.
 //
-// Leurs fiches publiées sont ARCHIVÉES, pas supprimées :
-//   - elles restent en ligne à leur adresse (liens partagés, dossiers,
-//     référencement), avec un bandeau « candidature retirée » ;
-//   - elles sortent des listes publiques (accueil, /declarations, /themes,
-//     classements, /prix-perlimpinpin, grille de /candidats) et des robots
-//     X et Instagram ;
-//   - le candidat passe dans la section « Archives » de /candidats.
+// Ils restent sur le site, grisés, avec la mention « Candidature retirée » :
+//   - grille de /candidats, /declarations, /themes : cartes grisées ;
+//   - leur page candidat et chacune de leurs fiches : bandeau gris ;
+//   - ils sortent seulement de la une et du top de l'accueil, du classement
+//     des candidats, de /prix-perlimpinpin et des robots X et Instagram.
 // Aucune donnée n'est modifiée en base : il suffit d'ajouter ou de retirer
 // une entrée ici (clé = nom complet, identique à Candidat.nom en base).
 export const CANDIDATS_RETIRES = {

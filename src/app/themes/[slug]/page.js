@@ -1,4 +1,5 @@
 import { cheminFiche } from "@/lib/slug";
+import MentionRetrait, { classeRetrait } from "@/components/MentionRetrait";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Header from "@/components/Header";
@@ -69,7 +70,7 @@ export default async function ThemeDetailPage({ params }) {
                   <Link
                     key={proposition.propositionId}
                     href={cheminFiche(proposition)}
-                    className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-6 transition-colors hover:border-zinc-300 hover:bg-zinc-50 sm:flex-row sm:items-center"
+                    className={`flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-6 transition-colors hover:border-zinc-300 hover:bg-zinc-50 sm:flex-row sm:items-center${classeRetrait(proposition.candidatNom)}`}
                   >
                     <img
                       src={vignettePhoto(proposition.candidatPhotoUrl) || "/avatar-placeholder.svg"}
@@ -84,6 +85,7 @@ export default async function ThemeDetailPage({ params }) {
                           {proposition.candidatParti}
                         </span>
                       </p>
+                      <MentionRetrait nom={proposition.candidatNom} className="mt-1" />
                       <p className="mt-1 text-base font-semibold text-zinc-900">
                         {proposition.titre}
                       </p>
