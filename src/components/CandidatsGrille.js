@@ -124,10 +124,10 @@ export default function CandidatsGrille({ cartes }) {
               // Candidat retiré : bandeau « Candidature retirée » collé en haut
               // de la carte, carte grisée dessous.
               <div key={parcours.slug} className="flex flex-col">
-                <p className="rounded-t-2xl bg-zinc-800 px-4 py-2 text-center text-xs font-semibold uppercase tracking-widest text-white">
+                <p className="relative z-10 rounded-t-2xl bg-zinc-800 px-4 py-2 text-center text-xs font-semibold uppercase tracking-widest text-white">
                   Candidature retirée
                 </p>
-                <div className="-mt-3 flex-1 opacity-70 grayscale">
+                <div className="-mt-4 flex-1 opacity-70 grayscale">
                   <CandidatCard parcours={parcours} score={score} />
                 </div>
               </div>
