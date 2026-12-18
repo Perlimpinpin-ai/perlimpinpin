@@ -43,6 +43,11 @@ export function getHorsSeries() {
 // dépasse le nombre de fiches déjà rattachées, le reste compte « à venir ».
 // Tant qu'aucune n'est publiée, la phrase est `accueil.messageSansFiche`.
 export async function avancementHorsSerie(hs) {
+  // Dossier sans fiches notées mais terminé (`accueil.complet: true`, ex.
+  // « Les mots pour convaincre ») : barre pleine, phrase de `messageSansFiche`.
+  if (hs.accueil?.complet) {
+    return { statuts: ["publiee"], total: 1, publiees: 1, enRelecture: 0, aVenir: 0, texte: hs.accueil.messageSansFiche ?? "" };
+  }
   let statuts;
   if (hs.fiches) {
     statuts = hs.fiches.map((fiche) => fiche.statut);

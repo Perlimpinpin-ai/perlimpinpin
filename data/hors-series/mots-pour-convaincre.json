@@ -832,6 +832,7 @@
     "enTete": true,
     "titre": "Les mots pour convaincre",
     "accroche": "Vingt phrases de candidats, lues mot par mot : mots chargés, chiffres choisis, faux dilemmes. Une grille de 22 procédés pour repérer comment on cherche à vous convaincre.",
-    "messageSansFiche": "20 mesures · 22 procédés · pas de note"
+    "messageSansFiche": "20 mesures · 22 procédés · pas de note",
+    "complet": true
   }
 }
