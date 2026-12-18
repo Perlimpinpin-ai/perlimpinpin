@@ -44,23 +44,14 @@ function Citation({ texte, grande = false }) {
   );
 }
 
+// Chaque piste renvoie à un procédé de la grille (vérifié par calculs.js).
 function PastillePiste({ piste, parNum }) {
-  if (piste.aucun)
-    return <span className="rounded-full border border-(--ms-gris200) bg-white px-2.5 py-1 text-[13px] font-semibold text-(--ms-gris600)">{piste.libelle}</span>;
-  if (Number.isInteger(piste.procede)) {
-    const p = parNum.get(piste.procede);
-    return (
-      <a href={`#procede-${p.num}`} className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-[13px] font-semibold text-(--ms-gris900) hover:bg-(--ms-jaune)">
-        <span className="font-mono text-[11px] font-medium text-(--ms-gris600)">{numero(p.num)}</span>
-        {p.nom}
-      </a>
-    );
-  }
+  const p = parNum.get(piste.procede);
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-(--ms-gris400) px-2.5 py-1 text-[13px] font-semibold text-(--ms-gris900)">
-      {piste.libelle}
-      <span className="font-mono text-[10px] font-medium uppercase tracking-wide text-(--ms-gris600)">hors grille</span>
-    </span>
+    <a href={`#procede-${p.num}`} className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-[13px] font-semibold text-(--ms-gris900) hover:bg-(--ms-jaune)">
+      <span className="font-mono text-[11px] font-medium text-(--ms-gris600)">{numero(p.num)}</span>
+      {p.nom}
+    </a>
   );
 }
 
