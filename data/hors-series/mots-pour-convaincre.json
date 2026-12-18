@@ -388,14 +388,14 @@
   "mesures": {
     "num": "3",
     "titre": "Les {mesures} mesures retenues",
-    "intro": "Mesures dans un ordre tiré au hasard, une ou deux par candidat. Chaque extrait est replacé dans son contexte, et le passage qui pose question est surligné. Dessous, une piste de lecture, avec le numéro du procédé de la grille : c'est une hypothèse, pas une conclusion. Quand aucun procédé n'est repéré, la carte le dit.",
+    "intro": "Mesures dans un ordre tiré au hasard, une ou deux par candidat. Chaque extrait est replacé dans son contexte, et le passage qui pose question est surligné. Dessous, une piste de lecture, avec le numéro du procédé de la grille : c'est une hypothèse, pas une conclusion.",
     "synthese": {
       "etiquette": "En bref · première lecture, à confirmer après les analyses",
       "titre": "Ce qui ressort des {mesures} extraits",
       "paragraphes": [
         {
           "gras": "Les mots et le cadrage dominent.",
-          "texte": "{pistesMots} des {pistesGrille} pistes relèvent de la première famille : un mot chargé (« boursiers », « incessante », « scandale national »), un mot adouci (« inverser le mouvement », « consacreront », « réduire la durée du chômage »), un chiffre ramené à une petite unité (« 4 min de plus par jour »), une référence historique (1789, les invasions de la France). Le mot fait une partie du travail de conviction avant même l'argument."
+          "texte": "{pistesMots} des {pistesGrille} pistes relèvent de la première famille : un mot chargé (« boursiers », « incessante », « scandale national »), un mot adouci (« inverser le mouvement », « consacreront », « réduire la durée du chômage »), un chiffre ramené à une petite unité (« 4 min de plus par jour »), une référence historique (1789, Renault en 1945, les invasions de la France). Le mot fait une partie du travail de conviction avant même l'argument."
         },
         {
           "gras": "Les chiffres sont choisis pour rassurer.",
@@ -407,7 +407,7 @@
         },
         {
           "gras": "Aucun camp n'en a l'exclusivité.",
-          "texte": "Ces procédés se retrouvent à gauche, au centre et à droite. La phrase de Fabien Roussel ne contient aucun procédé de la grille. Philippe et Retailleau proposent tous deux un état d'urgence contre le narcotrafic, avec des mots différents."
+          "texte": "Ces procédés se retrouvent à gauche, au centre et à droite. Philippe et Retailleau proposent tous deux un état d'urgence contre le narcotrafic, avec des mots différents."
         }
       ],
       "tuiles": [
@@ -762,18 +762,16 @@
         "candidat": "Fabien Roussel",
         "photo": "fabien-roussel",
         "parti": "Parti communiste français",
-        "theme": "Démocratie",
-        "titre": "50 % d'ouvriers et d'employés candidats aux législatives",
-        "contexte": "Il demande une « parité sociale » au Parlement, avec plus d'ouvriers et d'employés et moins d'avocats ou de financiers :",
-        "citation": "« Tous les partis seront tenus de présenter 50 % d'ouvrier.e.s, d'employé.e.s aux élections législatives »",
+        "theme": "Énergie",
+        "titre": "Nationaliser Total en sanction",
+        "contexte": "À la Fête de l'Humanité, il accuse le PDG de Total, Patrick Pouyanné, de « chantage » sur les prix de l'essence, et annonce :",
+        "citation": "« Il devra rendre des comptes et nous lui appliquerons [[la même chose que la France a appliqué à Renault en 1945]] » « Ce sera la nationalisation sanction. »",
         "source": "Discours à la Fête de l'Humanité, 12 septembre 2026",
-        "veille": "V-0129",
+        "veille": "V-0123",
         "pistes": [
           {
-            "procede": null,
-            "aucun": true,
-            "libelle": "Aucun procédé repéré",
-            "texte": "La phrase dit ce qui serait exigé, avec un chiffre précis, sans image ni mot chargé. Elle ne dit pas comment l'obligation serait contrôlée."
+            "procede": 4,
+            "texte": "Renault a été nationalisé en 1945 pour sanctionner la collaboration avec l'occupant. Le parallèle donne à un conflit sur le prix de l'essence la gravité d'une faute commise sous l'Occupation."
           }
         ],
         "id": "fabien-roussel"

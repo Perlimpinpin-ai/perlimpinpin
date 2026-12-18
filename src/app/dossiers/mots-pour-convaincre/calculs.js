@@ -17,11 +17,14 @@ export function preparer(dossier) {
   const familleDe = (num) => parNum.get(num)?.famille ?? null;
 
   const toutes = mesures.items.flatMap((m) => m.pistes.map((p) => ({ ...p, candidat: m.candidat, mesureId: m.id })));
-  const rattachees = toutes.filter((p) => Number.isInteger(p.procede));
+  // Toute piste doit renvoyer à un procédé de la grille : rien hors grille.
+  for (const p of toutes) {
+    if (!Number.isInteger(p.procede)) throw new Error(`Piste de ${p.candidat} sans procédé de la grille`);
+  }
+  const rattachees = toutes;
   for (const p of rattachees) {
     if (!parNum.has(p.procede)) throw new Error(`Piste de ${p.candidat} : procédé ${p.procede} absent de la grille`);
   }
-  const horsGrille = toutes.filter((p) => !Number.isInteger(p.procede) && !p.aucun);
 
   // Candidats concernés par chaque procédé, dans l'ordre des mesures : un
   // candidat apparaît une fois, avec l'id de sa première mesure concernée.
@@ -40,8 +43,6 @@ export function preparer(dossier) {
     familles: grille.familles.length,
     mesures: mesures.items.length,
     pistesGrille: rattachees.length,
-    pistesHorsGrille: horsGrille.length,
-    pistesSansProcede: toutes.filter((p) => p.aucun).length,
     pistesMots: pistesParFamille.mots ?? 0,
     procedesUtilises: candidatsParProcede.size,
     citationsAVerifier: mesures.items.filter((m) => m.alerte).length,
