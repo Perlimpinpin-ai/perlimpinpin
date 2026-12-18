@@ -395,15 +395,15 @@
       "paragraphes": [
         {
           "gras": "Les mots et le cadrage dominent.",
-          "texte": "{pistesMots} des {pistesGrille} pistes relèvent de la première famille : un mot chargé (« boursiers », « incessante », « scandale national »), un mot adouci (« inverser le mouvement », « consacreront », « réduire la durée du chômage »), un chiffre ramené à une petite unité (« 4 min de plus par jour »), une référence historique (1789, Renault en 1945, les invasions de la France). Le mot fait une partie du travail de conviction avant même l'argument."
+          "texte": "{pistesMots} des {pistesGrille} pistes relèvent de la première famille : un mot chargé (« boursiers », « scandale national »), un mot adouci (« inverser le mouvement », « consacreront », « réduire la durée du chômage »), un chiffre ramené à une petite unité (« 4 min de plus par jour »), une référence historique (1789, Renault en 1945). Le mot fait une partie du travail de conviction avant même l'argument."
         },
         {
           "gras": "Les chiffres sont choisis pour rassurer.",
           "texte": "Quand un chiffre est mis en avant, c'est souvent le plus favorable (le tiers qui partira avant 65 ans), ou un ordre de grandeur sans repère (« des centaines de milliers »)."
         },
         {
-          "gras": "Peu de faux raisonnements.",
-          "texte": "Faux dilemme, raisonnement circulaire ou appel à l'autorité n'apparaissent dans aucun extrait ; l'homme de paille, la généralisation et l'appel à l'émotion dans quelques-uns. Ce sont des extraits courts : cela ne dit rien du reste des campagnes."
+          "gras": "Chaque famille de la grille est représentée.",
+          "texte": "Le raisonnement (un faux dilemme, une fausse équivalence), les sources de légitimité (un appel au peuple, un appel à l'émotion) et la façon de traiter l'adversaire (deux hommes de paille) apparaissent aussi, mais plus rarement. Ce sont des extraits courts : cela ne dit rien du reste des campagnes."
         },
         {
           "gras": "Aucun camp n'en a l'exclusivité.",
@@ -475,14 +475,14 @@
         "theme": "Politique étrangère",
         "titre": "Pas de concession territoriale en Ukraine sans vote des populations",
         "contexte": "Au meeting du Bourget, il promet d'entrer « franchement dans le règlement de l'invasion russe en Ukraine » et de soumettre tout changement de frontière au vote des habitants concernés :",
-        "citation": "« Nous, Français, qui avons été [[envahis quatre fois par notre voisin]], nous ne serons jamais d'accord […] » « C'est au peuple de décider lui-même de ce qu'il veut »",
+        "citation": "« Nous, Français, qui avons été envahis quatre fois par notre voisin, nous ne serons jamais d'accord […] » « [[C'est au peuple de décider lui-même]] de ce qu'il veut »",
         "source": "Discours du Bourget, 7 novembre 2026, cité par LCP, 10 novembre 2026",
         "veille": null,
         "noteVeille": "hors veille (à ajouter)",
         "pistes": [
           {
-            "procede": 4,
-            "texte": "Les invasions de la France servent de point d'appui pour parler de l'Ukraine : le parallèle donne de la gravité, sans dire en quoi les deux situations se ressemblent."
+            "procede": 16,
+            "texte": "« C'est au peuple de décider » se présente comme une évidence partagée, sans dire quel peuple voterait, ni comment, dans des territoires en partie occupés."
           }
         ]
       },
@@ -511,13 +511,13 @@
         "theme": "Solidarité",
         "titre": "Priorité nationale pour le logement social et les aides",
         "contexte": "Discours de rentrée à Hénin-Beaumont : elle annonce une « priorité nationale » pour l'attribution des logements sociaux. Selon elle, le logement social",
-        "citation": "« n'est plus considéré comme un dispositif social pour les familles françaises dans le besoin, mais comme un dispositif au bénéfice prioritaire d'une [[immigration incessante]] »",
+        "citation": "« n'est plus considéré comme un dispositif social [[pour les familles françaises dans le besoin]], mais comme un dispositif au bénéfice prioritaire d'une [[immigration incessante]] »",
         "source": "Hénin-Beaumont, 13 septembre 2026, cité par SeLoger",
         "veille": "V-0674",
         "pistes": [
           {
-            "procede": 1,
-            "texte": "« Incessante » décrit l'immigration comme un flot sans fin, sans chiffre pour le mesurer."
+            "procede": 9,
+            "texte": "La phrase oppose « les familles françaises dans le besoin » à « l'immigration », comme si le logement social ne pouvait servir que les unes ou l'autre, sans autre option (construire plus, changer les critères)."
           }
         ],
         "id": "marine-le-pen"
@@ -747,13 +747,13 @@
         "theme": "Immigration",
         "titre": "Convention citoyenne sur l'immigration",
         "contexte": "Il présente une convention de citoyens tirés au sort sur l'immigration, dont les propositions seraient votées par le Parlement.",
-        "citation": "« [[Au lieu de fuir le débat migratoire]], nous l'assumerons. » […] « Non, l'immigration zéro n'est ni souhaitable, ni possible. Et non, [[s'installer en France n'est pas un droit universel]]. »",
+        "citation": "« Au lieu de fuir le débat migratoire, nous l'assumerons. » […] « Non, [[l'immigration zéro]] n'est ni souhaitable, ni possible. Et non, [[s'installer en France n'est pas un droit universel]]. »",
         "source": "LCP, 26 mai 2026",
         "veille": "V-0116",
         "pistes": [
           {
-            "procede": 20,
-            "texte": "« Au lieu de fuir » suppose que d'autres fuient le débat, sans dire qui ni comment. Et personne ne défend, sous cette forme, un « droit universel » à s'installer en France."
+            "procede": 13,
+            "texte": "Les deux « Non… » renvoient dos à dos deux positions présentées comme symétriques et également extrêmes. Le candidat se place au milieu, ce qui le fait paraître raisonnable avant d'avoir détaillé sa mesure."
           }
         ],
         "id": "raphael-glucksmann"
