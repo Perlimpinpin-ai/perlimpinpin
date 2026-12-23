@@ -19,13 +19,30 @@ export function normalizeScope(value) {
   return value === "toutes" ? "toutes" : DEFAULT_SCOPE;
 }
 
-// Filtre Prisma correspondant à la portée. Un identifiant de journaliste valide est
-// EXIGÉ : sans lui, « Mes analyses » ne doit jamais retomber sur « toutes ».
-export function scopeWhere(scope, userId) {
-  if (!Number.isInteger(userId) || userId <= 0) {
-    throw new Error("Identifiant de journaliste requis pour lister les analyses.");
+// Analyses que cette personne a le droit d'ouvrir : l'équipe voit celles de
+// l'équipe, un adhérent du Club uniquement les siennes. creditRef n'est rempli que
+// pour les analyses d'adhérents. `user` vient de getGoUser ; il est EXIGÉ : sans lui,
+// une liste ne doit jamais retomber sur « toutes ».
+export function accesWhere(user) {
+  if (!Number.isInteger(user?.id) || user.id <= 0) {
+    throw new Error("Personne connectée requise pour lire les analyses.");
   }
-  return normalizeScope(scope) === "toutes" ? {} : { auteurId: userId };
+  if (user.type === "equipe") return { creditRef: null };
+  if (user.type === "adherent") return { adherentId: user.id };
+  throw new Error("Type de compte inconnu.");
+}
+
+// Filtre Prisma des listes. La portée ne concerne que l'équipe : un adhérent n'a
+// jamais accès à « toutes ».
+export function scopeWhere(scope, user) {
+  const acces = accesWhere(user);
+  if (user.type !== "equipe" || normalizeScope(scope) === "toutes") return acces;
+  return { ...acces, auteurId: user.id };
+}
+
+// Identifiant pour les favoris personnels (équipe seulement) ; -1 = aucun favori.
+export function favoriUserId(user) {
+  return user?.type === "equipe" ? user.id : -1;
 }
 
 // Libellé d'auteur affiché sur une analyse

@@ -227,8 +227,8 @@ export default function Header() {
 
           <Divider />
 
-          {/* Accès réservé à l'équipe éditoriale : /live redirige vers
-              /live/login (proxy) si la personne n'est pas connectée. */}
+          {/* Accueil de PerlimpinpinGo, ouvert à tous : la connexion n'est
+              demandée qu'au moment de lancer une analyse. */}
           <Link
             href="/live"
             aria-label="Go!"

@@ -1,12 +1,15 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { liveThemeLabel } from "@/lib/live-themes";
 import { MesureCard } from "./MesureDetail";
 import ProgressBar, { DEEP_MESSAGES } from "./ProgressBar";
 import { ComingSoon, GO_BUTTON, GO_CARD, Icon, SOON_BADGE } from "./ui";
 import { loginUrl } from "@/lib/live-redirect";
+import { enregistrerBrouillon, reprendreBrouillon } from "@/lib/live-brouillon";
+import { COUTS } from "@/lib/go-credits-core";
 
 const DECLARATION_MAX_LENGTH = 20000;
 // Mode d'analyse, choisi avant « Analyser » et valable pour toutes les saisies
@@ -42,7 +45,11 @@ const SOURCE_BUTTON_CLASS =
 const INPUT_CLASS =
   "w-full rounded-xl border border-[#e6e4de] bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:opacity-60";
 
-export default function LiveAnalyzer({ candidats = [] }) {
+// `connecte` : false sur l'accueil public. On peut alors écrire librement ; la
+// connexion est demandée au moment d'analyser (ou de récupérer un fichier, une URL),
+// et la saisie est retrouvée au retour.
+// `solde` : crédits d'un adhérent du Club (null = illisible) ; absent pour l'équipe.
+export default function LiveAnalyzer({ candidats = [], connecte = true, solde }) {
   const router = useRouter();
   const fileInputRef = useRef(null);
   const [mode, setMode] = useState("rapide");
@@ -51,6 +58,7 @@ export default function LiveAnalyzer({ candidats = [] }) {
   const [declaration, setDeclaration] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [creditsManquants, setCreditsManquants] = useState(false);
   const [result, setResult] = useState(null);
   // Résultat déjà reçu, affiché une fois la barre de progression complétée
   const [finishing, setFinishing] = useState(null);
@@ -66,6 +74,32 @@ export default function LiveAnalyzer({ candidats = [] }) {
   // Panneaux sous la zone de saisie : candidat et source, aide « Comment ça marche ? »
   const [extrasOpen, setExtrasOpen] = useState(false);
   const [aideOpen, setAideOpen] = useState(false);
+
+  // Retour de la page de connexion : on remet la saisie en place. L'analyse n'est
+  // pas lancée toute seule, la personne relit et clique.
+  useEffect(() => {
+    if (!connecte) return;
+    const brouillon = reprendreBrouillon();
+    if (!brouillon) return;
+    /* eslint-disable react-hooks/set-state-in-effect -- sessionStorage n'existe que dans le navigateur */
+    setDeclaration(brouillon.declaration);
+    setMode(brouillon.mode);
+    setCandidatId(brouillon.candidatId);
+    setSourceUrl(brouillon.sourceUrl);
+    setUrlValue(brouillon.urlValue);
+    if (brouillon.urlValue) setUrlOpen(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [connecte]);
+
+  // Saisie gardée pendant un détour (connexion, achat de crédits)
+  function garderSaisie() {
+    enregistrerBrouillon({ declaration, mode, candidatId, sourceUrl, urlValue });
+  }
+
+  function demanderConnexion() {
+    garderSaisie();
+    window.location.href = loginUrl(window.location.pathname + window.location.search);
+  }
 
   // Place le texte extrait dans le textarea ; demande confirmation s'il
   // contenait déjà quelque chose.
@@ -83,7 +117,7 @@ export default function LiveAnalyzer({ candidats = [] }) {
 
   async function handleExtractResponse(response, origine) {
     if (response.status === 401) {
-      window.location.href = loginUrl(window.location.pathname + window.location.search);
+      demanderConnexion();
       return;
     }
     const data = await response.json().catch(() => null);
@@ -137,6 +171,7 @@ export default function LiveAnalyzer({ candidats = [] }) {
   async function handleUrlFetch() {
     const url = urlValue.trim();
     if (!url) return;
+    if (!connecte) return demanderConnexion();
     setSourceError(null);
     setSourceNotice(null);
     setPendingSource(null);
@@ -163,8 +198,10 @@ export default function LiveAnalyzer({ candidats = [] }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (!connecte) return demanderConnexion();
     setLoading(true);
     setError(null);
+    setCreditsManquants(false);
     setResult(null);
     setFinishing(null);
 
@@ -185,13 +222,16 @@ export default function LiveAnalyzer({ candidats = [] }) {
         signal: controller.signal,
       });
       if (response.status === 401) {
-        window.location.href = loginUrl(window.location.pathname + window.location.search);
+        demanderConnexion();
         return;
       }
       const data = await response.json().catch(() => null);
       if (!response.ok || !data) {
         setError(data?.error ?? "L'analyse a échoué. Réessayez.");
+        setCreditsManquants(data?.code === "credits");
         setLoading(false);
+        // Solde à jour (crédits rendus, ou dépensés dans un autre onglet)
+        if (solde !== undefined) router.refresh();
         return;
       }
       // Réponse arrivée : la barre se complète à 100 %, puis handleFinished
@@ -227,6 +267,8 @@ export default function LiveAnalyzer({ candidats = [] }) {
     router.refresh();
   }
 
+  const cout = COUTS[mode];
+  const soldeInsuffisant = typeof solde === "number" && solde < cout;
   const modeActif = ANALYSE_MODES.find((option) => option.value === mode);
   const candidatChoisi = candidats.find((candidat) => String(candidat.id) === candidatId) ?? null;
 
@@ -262,7 +304,7 @@ export default function LiveAnalyzer({ candidats = [] }) {
                 />
                 <button
                   type="button"
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={() => (connecte ? fileInputRef.current?.click() : demanderConnexion())}
                   disabled={loading || extracting !== null}
                   title="PDF, DOCX ou TXT, 4 Mo maximum"
                   className={SOURCE_BUTTON_CLASS}
@@ -321,7 +363,7 @@ export default function LiveAnalyzer({ candidats = [] }) {
 
                 <button
                   type="submit"
-                  disabled={loading || declaration.trim().length < 20}
+                  disabled={loading || soldeInsuffisant || declaration.trim().length < 20}
                   className="inline-flex h-[52px] items-center gap-3 rounded-full bg-zinc-900 px-7 text-[17px] font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {loading ? "Analyse en cours…" : "Analyser les faits"}
@@ -334,7 +376,25 @@ export default function LiveAnalyzer({ candidats = [] }) {
           <p className="px-2 pt-3 text-xs text-zinc-500">
             <span className="font-semibold text-zinc-700">{modeActif.label}</span> · {modeActif.duration} ·{" "}
             {modeActif.description}
+            {(!connecte || solde !== undefined) && (
+              <>
+                {" "}
+                <span className="font-semibold text-zinc-700">
+                  {cout} crédit{cout > 1 ? "s" : ""}
+                </span>
+                {typeof solde === "number" && ` (il vous en reste ${solde})`}
+              </>
+            )}
           </p>
+
+          {(soldeInsuffisant || creditsManquants) && !loading && (
+            <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              Il vous manque des crédits pour cette analyse.{" "}
+              <Link href="/live/credits" onClick={garderSaisie} className="font-semibold underline underline-offset-4">
+                Acheter des crédits
+              </Link>
+            </p>
+          )}
 
           {urlOpen && (
             <div className="mt-3 flex flex-col gap-2 sm:flex-row">
@@ -400,7 +460,7 @@ export default function LiveAnalyzer({ candidats = [] }) {
               {sourceNotice}
             </p>
           )}
-          {error && (
+          {error && !creditsManquants && (
             <p role="alert" className="mt-3 px-2 text-sm text-red-600">
               {error}
             </p>
@@ -535,7 +595,7 @@ export default function LiveAnalyzer({ candidats = [] }) {
                 de la seule déclaration : à vérifier avant toute diffusion.
               </>
             )}{" "}
-            {result.id ? "Elle est enregistrée dans l'historique de l'équipe." : "Elle n'a pas été enregistrée dans l'historique."}
+            {result.recredite ? "Vos crédits vous ont été rendus." : result.id ? "Elle est enregistrée dans l'historique." : "Elle n'a pas été enregistrée dans l'historique."}
             {result.mesures.length > 0 && <> Dossier : <strong className="text-zinc-800">{liveThemeLabel(result.theme)}</strong>.</>}
           </p>
 

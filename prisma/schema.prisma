@@ -318,6 +318,15 @@ model LiveAnalyse {
   auteurId Int?
   auteur   LiveUser? @relation(fields: [auteurId], references: [id])
 
+  // Adhérent du Club qui a lancé l'analyse (PerlimpinpinGo ouvert aux adhérents,
+  // déc. 2026) ; auteurId est alors nul. Visible de lui seul.
+  adherentId Int?
+  adherent   Adherent? @relation(fields: [adherentId], references: [id], onDelete: SetNull)
+  // Débit correspondant (CreditMouvement.cle = « analyse:<creditRef> »). Toujours
+  // rempli pour une analyse d'adhérent, et lui seul : c'est ce champ qui l'exclut
+  // des listes de l'équipe, même si le compte de l'adhérent est supprimé.
+  creditRef  String?   @unique
+
   // Favoris personnels : un journaliste par ligne
   favoris LiveFavori[]
 
@@ -328,6 +337,7 @@ model LiveAnalyse {
 
   @@index([createdAt])
   @@index([auteurId, createdAt])
+  @@index([adherentId, createdAt])
 }
 
 // Compte individuel d'un journaliste de /live. Pas d'auto-inscription : les comptes
@@ -627,6 +637,47 @@ model Adherent {
   commentaires RelectureComment[]
   // Mesures proposées à l'analyse depuis l'espace du Club (relation inverse, sans colonne ici).
   propositionsClub PropositionClub[]
+  // PerlimpinpinGo (relations inverses, sans colonne ici)
+  analysesGo       LiveAnalyse[]
+  credits          CreditMouvement[]
+  achatsCredits    AchatCredits[]
+}
+
+// Crédits de PerlimpinpinGo (déc. 2026) : une ligne par mouvement, le solde est
+// leur somme. ÉCRITURE PAR AJOUT SEULEMENT. Règles et tarifs :
+// src/lib/go-credits-core.js. Pour offrir ou retirer des crédits à la main :
+// ajouter une ligne (Prisma Studio), motif « ajustement », clé libre et unique.
+model CreditMouvement {
+  id         Int       @id @default(autoincrement())
+  adherentId Int?
+  adherent   Adherent? @relation(fields: [adherentId], references: [id], onDelete: SetNull)
+  // Positif = crédits ajoutés, négatif = dépensés
+  delta      Int
+  // "adhesion" | "achat" | "analyse_rapide" | "analyse_approfondie" |
+  // "recredit_echec" | "recredit_sans_mesure" | "ajustement"
+  motif      String
+  // Empêche de compter deux fois : « adhesion:<id du paiement> »,
+  // « achat:<id de l'intention> », « analyse:<ref> », « recredit:<ref> »
+  cle        String    @unique
+  createdAt  DateTime  @default(now())
+
+  @@index([adherentId, createdAt])
+  @@index([motif, createdAt])
+}
+
+// Achat de crédits commencé (paiement HelloAsso Checkout). La ligne dit QUI a
+// demandé COMBIEN ; elle ne prouve pas le paiement. Payé = une ligne
+// CreditMouvement « achat:<checkoutIntentId> ». Création seule.
+model AchatCredits {
+  id               Int       @id @default(autoincrement())
+  adherentId       Int?
+  adherent         Adherent? @relation(fields: [adherentId], references: [id], onDelete: SetNull)
+  credits          Int
+  montantCentimes  Int
+  checkoutIntentId Int       @unique
+  createdAt        DateTime  @default(now())
+
+  @@index([adherentId, createdAt])
 }
 
 // Mesure proposée à l'analyse par un adhérent (onglet « Proposer une mesure »

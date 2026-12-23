@@ -3,7 +3,7 @@ import Dossiers from "./Dossiers";
 import LiveAnalyzer from "./LiveAnalyzer";
 import { ClearSearchButton, SearchBar, SearchTrigger } from "./LiveSearch";
 import LiveShell from "./LiveShell";
-import LiveSidebar, { UserBadge } from "./LiveSidebar";
+import LiveSidebar, { SoldeCredits, UserBadge } from "./LiveSidebar";
 import RecentAnalyses from "./RecentAnalyses";
 import ScopeToggle from "./ScopeToggle";
 import { ComingSoon, GO_BUTTON, Icon, SOON_BADGE } from "./ui";
@@ -43,6 +43,7 @@ function TopBar({ user }) {
           <span className={SOON_BADGE}>Bientôt</span>
         </button>
       </ComingSoon>
+      <SoldeCredits user={user} />
       <span className="ml-1">
         <UserBadge user={user} />
       </span>
@@ -75,6 +76,8 @@ export default function LiveHome({
   const enRecherche = vue === "recherche";
   const accueil = vue === "analyses" && !filtre;
   const toutes = scope === "toutes";
+  // « Mes analyses / Toutes » : équipe seulement
+  const choixPortee = user.type === "equipe" ? <ScopeToggle scope={scope} /> : null;
 
   const sidebar = (
     <LiveSidebar
@@ -107,7 +110,7 @@ export default function LiveHome({
             <p className="mt-3 text-xl text-zinc-500 sm:text-2xl">Les faits, rien que les faits.</p>
 
             <div className="mt-8">
-              <LiveAnalyzer candidats={candidatsSelect} />
+              <LiveAnalyzer candidats={candidatsSelect} solde={user.type === "adherent" ? user.solde : undefined} />
             </div>
           </div>
         )}
@@ -117,7 +120,7 @@ export default function LiveHome({
             <RecentAnalyses
               analyses={cartes}
               titre="Analyses récentes"
-              outils={<ScopeToggle scope={scope} />}
+              outils={choixPortee}
               action={
                 cartes.length > 0 ? (
                   <Link href="/live?tout=1" className="inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-900">
@@ -166,7 +169,7 @@ export default function LiveHome({
                 analyses={cartes}
                 titre={`${cartes.length} ${cartes.length > 1 ? "analyses" : "analyse"}${cartes.length >= filtre.max ? " (les plus récentes)" : ""}`}
                 titreClass="text-base text-zinc-500 !font-medium"
-                outils={<ScopeToggle scope={scope} />}
+                outils={choixPortee}
                 action={<RemoveFilter />}
                 showAuthor={toutes}
                 vide={filtre.vide}
@@ -187,7 +190,7 @@ export default function LiveHome({
                     ? ` (les ${recherche.analyses.length} plus récents affichés)`
                     : "")
                 }
-                outils={<ScopeToggle scope={scope} />}
+                outils={choixPortee}
                 action={
                   <ClearSearchButton className="text-sm text-zinc-500 hover:text-zinc-900">
                     Effacer la recherche
@@ -197,7 +200,7 @@ export default function LiveHome({
                 vide={
                   toutes
                     ? "Aucune analyse ne correspond à cette recherche."
-                    : "Aucune de vos analyses ne correspond à cette recherche. Essayez « Toutes les analyses »."
+                    : "Aucune de vos analyses ne correspond à cette recherche."
                 }
               />
             </div>
@@ -211,9 +214,7 @@ export default function LiveHome({
               {toutes ? "Les analyses de l'équipe" : "Vos analyses"}, regroupées automatiquement par thème. Cliquez sur
               un dossier pour ne voir que ses analyses.
             </p>
-            <div className="mt-4">
-              <ScopeToggle scope={scope} />
-            </div>
+            <div className="mt-4">{choixPortee}</div>
             {dossiers.length === 0 ? (
               <p className="mt-6 rounded-2xl border border-dashed border-zinc-300 px-4 py-6 text-center text-sm text-zinc-500">
                 {toutes

@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { getScoreBadge } from "@/lib/score";
-import { getLiveUser } from "@/lib/live-auth";
+import { getGoUser } from "@/lib/go-auth";
 import { getLiveAnalyseDetail } from "@/lib/live-history";
 import { MesureCard } from "../../../MesureDetail";
 import PrintControls from "../../../PrintControls";
@@ -65,14 +65,14 @@ function QuestionList({ titre, questions }) {
 
 export default async function ImprimerPage({ params, searchParams }) {
   // Le proxy filtre déjà /live/* ; on revérifie ici, au plus près du contenu.
-  const user = await getLiveUser();
+  const user = await getGoUser();
   if (!user) redirect("/live/login");
 
   const { id: rawId } = await params;
   const id = Number(rawId);
   if (!Number.isInteger(id) || id <= 0) notFound();
 
-  const analyse = await getLiveAnalyseDetail(id, { userId: user.id });
+  const analyse = await getLiveAnalyseDetail(id, { user });
   if (!analyse) notFound();
 
   const query = await searchParams;

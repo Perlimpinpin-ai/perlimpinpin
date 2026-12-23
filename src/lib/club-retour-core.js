@@ -26,10 +26,13 @@ const HOTES_HELLOASSO = new Set(["www.helloasso.com", "www.helloasso-sandbox.com
 // cette analyse ») ; acceptée, sans effet particulier.
 const CHEMIN_FICHE = /^\/declarations\/(?:[1-9]\d{0,9}|(?=[a-z0-9-]*[a-z])[a-z0-9]+(?:-[a-z0-9]+)*)(?:\?vue=expert)?(?:#commenter)?$/;
 
-// Le chemin s'il est une fiche du site, sinon null.
+// Seule autre page acceptée : l'accueil de PerlimpinpinGo.
+const ACCUEIL_GO = "/live";
+
+// Le chemin s'il est une fiche du site (ou l'accueil de Go), sinon null.
 export function retourValide(chemin) {
   if (typeof chemin !== "string" || chemin.length > 220) return null;
-  return CHEMIN_FICHE.test(chemin) ? chemin : null;
+  return chemin === ACCUEIL_GO || CHEMIN_FICHE.test(chemin) ? chemin : null;
 }
 
 export function urlAdhesion(env = process.env) {

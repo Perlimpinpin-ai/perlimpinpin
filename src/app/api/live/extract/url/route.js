@@ -1,4 +1,5 @@
-import { getLiveUser, sessionExpiredResponse } from "@/lib/live-auth";
+import { sessionExpiredResponse } from "@/lib/live-auth";
+import { getGoUser } from "@/lib/go-auth";
 import { extractFromUrl } from "@/lib/live-extract";
 import { ExtractError, URL_UNREACHABLE_MESSAGE } from "@/lib/live-url";
 
@@ -9,7 +10,7 @@ export const maxDuration = 30;
 // live-url.js : protection contre le SSRF). Aucune analyse ni écriture en base.
 export async function POST(request) {
   // Le proxy ne couvre que /live : cette route revérifie la session.
-  const user = await getLiveUser();
+  const user = await getGoUser();
   if (!user) return sessionExpiredResponse();
 
   const body = await request.json().catch(() => null);

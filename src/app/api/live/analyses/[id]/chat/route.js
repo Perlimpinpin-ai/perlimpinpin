@@ -1,8 +1,10 @@
-import { getLiveUser, sessionExpiredResponse } from "@/lib/live-auth";
+import { sessionExpiredResponse } from "@/lib/live-auth";
+import { getGoUser } from "@/lib/go-auth";
 import { LiveAnalyseError } from "@/lib/live-analyse";
 import { getLiveAnalyseDetail } from "@/lib/live-history";
 import { MAX_EXCHANGES, askAboutAnalysis, normalizeQuestion } from "@/lib/live-chat";
 import { getLiveChatMessages, saveLiveChatExchange } from "@/lib/live-chat-db";
+import { QUESTIONS_MAX_ADHERENT } from "@/lib/go-credits-core";
 
 // Un appel Claude non streamé de quelques secondes.
 export const maxDuration = 60;
@@ -14,7 +16,7 @@ export const maxDuration = 60;
 // ni les affirmations.
 export async function POST(request, { params }) {
   // Le proxy ne couvre que /live : cette route (appel payant) revérifie la session.
-  const user = await getLiveUser();
+  const user = await getGoUser();
   if (!user) return sessionExpiredResponse();
 
   const { id: rawId } = await params;
@@ -30,10 +32,17 @@ export async function POST(request, { params }) {
   }
 
   try {
-    const detail = await getLiveAnalyseDetail(id);
+    const detail = await getLiveAnalyseDetail(id, { user });
     if (!detail) return Response.json({ error: "Analyse introuvable." }, { status: 404 });
 
     const history = await getLiveChatMessages(id);
+    // Adhérent : le chat est compris dans le prix de l'analyse, avec un plafond
+    if (user.type === "adherent" && history.length >= QUESTIONS_MAX_ADHERENT * 2) {
+      return Response.json(
+        { error: `Vous avez posé les ${QUESTIONS_MAX_ADHERENT} questions comprises dans cette analyse.` },
+        { status: 422 },
+      );
+    }
     if (history.length >= MAX_EXCHANGES * 2) {
       return Response.json(
         { error: "Cette conversation a atteint sa longueur maximale. Ouvrez une nouvelle analyse pour poursuivre." },

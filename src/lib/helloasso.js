@@ -1,5 +1,5 @@
-// Client de l'API HelloAsso v5 (lecture seule) : jeton OAuth2, lecture d'une
-// commande, liste des commandes des formulaires d'adhésion. Utilisé par les routes
+// Client de l'API HelloAsso v5 : jeton OAuth2, lecture d'une commande, liste des
+// commandes des formulaires d'adhésion, paiement Checkout (crédits de Go). Utilisé par les routes
 // /api/helloasso/* et par scripts/helloasso-sync.js (imports relatifs, sans « @/ »).
 // Aucun secret ni e-mail n'est journalisé ici.
 //
@@ -89,17 +89,24 @@ async function obtenirJeton(config) {
   });
 }
 
-// GET authentifié sur /v5 ; un 401 invalide le jeton et réessaie une fois.
-async function lire(config, chemin, libelle, deuxiemeEssai = false) {
+// Appel authentifié sur /v5 (GET, ou POST si `corps`) ; un 401 invalide le jeton et réessaie une fois.
+async function lire(config, chemin, libelle, { corps = null, deuxiemeEssai = false } = {}) {
   const accessToken = await obtenirJeton(config);
   const reponse = await appeler(
     `${config.apiBase}/v5${chemin}`,
-    { headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" } },
+    {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: "application/json",
+        ...(corps ? { "Content-Type": "application/json" } : {}),
+      },
+      ...(corps ? { method: "POST", body: JSON.stringify(corps) } : {}),
+    },
     libelle,
   );
   if (reponse.status === 401 && !deuxiemeEssai) {
     jeton = null;
-    return lire(config, chemin, libelle, true);
+    return lire(config, chemin, libelle, { corps, deuxiemeEssai: true });
   }
   if (!reponse.ok) {
     const passagere = reponse.status === 401 || reponse.status === 429 || reponse.status >= 500;
@@ -116,6 +123,48 @@ export async function getOrder(config, orderId) {
     throw new HelloassoError("identifiant de commande invalide", { passagere: false });
   }
   return lire(config, `/orders/${orderId}`, `commande ${orderId}`);
+}
+
+// Prépare un paiement Checkout. Renvoie { id, redirectUrl } : la page HelloAsso
+// où envoyer la personne. Le clientId doit avoir l'autorisation « Checkout ».
+export async function createCheckoutIntent(config, { centimes, libelle, retour, erreur, abandon, metadata }) {
+  const json = await lire(
+    config,
+    `/organizations/${encodeURIComponent(config.organisation)}/checkout-intents`,
+    "création du paiement",
+    {
+      corps: {
+        totalAmount: centimes,
+        initialAmount: centimes,
+        itemName: libelle,
+        returnUrl: retour,
+        errorUrl: erreur,
+        backUrl: abandon,
+        containsDonation: false,
+        metadata,
+      },
+    },
+  );
+  let hote = "";
+  try {
+    const url = new URL(json.redirectUrl);
+    if (url.protocol === "https:") hote = url.hostname;
+  } catch {
+    // adresse illisible : refusée ci-dessous
+  }
+  if (!Number.isSafeInteger(json.id) || !/(^|\.)helloasso(-sandbox)?\.com$/.test(hote)) {
+    throw new HelloassoError("création du paiement : réponse inattendue");
+  }
+  return { id: json.id, redirectUrl: json.redirectUrl };
+}
+
+// Intention de paiement relue à la source ; `order` présent une fois payée.
+export async function getCheckoutIntent(config, id) {
+  return lire(
+    config,
+    `/organizations/${encodeURIComponent(config.organisation)}/checkout-intents/${Number(id)}`,
+    `paiement ${id}`,
+  );
 }
 
 // Toutes les commandes des formulaires d'adhésion depuis `from` (Date), toutes pages.

@@ -12,7 +12,7 @@ import {
 
 // Next 16 : la convention `middleware` est renommée `proxy` (Node.js runtime par défaut).
 // Deux espaces protégés, avec deux sessions indépendantes :
-//   - /live (équipe éditoriale, Auth.js) ;
+//   - /live (équipe éditoriale, Auth.js ; ouvert aussi aux adhérents) ;
 //   - /relectures (adhérents, cookie signé relecture_auth).
 // Et une redirection : anciennes adresses des fiches /declarations/<numéro>.
 export async function proxy(request) {
@@ -73,15 +73,16 @@ function proxyRelectures(request) {
   return NextResponse.redirect(new URL("/relectures/connexion", request.url));
 }
 
-// Protège tout /live sauf /live/login et ses sous-pages (mot de passe oublié).
+// Protège tout /live sauf l'accueil (/live, qui affiche une version publique sans
+// session, voir src/app/live/page.js) et /live/login et ses sous-pages (mot de passe oublié).
 // Contrôle « optimiste » : on vérifie seulement que
 // le cookie de session Auth.js est valide (signature, chiffrement, expiration), sans
 // requête en base. Le vrai contrôle (compte toujours existant) est fait au plus près du
-// contenu, par getLiveUser() dans chaque page et chaque route API.
+// contenu, par getGoUser() dans chaque page et chaque route API.
 async function proxyLive(request) {
   const { pathname } = request.nextUrl;
 
-  if (pathname === "/live/login" || pathname.startsWith("/live/login/")) {
+  if (pathname === "/live" || pathname === "/live/login" || pathname.startsWith("/live/login/")) {
     return NextResponse.next();
   }
 
@@ -98,7 +99,13 @@ async function proxyLive(request) {
     console.error("[live] lecture de la session (proxy) impossible :", error);
   }
 
-  if (!token?.sub) {
+  // Adhérent du Club : sa session (/relectures) ouvre aussi PerlimpinpinGo
+  const adherent = lireSession({
+    secret: process.env.AUTH_SECRET,
+    valeur: request.cookies.get(RELECTURE_COOKIE_NAME)?.value,
+  });
+
+  if (!token?.sub && !adherent) {
     // Mémorise la page demandée pour y revenir après connexion (voir
     // src/lib/live-redirect.js : seules les pages internes de /live sont suivies).
     const wanted = new URL(request.nextUrl);

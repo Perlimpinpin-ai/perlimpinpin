@@ -1,11 +1,12 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getLiveUser } from "@/lib/live-auth";
+import { getGoUser } from "@/lib/go-auth";
 import { postLoginPath } from "@/lib/live-redirect";
 import LoginForm from "./LoginForm";
-import LoginShell from "./LoginShell";
+import LoginShell, { lienClass } from "./LoginShell";
 
 export const metadata = {
-  title: "Connexion — Décryptage en direct",
+  title: "Connexion — PerlimpinpinGo",
   robots: { index: false, follow: false },
 };
 
@@ -15,10 +16,26 @@ export default async function LiveLoginPage({ searchParams }) {
   const redirectTo = postLoginPath(typeof next === "string" ? next : null);
 
   // Déjà connecté : pas de formulaire, on va directement à la page demandée
-  if (await getLiveUser()) redirect(redirectTo);
+  if (await getGoUser()) redirect(redirectTo);
 
   return (
-    <LoginShell intro="Accès réservé à l'équipe éditoriale. Connectez-vous avec votre compte personnel.">
+    <LoginShell
+      titre="Connexion"
+      intro="Connectez-vous avec votre compte du Club Perlimpinpin pour lancer votre analyse."
+      basDePage={
+        <>
+          Pas encore membre ?{" "}
+          <a href="/relectures/adherer?retour=/live" className={lienClass}>
+            Adhérer au Club
+          </a>
+          <br />
+          Adhérent, première connexion ?{" "}
+          <Link href="/relectures/inscription?retour=/live" className={lienClass}>
+            Créer mon mot de passe
+          </Link>
+        </>
+      }
+    >
       <LoginForm next={redirectTo} />
     </LoginShell>
   );

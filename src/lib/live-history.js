@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { LIVE_THEMES, LIVE_THEME_SLUGS, liveThemeLabel } from "@/lib/live-themes";
 import { countQuestions, parseStoredQuestions } from "@/lib/live-questions";
 import { detectVideoSource, normalizeSourceUrl, sourceLabel } from "@/lib/live-video";
-import { authorLabel, scopeWhere } from "@/lib/live-scope";
+import { accesWhere, authorLabel, favoriUserId, scopeWhere } from "@/lib/live-scope";
 
 // Persistance et lecture des analyses lancées depuis /live (table
 // LiveAnalyse). Distinct du pipeline public (Proposition/Analyse) : rien
@@ -33,7 +33,7 @@ function shorten(text, max) {
 // rien si aucune mesure n'a été analysée (rien à afficher dans
 // l'historique). Ne lève jamais : un échec de sauvegarde ne doit pas
 // empêcher l'équipe de voir l'analyse déjà produite.
-export async function saveLiveAnalyse({ declaration, resultat, candidatId, sourceUrl, auteurId }) {
+export async function saveLiveAnalyse({ declaration, resultat, candidatId, sourceUrl, auteurId, adherentId, creditRef }) {
   try {
     const { mesures } = resultat;
     if (mesures.length === 0) return null;
@@ -65,6 +65,9 @@ export async function saveLiveAnalyse({ declaration, resultat, candidatId, sourc
         candidatId: candidatId ?? null,
         // Journaliste connecté qui a lancé l'analyse
         auteurId: auteurId ?? null,
+        // … ou adhérent du Club, avec la référence de ses crédits dépensés
+        adherentId: adherentId ?? null,
+        creditRef: creditRef ?? null,
         // Lien de la source (déjà validé par la route) et indicateur vidéo ;
         // undefined = colonnes laissées à NULL.
         sourceUrl: sourceUrl ?? undefined,
@@ -81,7 +84,8 @@ export async function saveLiveAnalyse({ declaration, resultat, candidatId, sourc
 // Champs lus pour afficher une analyse sous forme de carte (historique,
 // analyses récentes, favoris, résultats de recherche).
 // `favoris` : uniquement la ligne du journaliste connecté (favoris personnels).
-function cardSelect(userId) {
+function cardSelect(user) {
+  const userId = favoriUserId(user);
   return {
     id: true,
     titre: true,
@@ -95,7 +99,7 @@ function cardSelect(userId) {
   };
 }
 
-function toCard(row) {
+function toCard(row, user) {
   return {
     id: row.id,
     titre: row.titre,
@@ -104,7 +108,8 @@ function toCard(row) {
     themeSlug: row.theme,
     themeLabel: liveThemeLabel(row.theme),
     // Favori DU journaliste connecté
-    favori: row.favoris.length > 0,
+    // (null : pas de favoris pour un adhérent, l'étoile n'est pas affichée)
+    favori: user.type === "equipe" ? row.favoris.length > 0 : null,
     auteurLabel: authorLabel(row.auteur),
     dateLabel: dateFormatter.format(row.createdAt),
     // Instant exact (ISO) : sert au regroupement « Aujourd'hui / Cette semaine / Plus ancien »
@@ -114,15 +119,15 @@ function toCard(row) {
   };
 }
 
-// Dernières analyses live, les plus récentes en premier, pour le journaliste `userId`.
+// Dernières analyses live, les plus récentes en premier, pour la personne `user` (getGoUser).
 // `scope` : "mes" (défaut : ses propres analyses) ou "toutes" (celles de l'équipe).
 // Filtres facultatifs : un dossier (slug de thème), un candidat (candidatId) ou les favoris seulement — les favoris
 // sont ceux du journaliste, quelle que soit la portée.
-export async function getRecentLiveAnalyses(limit, { userId, scope, theme, candidatId, favoris } = {}) {
+export async function getRecentLiveAnalyses(limit, { user, scope, theme, candidatId, favoris } = {}) {
   // Lève une erreur sans identifiant valide : jamais de liste « ouverte » par défaut
-  const portee = scopeWhere(scope, userId);
+  const portee = scopeWhere(scope, user);
   const where = {
-    ...(favoris ? { favoris: { some: { userId } } } : portee),
+    ...(favoris ? { ...accesWhere(user), favoris: { some: { userId: favoriUserId(user) } } } : portee),
     ...(theme ? { theme } : {}),
     ...(Number.isInteger(candidatId) && candidatId > 0 ? { candidatId } : {}),
   };
@@ -130,9 +135,9 @@ export async function getRecentLiveAnalyses(limit, { userId, scope, theme, candi
     where,
     orderBy: { createdAt: "desc" },
     take: limit,
-    select: cardSelect(userId),
+    select: cardSelect(user),
   });
-  return rows.map(toCard);
+  return rows.map((row) => toCard(row, user));
 }
 
 // --- Recherche ---------------------------------------------------------------
@@ -158,7 +163,7 @@ function escapeLike(text) {
 // nom du candidat, thème (dossier), texte de la déclaration analysée et titre
 // de l'analyse. Retourne { query, total, analyses } — les SEARCH_LIMIT plus
 // récentes, le total permettant d'indiquer s'il y en a davantage.
-export async function searchLiveAnalyses(rawQuery, { userId, scope } = {}) {
+export async function searchLiveAnalyses(rawQuery, { user, scope } = {}) {
   const query = String(rawQuery ?? "").trim().slice(0, SEARCH_MAX_LENGTH);
   if (query.length < SEARCH_MIN_LENGTH) return { query: "", total: 0, analyses: [] };
 
@@ -170,7 +175,7 @@ export async function searchLiveAnalyses(rawQuery, { userId, scope } = {}) {
 
   const where = {
     AND: [
-      scopeWhere(scope, userId),
+      scopeWhere(scope, user),
       {
         OR: [
           { declaration: { contains: pattern, mode: "insensitive" } },
@@ -183,10 +188,10 @@ export async function searchLiveAnalyses(rawQuery, { userId, scope } = {}) {
   };
 
   const [rows, total] = await Promise.all([
-    prisma.liveAnalyse.findMany({ where, orderBy: { createdAt: "desc" }, take: SEARCH_LIMIT, select: cardSelect(userId) }),
+    prisma.liveAnalyse.findMany({ where, orderBy: { createdAt: "desc" }, take: SEARCH_LIMIT, select: cardSelect(user) }),
     prisma.liveAnalyse.count({ where }),
   ]);
-  return { query, total, analyses: rows.map(toCard), limit: SEARCH_LIMIT };
+  return { query, total, analyses: rows.map((row) => toCard(row, user)), limit: SEARCH_LIMIT };
 }
 
 // Candidats proposés dans le sélecteur facultatif du formulaire.
@@ -199,10 +204,10 @@ export async function getCandidatsForSelect() {
 
 // Dossiers : regroupement automatique par thème, un par thème présent dans la portée
 // choisie (mes analyses / toutes), du plus fourni au moins fourni.
-export async function getLiveDossiers({ userId, scope } = {}) {
+export async function getLiveDossiers({ user, scope } = {}) {
   const groups = await prisma.liveAnalyse.groupBy({
     by: ["theme"],
-    where: scopeWhere(scope, userId),
+    where: scopeWhere(scope, user),
     _count: { _all: true },
   });
   return groups
@@ -213,10 +218,10 @@ export async function getLiveDossiers({ userId, scope } = {}) {
 // « Par candidat » (barre latérale de /live) : candidats ayant au moins une analyse dans
 // la portée choisie (mes analyses / toutes), du plus fourni au moins fourni. Lecture seule.
 // Les analyses sans candidat précisé ne sont pas comptées.
-export async function getLiveCandidatCounts({ userId, scope } = {}) {
+export async function getLiveCandidatCounts({ user, scope } = {}) {
   const groups = await prisma.liveAnalyse.groupBy({
     by: ["candidatId"],
-    where: { ...scopeWhere(scope, userId), candidatId: { not: null } },
+    where: { ...scopeWhere(scope, user), candidatId: { not: null } },
     _count: { _all: true },
   });
   if (groups.length === 0) return [];
@@ -258,11 +263,11 @@ export async function setLiveFavori(userId, id, favori) {
 // Détail complet d'une analyse pour la page /live/analyses/[id]. Compatible
 // avec les analyses créées avant la structure enrichie : leurs champs
 // enrichis sont null en base, et `enrichi` vaut alors false (la page affiche
-// une version simplifiée). Retourne null si l'analyse n'existe pas.
-// `userId` (facultatif) : journaliste connecté, pour son favori personnel.
-export async function getLiveAnalyseDetail(id, { userId } = {}) {
-  const row = await prisma.liveAnalyse.findUnique({
-    where: { id },
+// une version simplifiée). Retourne null si l'analyse n'existe pas OU si `user`
+// (getGoUser, obligatoire) n'a pas le droit de l'ouvrir.
+export async function getLiveAnalyseDetail(id, { user } = {}) {
+  const row = await prisma.liveAnalyse.findFirst({
+    where: { id, ...accesWhere(user) },
     select: {
       id: true,
       declaration: true,
@@ -270,7 +275,7 @@ export async function getLiveAnalyseDetail(id, { userId } = {}) {
       score: true,
       nbMesures: true,
       theme: true,
-      favoris: { where: { userId: userId ?? -1 }, select: { userId: true } },
+      favoris: { where: { userId: favoriUserId(user) }, select: { userId: true } },
       auteur: { select: { nom: true } },
       createdAt: true,
       resultat: true,
@@ -301,7 +306,7 @@ export async function getLiveAnalyseDetail(id, { userId } = {}) {
     themeSlug: row.theme,
     themeLabel: liveThemeLabel(row.theme),
     favori: row.favoris.length > 0,
-    auteurLabel: authorLabel(row.auteur),
+    auteurLabel: user.type === "adherent" ? "vous" : authorLabel(row.auteur),
     dateLabel: longDateFormatter.format(row.createdAt),
     mesures: Array.isArray(row.resultat?.mesures) ? row.resultat.mesures : [],
     remarque: typeof row.resultat?.remarque === "string" ? row.resultat.remarque : null,

@@ -59,6 +59,19 @@ export function UserBadge({ user, size = "h-10 w-10 text-base" }) {
   );
 }
 
+// Solde d'un adhérent du Club, avec le lien d'achat (rien pour l'équipe)
+export function SoldeCredits({ user, className = "" }) {
+  if (user.type !== "adherent") return null;
+  return (
+    <Link
+      href="/live/credits"
+      className={`inline-flex items-center rounded-full border border-[#e6e4de] bg-white px-3 py-1 text-xs font-semibold text-zinc-800 hover:border-zinc-400 ${className}`}
+    >
+      {user.solde === null ? "Mes crédits" : `${user.solde} crédit${user.solde > 1 ? "s" : ""}`}
+    </Link>
+  );
+}
+
 // Journaliste connecté, dans la barre du haut mobile (la barre latérale est masquée sous lg)
 export function LiveMobileUser({ user }) {
   return (
@@ -66,7 +79,10 @@ export function LiveMobileUser({ user }) {
       <span className="min-w-0 truncate">
         Connecté : <span className="font-medium text-zinc-800">{user.nom}</span>
       </span>
-      <LogoutButton className="shrink-0" />
+      <span className="flex shrink-0 items-center gap-3">
+        <SoldeCredits user={user} />
+        <LogoutButton />
+      </span>
     </div>
   );
 }
@@ -81,11 +97,12 @@ const MOBILE_NAV = [
 
 // Navigation compacte de la barre du haut mobile (la barre latérale est
 // masquée sous lg).
-export function LiveMobileNav({ vue }) {
+export function LiveMobileNav({ vue, user }) {
+  const liens = MOBILE_NAV.filter((item) => item.vue !== "favoris" || user.type === "equipe");
   return (
     <nav aria-label="Navigation PerlimpinpinGo" className="mt-3">
       <ul className="flex gap-2">
-        {MOBILE_NAV.map((item) => (
+        {liens.map((item) => (
           <li key={item.vue}>
             <Link
               href={item.href}
@@ -267,7 +284,9 @@ export default function LiveSidebar({
               vide="Aucune analyse pour le moment."
             />
             <NavLink href="/live?vue=dossiers" icon="folder" label="Dossiers" active={vue === "dossiers"} />
-            <NavLink href="/live?vue=favoris" icon="star" label="Favoris" active={vue === "favoris"} />
+            {user.type === "equipe" && (
+              <NavLink href="/live?vue=favoris" icon="star" label="Favoris" active={vue === "favoris"} />
+            )}
           </ul>
         </nav>
 
@@ -281,9 +300,11 @@ export default function LiveSidebar({
                 Voir tout
               </Link>
             </div>
-            <div className="mt-2 px-3">
-              <ScopeToggle scope={scope} />
-            </div>
+            {user.type === "equipe" && (
+              <div className="mt-2 px-3">
+                <ScopeToggle scope={scope} />
+              </div>
+            )}
             {historique.length === 0 ? (
               <p className="mt-3 px-3 text-sm text-zinc-400">
                 {scope === "toutes" ? "Aucune analyse pour le moment." : "Vous n'avez pas encore lancé d'analyse."}
@@ -307,6 +328,7 @@ export default function LiveSidebar({
           </p>
           <LogoutButton className="!text-sm !text-zinc-500" />
         </div>
+        <SoldeCredits user={user} className="ml-auto shrink-0" />
       </div>
     </aside>
   );

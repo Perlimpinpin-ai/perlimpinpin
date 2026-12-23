@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getLiveUser } from "@/lib/live-auth";
+import { getGoUser } from "@/lib/go-auth";
 import {
   SEARCH_MAX_LENGTH,
   SEARCH_MIN_LENGTH,
@@ -12,7 +12,9 @@ import {
 } from "@/lib/live-history";
 import { SCOPE_COOKIE_NAME, normalizeScope } from "@/lib/live-scope";
 import { LIVE_THEME_SLUGS, liveThemeLabel } from "@/lib/live-themes";
+import { loginUrl } from "@/lib/live-redirect";
 import LiveHome from "./LiveHome";
+import LivePublicHome from "./LivePublicHome";
 import { LiveSearchProvider } from "./LiveSearch";
 
 export const metadata = {
@@ -23,21 +25,37 @@ export const metadata = {
 const CARDS_COUNT = 4;
 const CARDS_COUNT_FILTERED = 24;
 const FAVORIS_COUNT = 100;
+const VUES_PROTEGEES = ["q", "vue", "dossier", "candidat", "tout"];
 
 export default async function LivePage({ searchParams }) {
-  // Le proxy filtre déjà /live ; on revérifie ici, au plus près du contenu.
-  const user = await getLiveUser();
-  if (!user) redirect("/live/login");
-
   // Vues portées par l'URL : /live (accueil), ?dossier=<slug> (analyses d'un thème),
   // ?candidat=<id> (analyses d'un candidat), ?tout=1 (toutes les analyses de la
   // portée), ?vue=dossiers, ?vue=favoris, ?q=<texte> (recherche).
   const params = await searchParams;
+
+  // Accueil ouvert à tous : sans session, version publique (barre d'analyse
+  // seule, aucune analyse enregistrée n'est lue ni affichée). Les vues qui
+  // montrent des analyses (?q=, ?dossier=, ?vue=…) demandent la connexion.
+  const user = await getGoUser();
+  if (!user) {
+    const vueProtegee = VUES_PROTEGEES.filter((cle) => typeof params[cle] === "string");
+    if (vueProtegee.length > 0) {
+      const recherche = new URLSearchParams(vueProtegee.map((cle) => [cle, params[cle]]));
+      redirect(loginUrl(`/live?${recherche}`));
+    }
+    // Sélecteur facultatif : base injoignable, la page s'affiche sans lui
+    const candidats = await getCandidatsForSelect().catch((error) => {
+      console.error("[live] liste des candidats illisible :", error?.message);
+      return [];
+    });
+    return <LivePublicHome candidats={candidats} />;
+  }
+
   const rawQuery = typeof params.q === "string" ? params.q.trim().slice(0, SEARCH_MAX_LENGTH) : "";
   const q = rawQuery.length >= SEARCH_MIN_LENGTH ? rawQuery : "";
   const vue = q
     ? "recherche"
-    : params.vue === "dossiers" || params.vue === "favoris"
+    : params.vue === "dossiers" || (params.vue === "favoris" && user.type === "equipe")
       ? params.vue
       : "analyses";
   const dossier =
@@ -50,8 +68,9 @@ export default async function LivePage({ searchParams }) {
 
   // Portée des listes : « Mes analyses » (défaut) ou « Toutes les analyses ». Les favoris
   // sont toujours ceux du journaliste connecté.
-  const scope = normalizeScope((await cookies()).get(SCOPE_COOKIE_NAME)?.value);
-  const listOptions = { userId: user.id, scope };
+  // Un adhérent ne voit que ses analyses : la portée ne le concerne pas.
+  const scope = user.type === "equipe" ? normalizeScope((await cookies()).get(SCOPE_COOKIE_NAME)?.value) : "mes";
+  const listOptions = { user, scope };
 
   const [cartes, dossiers, candidatCounts, candidatsSelect, recherche] = await Promise.all([
     vue === "favoris"

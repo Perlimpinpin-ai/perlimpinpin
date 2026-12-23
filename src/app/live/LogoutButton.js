@@ -14,7 +14,7 @@ export default function LogoutButton({ className = "" }) {
     try {
       await logout();
     } finally {
-      window.location.assign("/live/login");
+      window.location.assign("/live");
     }
   }
 

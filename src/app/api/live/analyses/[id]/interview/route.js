@@ -1,4 +1,5 @@
-import { getLiveUser, sessionExpiredResponse } from "@/lib/live-auth";
+import { sessionExpiredResponse } from "@/lib/live-auth";
+import { getGoUser } from "@/lib/go-auth";
 import { LiveAnalyseError } from "@/lib/live-analyse";
 import { getLiveAnalyseDetail, setLiveQuestions } from "@/lib/live-history";
 import { genererInterviewComplete } from "@/lib/live-interview";
@@ -11,7 +12,7 @@ export const maxDuration = 90;
 // affirmations ; seul le champ `questions` de l'enregistrement est mis à jour.
 export async function POST(request, { params }) {
   // Le proxy ne couvre que /live : cette route (appel payant) revérifie la session.
-  const user = await getLiveUser();
+  const user = await getGoUser();
   if (!user) return sessionExpiredResponse();
 
   const { id: rawId } = await params;
@@ -21,11 +22,14 @@ export async function POST(request, { params }) {
   }
 
   try {
-    const detail = await getLiveAnalyseDetail(id);
+    const detail = await getLiveAnalyseDetail(id, { user });
     if (!detail) return Response.json({ error: "Analyse introuvable." }, { status: 404 });
     if (detail.mesures.length === 0) {
       return Response.json({ error: "Cette analyse ne contient aucune mesure à interroger." }, { status: 422 });
     }
+
+    // Adhérent : une seule interview complète par analyse (comprise dans son prix)
+    if (user.type === "adherent" && detail.questions.etendu) return Response.json({ questions: detail.questions });
 
     const questions = await genererInterviewComplete(detail);
     const stored = { ...questions, etendu: true };

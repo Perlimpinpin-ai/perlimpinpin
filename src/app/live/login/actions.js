@@ -1,11 +1,15 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { after } from "next/server";
 import { AuthError } from "next-auth";
 import { signIn, signOut } from "@/auth";
 import { postLoginPath } from "@/lib/live-redirect";
-import { normalizeEmail, passwordProblem } from "@/lib/live-password";
+import { normalizeEmail, passwordProblem, verifyPassword } from "@/lib/live-password";
+import { connexionBloquee, noterEchec } from "@/lib/limite-connexion";
+import { MESSAGE_TROP_DE_TENTATIVES, ipDeLaRequete } from "@/lib/limite-connexion-core";
+import { prisma } from "@/lib/prisma";
+import { fermerSession, ouvrirSession } from "@/lib/relecture-auth";
 import { changerMotDePasse, envoyerLienSiCompte } from "@/lib/mot-de-passe-oublie";
 import { SCOPE_COOKIE_NAME } from "@/lib/live-scope";
 
@@ -20,6 +24,17 @@ async function resetScopePreference() {
 // jamais quelles adresses ont un compte.
 const BAD_CREDENTIALS = "E-mail ou mot de passe incorrect.";
 
+// Adhérent du Club : même e-mail et même mot de passe que sur /relectures, et même
+// session. Renvoie true si la connexion est faite.
+async function connecterAdherent(email, password) {
+  const adherent = await prisma.adherent.findUnique({ where: { email }, select: { id: true, motDePasseHash: true } });
+  if (!(await verifyPassword(password, adherent?.motDePasseHash ?? null))) return false;
+  await ouvrirSession(adherent.id);
+  return true;
+}
+
+// Un seul formulaire pour l'équipe et les adhérents : le compte d'équipe est essayé
+// d'abord, puis celui du Club.
 export async function login(_previousState, formData) {
   const email = normalizeEmail(formData.get("email"));
   const password = formData.get("password");
@@ -29,16 +44,31 @@ export async function login(_previousState, formData) {
     return { error: BAD_CREDENTIALS, email: typed };
   }
 
+  // Page ouverte au public : mêmes limites d'essais que la connexion du Club
+  const ip = ipDeLaRequete(await headers());
+  if (await connexionBloquee({ email, ip, prisma })) return { error: MESSAGE_TROP_DE_TENTATIVES, email: typed };
+
   try {
     // redirect: false : Auth.js pose le cookie de session et rend la main
     await signIn("credentials", { email, password, redirect: false });
   } catch (error) {
     if (error instanceof AuthError) {
-      if (error.type === "CredentialsSignin") return { error: BAD_CREDENTIALS, email: typed };
-      console.error("[live] connexion impossible :", error);
-      return { error: "Connexion indisponible pour le moment (accès /live non configuré côté serveur).", email: typed };
+      if (error.type !== "CredentialsSignin") {
+        console.error("[live] connexion impossible :", error);
+        return { error: "Connexion indisponible pour le moment (accès /live non configuré côté serveur).", email: typed };
+      }
+      try {
+        if (!(await connecterAdherent(email, password))) {
+          await noterEchec({ email, ip, prisma });
+          return { error: BAD_CREDENTIALS, email: typed };
+        }
+      } catch (panne) {
+        console.error("[live] connexion adhérent impossible :", panne?.code ?? panne?.message);
+        return { error: "Connexion indisponible pour le moment. Réessayez plus tard.", email: typed };
+      }
+    } else {
+      throw error;
     }
-    throw error;
   }
 
   await resetScopePreference();
@@ -50,9 +80,10 @@ export async function login(_previousState, formData) {
   return { ok: true, redirectTo: postLoginPath(formData.get("next")) };
 }
 
-// Déconnexion : supprime le cookie de session. Le client charge ensuite /live/login.
+// Déconnexion : supprime les deux sessions possibles (équipe et Club). Le client charge ensuite /live/login.
 export async function logout() {
   await signOut({ redirect: false });
+  await fermerSession();
   await resetScopePreference();
   return { ok: true };
 }
@@ -74,7 +105,11 @@ export async function demanderNouveauMotDePasse(_previousState, formData) {
     console.error("[live] AUTH_SECRET absent : mot de passe oublié impossible.");
     return { error: INDISPONIBLE, email: typed };
   }
-  after(() => envoyerLienSiCompte("live", email));
+  // Compte d'équipe et compte du Club : un lien pour chacun de ceux qui existent
+  after(async () => {
+    await envoyerLienSiCompte("live", email);
+    await envoyerLienSiCompte("relectures", email);
+  });
   return { ok: true, email: typed };
 }
 

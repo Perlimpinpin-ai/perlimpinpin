@@ -1,6 +1,8 @@
 import { after } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { HelloassoError, getOrder } from "@/lib/helloasso";
+import { HelloassoError, getCheckoutIntent, getOrder } from "@/lib/helloasso";
+import { crediterAdhesion, traiterAchat } from "@/lib/go-credits";
+import { intentionAnnoncee } from "@/lib/go-credits-core";
 import { bienvenuesAEnvoyer, envoyerBienvenues } from "@/lib/mail-bienvenue";
 import {
   enregistrerAdhesion,
@@ -40,7 +42,23 @@ export async function POST(request) {
     return Response.json({ erreur: "non autorisé" }, { status: 401 });
   }
 
-  const notif = lireNotification(await request.json().catch(() => null));
+  const corps = await request.json().catch(() => null);
+
+  // Achat de crédits PerlimpinpinGo (paiement Checkout) : seul le numéro est lu
+  // ici ; l'achat vient de notre base et le paiement est relu chez HelloAsso.
+  const intentionId = intentionAnnoncee(corps);
+  if (intentionId) {
+    try {
+      const achat = await prisma.achatCredits.findUnique({ where: { checkoutIntentId: intentionId } });
+      return ok(achat ? await traiterAchat(prisma, achat, config, getCheckoutIntent) : "ignoree");
+    } catch (error) {
+      if (error instanceof HelloassoError && !error.passagere) return ok("ignoree");
+      console.error(`[credits] notification du paiement ${intentionId} non traitée :`, error?.code ?? error?.message);
+      return Response.json({ erreur: "réessayer plus tard" }, { status: 500 });
+    }
+  }
+
+  const notif = lireNotification(corps);
   if (!notif || notificationHorsAdhesion(notif, config)) return ok("ignoree");
 
   let order;
@@ -66,6 +84,10 @@ export async function POST(request) {
     } else if (r.resultat === "ignoree") {
       console.log(`[helloasso] commande ${notif.orderId} ignorée : ${r.raison}`);
     }
+    // Crédits de Go compris dans l'adhésion (aussi pour un renouvellement). Une
+    // panne ici répond 500 : HelloAsso rappelle, et rien n'est compté deux fois.
+    const credits = await crediterAdhesion(prisma, order, config);
+    if (credits > 0) console.log(`[credits] adhésion ${order.id} : ${credits} crédit(s) ajouté(s)`);
     return ok(r.resultat);
   } catch (error) {
     console.error(`[helloasso] enregistrement de la commande ${notif.orderId} impossible :`, error?.code ?? error?.message);

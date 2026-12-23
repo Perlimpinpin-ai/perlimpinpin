@@ -10,7 +10,8 @@ import { ComingSoon, GO_BUTTON, Icon } from "./ui";
 //   - Exporter : ouvre la vue imprimable dans un nouvel onglet, qui lance
 //     l'impression (enregistrement en PDF via le navigateur).
 //   - « … » : pas encore branché.
-export default function AnalysisActions({ analyseId }) {
+// `partage` : false pour un adhérent du Club (lui seul peut ouvrir son analyse).
+export default function AnalysisActions({ analyseId, partage = true }) {
   const [copied, setCopied] = useState("idle"); // idle | copied | failed
   const timer = useRef(null);
 
@@ -33,7 +34,7 @@ export default function AnalysisActions({ analyseId }) {
 
   return (
     <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-      <button
+      {partage && (<button
         type="button"
         onClick={share}
         title="Copier le lien de cette analyse"
@@ -46,7 +47,7 @@ export default function AnalysisActions({ analyseId }) {
         <span className="sr-only" aria-live="polite">
           {copied === "copied" ? "Lien copié" : copied === "failed" ? "Copie impossible" : ""}
         </span>
-      </button>
+      </button>)}
 
       <a
         href={`/live/analyses/${analyseId}/imprimer`}

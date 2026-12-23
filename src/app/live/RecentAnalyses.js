@@ -58,9 +58,12 @@ function AnalyseCard({ analyse, showAuthor }) {
               {analyse.titre}
             </Link>
           </p>
-          <span className="relative z-10 -mr-1.5 -mt-1 shrink-0">
-            <FavoriteButton id={analyse.id} favori={analyse.favori} />
-          </span>
+          {/* null : adhérent du Club, pas de favoris */}
+          {analyse.favori !== null && (
+            <span className="relative z-10 -mr-1.5 -mt-1 shrink-0">
+              <FavoriteButton id={analyse.id} favori={analyse.favori} />
+            </span>
+          )}
         </div>
         <p className="mt-1 truncate text-sm text-zinc-500">{analyse.candidatNom ?? "Candidat non précisé"}</p>
         <div className="mt-auto flex items-end justify-between gap-2 pt-1">

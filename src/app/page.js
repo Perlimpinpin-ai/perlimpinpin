@@ -104,6 +104,7 @@ export default async function Home() {
             title={titreBandeau}
             text={t["bandeau.texte"]}
             buttonLabel={t["bandeau.bouton"]}
+            href="/live"
           />
           <EncartDonCompteARebours />
         </div>

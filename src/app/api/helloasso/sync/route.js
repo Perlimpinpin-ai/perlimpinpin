@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { listMembershipOrders } from "@/lib/helloasso";
+import { getCheckoutIntent, listMembershipOrders } from "@/lib/helloasso";
+import { crediterAdhesion, recrediterOrphelins, traiterAchatsRecents } from "@/lib/go-credits";
 import { bienvenuesAEnvoyer, envoyerBienvenues } from "@/lib/mail-bienvenue";
 import { enregistrerAdhesion, lireConfigHelloasso, masquerEmail, resumer, secretsEgaux } from "@/lib/helloasso-core";
 
@@ -44,6 +45,20 @@ export async function GET(request) {
     // eux aussi le mail de bienvenue, après la réponse.
     const bienvenues = bienvenuesAEnvoyer(resultats);
     if (bienvenues.length > 0) after(() => envoyerBienvenues(bienvenues));
+
+    // Crédits de PerlimpinpinGo, à part : une panne ici ne touche pas les comptes.
+    try {
+      let adhesions = 0;
+      for (const order of commandes) adhesions += await crediterAdhesion(prisma, order, config);
+      const achats = await traiterAchatsRecents(prisma, config, getCheckoutIntent, {
+        depuisMs: JOURS * 24 * 60 * 60 * 1000,
+        max: 50,
+      });
+      const recredits = await recrediterOrphelins(prisma);
+      console.log("[credits] synchro terminée :", JSON.stringify({ adhesions, achats, recredits }));
+    } catch (error) {
+      console.error("[credits] synchro impossible :", error?.code ?? error?.message);
+    }
     return Response.json(resume);
   } catch (error) {
     console.error("[helloasso] synchronisation impossible :", error?.code ?? error?.message);

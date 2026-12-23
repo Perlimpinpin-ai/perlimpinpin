@@ -111,7 +111,7 @@ const page = {
       groupe: "Bandeau « Rejoignez-nous »",
       libelle: "Texte",
       defaut:
-        "Relisez, commentez et challengez les analyses avant leur publication en adhérant à l'association pour 2€.",
+        "Effectuez vous-même des analyses des propositions des candidats en adhérant au club Perlimpinpin.",
     },
     { cle: "bandeau.bouton", groupe: "Bandeau « Rejoignez-nous »", libelle: "Texte du bouton", defaut: "Rejoignez-nous →" },
 

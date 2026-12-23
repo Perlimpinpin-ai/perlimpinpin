@@ -1,4 +1,5 @@
-import { getLiveUser, sessionExpiredResponse } from "@/lib/live-auth";
+import { sessionExpiredResponse } from "@/lib/live-auth";
+import { getGoUser } from "@/lib/go-auth";
 import { MAX_FILE_BYTES, extractFromFile } from "@/lib/live-extract";
 import { ExtractError } from "@/lib/live-url";
 
@@ -8,7 +9,7 @@ export const maxDuration = 30;
 // extrait d'un PDF, DOCX ou TXT. Aucune analyse ni écriture en base.
 export async function POST(request) {
   // Le proxy ne couvre que /live : cette route revérifie la session.
-  const user = await getLiveUser();
+  const user = await getGoUser();
   if (!user) return sessionExpiredResponse();
 
   let file;

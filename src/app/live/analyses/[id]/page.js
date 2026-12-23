@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { getLiveUser } from "@/lib/live-auth";
+import { getGoUser } from "@/lib/go-auth";
 import {
   getLiveAnalyseDetail,
   getLiveCandidatCounts,
@@ -9,6 +9,7 @@ import {
   getRecentLiveAnalyses,
 } from "@/lib/live-history";
 import { getLiveChatMessages } from "@/lib/live-chat-db";
+import { loginUrl } from "@/lib/live-redirect";
 import { SCOPE_COOKIE_NAME, normalizeScope } from "@/lib/live-scope";
 import AnalysisActions from "../../AnalysisActions";
 import AnalysisView from "../../AnalysisView";
@@ -40,31 +41,32 @@ function safeHref(url) {
 
 export default async function AnalysePage({ params }) {
   // Le proxy filtre déjà /live/* ; on revérifie ici, au plus près du contenu.
-  const user = await getLiveUser();
-  if (!user) redirect("/live/login");
+  const user = await getGoUser();
+  if (!user) redirect(loginUrl(`/live/analyses/${(await params).id}`));
 
   const { id: rawId } = await params;
   const id = Number(rawId);
   if (!Number.isInteger(id) || id <= 0) notFound();
 
-  // Toute analyse de l'équipe reste consultable par lien, quelle que soit la portée
+  // Équipe : toute analyse de l'équipe reste consultable par lien, quelle que soit la portée
   // choisie pour les listes (la barre latérale, elle, la suit).
-  const scope = normalizeScope((await cookies()).get(SCOPE_COOKIE_NAME)?.value);
-  const listOptions = { userId: user.id, scope };
-  const [analyse, historique, messages, dossiers, candidatCounts] = await Promise.all([
-    getLiveAnalyseDetail(id, { userId: user.id }),
+  const scope = user.type === "equipe" ? normalizeScope((await cookies()).get(SCOPE_COOKIE_NAME)?.value) : "mes";
+  const listOptions = { user, scope };
+  const [analyse, historique, dossiers, candidatCounts] = await Promise.all([
+    getLiveAnalyseDetail(id, { user }),
     getRecentLiveAnalyses(SIDEBAR_COUNT, listOptions),
-    getLiveChatMessages(id),
     getLiveDossiers(listOptions),
     getLiveCandidatCounts(listOptions),
   ]);
   if (!analyse) notFound();
+  // Lu seulement une fois l'accès à l'analyse vérifié
+  const messages = await getLiveChatMessages(id);
 
   const candidatNom = analyse.candidat?.nom ?? null;
   const citation = excerpt(analyse.declaration);
   const origine = analyse.video
     ? `Vidéo ${analyse.video.label}`
-    : (analyse.sourceLabel ?? "Déclaration collée par l'équipe");
+    : (analyse.sourceLabel ?? "Déclaration collée");
   const lienSource = safeHref(analyse.sourceUrl);
   const declarationLongue = analyse.declaration.replace(/\s+/g, " ").trim().length > QUOTE_LENGTH;
 
@@ -133,7 +135,7 @@ export default async function AnalysePage({ params }) {
                 {analyse.titre}
               </span>
             </nav>
-            <AnalysisActions analyseId={analyse.id} />
+            <AnalysisActions analyseId={analyse.id} partage={user.type === "equipe"} />
           </div>
 
           {/* En-tête : photo du candidat, « candidat · date », titre */}

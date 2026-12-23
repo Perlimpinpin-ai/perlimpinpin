@@ -17,7 +17,7 @@ export default function LiveShell({ sidebar, topBar = null, vue, user, children 
           <LiveBrand />
           <LiveSearchIcon />
         </div>
-        <LiveMobileNav vue={vue} />
+        <LiveMobileNav vue={vue} user={user} />
         <LiveMobileUser user={user} />
       </div>
 

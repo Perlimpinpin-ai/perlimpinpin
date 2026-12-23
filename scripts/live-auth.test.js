@@ -15,6 +15,7 @@ import {
   LEGACY_AUTHOR_LABEL,
   authorLabel,
   normalizeScope,
+  accesWhere,
   scopeWhere,
 } from "../src/lib/live-scope.js";
 
@@ -64,15 +65,24 @@ test("portée : « mes » par défaut, seule la valeur exacte « toutes » ouvre
   assert.equal(DEFAULT_SCOPE, "mes");
   assert.equal(normalizeScope("toutes"), "toutes");
   for (const autre of [undefined, null, "", "mes", "TOUTES", "all", 1, {}]) assert.equal(normalizeScope(autre), "mes");
-  assert.deepEqual(scopeWhere("mes", 7), { auteurId: 7 });
-  assert.deepEqual(scopeWhere(undefined, 7), { auteurId: 7 });
-  assert.deepEqual(scopeWhere("toutes", 7), {});
+  const equipe = { type: "equipe", id: 7 };
+  assert.deepEqual(scopeWhere("mes", equipe), { creditRef: null, auteurId: 7 });
+  assert.deepEqual(scopeWhere(undefined, equipe), { creditRef: null, auteurId: 7 });
+  // « toutes » = celles de l'équipe, jamais celles des adhérents
+  assert.deepEqual(scopeWhere("toutes", equipe), { creditRef: null });
+});
+
+test("portée : un adhérent ne voit que ses analyses, même en demandant « toutes »", () => {
+  const adherent = { type: "adherent", id: 7, nom: "Camille D." };
+  for (const scope of ["mes", "toutes", undefined]) assert.deepEqual(scopeWhere(scope, adherent), { adherentId: 7 });
+  assert.deepEqual(accesWhere(adherent), { adherentId: 7 });
+  assert.throws(() => accesWhere({ type: "autre", id: 7 }), /Type de compte inconnu/);
 });
 
 test("portée : sans identifiant de journaliste valide, aucune liste n'est jamais construite", () => {
   for (const scope of ["mes", "toutes", undefined]) {
     for (const userId of [undefined, null, 0, -1, 1.5, "1", NaN]) {
-      assert.throws(() => scopeWhere(scope, userId), /Identifiant de journaliste requis/, `${scope}/${String(userId)}`);
+      assert.throws(() => scopeWhere(scope, { type: "equipe", id: userId }), /Personne connectée requise/, `${scope}/${String(userId)}`);
     }
   }
 });
@@ -91,7 +101,7 @@ function sourceFiles(dir) {
   });
 }
 
-test("garde-fou : plus aucune trace de l'ancien mot de passe partagé, tout /live passe par getLiveUser", () => {
+test("garde-fou : plus aucune trace de l'ancien mot de passe partagé, tout /live passe par getGoUser", () => {
   const files = sourceFiles("src");
   const read = (path) => readFileSync(path, "utf8");
   assert.equal(existsSync("src/lib/live-session.js"), false, "l'ancien module de session doit avoir disparu");
@@ -99,14 +109,14 @@ test("garde-fou : plus aucune trace de l'ancien mot de passe partagé, tout /liv
     const source = read(path);
     assert.equal(/LIVE_ACCESS_PASSWORD|LIVE_SESSION_SECRET|verifySessionToken|isValidPassword/.test(source), false, path);
   }
-  // chaque route API et page protégée de /live vérifie la session via getLiveUser
+  // chaque route API et page protégée de /live vérifie la session via getGoUser (équipe ou adhérent)
   const protegees = files.filter(
     (path) =>
       /src[\\/]app[\\/]api[\\/]live[\\/].*route\.js$/.test(path) ||
-      /src[\\/]app[\\/]live[\\/](page|analyses[\\/].*page)\.js$/.test(path),
+      /src[\\/]app[\\/]live[\\/](page|credits[\\/]page|analyses[\\/].*page)\.js$/.test(path),
   );
   assert.ok(protegees.length >= 9, `routes/pages protégées trouvées : ${protegees.length}`);
-  for (const path of protegees) assert.match(read(path), /getLiveUser\(\)/, path);
+  for (const path of protegees) assert.match(read(path), /getGoUser\(\)/, path);
 });
 
 test("garde-fou : les requêtes de listes sont toutes bornées par la portée et par l'utilisateur", () => {

@@ -12,6 +12,10 @@ test("chemins de fiche acceptés", () => {
   assert.equal(retourValide("/declarations/12#commenter"), "/declarations/12#commenter");
   assert.equal(retourValide("/declarations/12?vue=expert#commenter"), "/declarations/12?vue=expert#commenter");
   assert.equal(retourValide("/declarations/12#commenter?vue=expert"), null);
+  // accueil de PerlimpinpinGo : cette adresse exacte seulement
+  assert.equal(retourValide("/live"), "/live");
+  assert.equal(retourValide("/live/credits"), null);
+  assert.equal(retourValide("/live?x=1"), null);
 });
 
 test("tout le reste est refusé", () => {

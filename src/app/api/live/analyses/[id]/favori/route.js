@@ -1,4 +1,5 @@
-import { getLiveUser, sessionExpiredResponse } from "@/lib/live-auth";
+import { sessionExpiredResponse } from "@/lib/live-auth";
+import { getGoUser } from "@/lib/go-auth";
 import { setLiveFavori } from "@/lib/live-history";
 
 // PATCH /api/live/analyses/:id/favori  { "favori": true | false }
@@ -6,8 +7,11 @@ import { setLiveFavori } from "@/lib/live-history";
 // ceux des autres ne sont jamais touchés).
 export async function PATCH(request, { params }) {
   // Le proxy ne couvre que /live : cette route revérifie la session.
-  const user = await getLiveUser();
+  const user = await getGoUser();
   if (!user) return sessionExpiredResponse();
+  if (user.type !== "equipe") {
+    return Response.json({ error: "Les favoris sont réservés à l'équipe." }, { status: 403 });
+  }
 
   const { id: rawId } = await params;
   const id = Number(rawId);
